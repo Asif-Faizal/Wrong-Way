@@ -13,3 +13,4 @@
 | 2026-12-22 | A moving wall that lands on you is a fail ("flattened"). | The plan did not say. To test at Checkpoint A |
 | 2026-12-22 | Two draft lines for walls: "the wall was on time." and "same wall. it remembers you." | Not in the approved list. Marked `draft` in `mischief.json` |
 | 2026-12-22 | Browser build added for previews. | Quick playtests without installing. Not a release target |
+| 2026-12-22 | Back pauses while playing. From a pause or results card it leaves. | Same rule in Flutter and Godot, since either can receive the key |

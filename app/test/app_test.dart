@@ -203,6 +203,7 @@ void main() {
     await tester.tap(find.text('play'));
     await tester.pumpAndSettle();
     host.ready();
+    host.emit('level_started');
     await tester.binding.handlePopRoute();
     expect(host.types.last, 'pause_game');
     host.emit('pause_state_changed', {'paused': true});
@@ -210,6 +211,21 @@ void main() {
     await tester.pumpAndSettle();
     expect(host.types.last, 'suspend_runtime');
     expect(host.visible, isFalse);
+    expect(find.text('settings'), findsOneWidget);
+  });
+
+  testWidgets('back on a results card leaves', (tester) async {
+    final host = FakeHost();
+    final store = await newStore();
+    await tester.pumpWidget(WrongWayApp(App(readCatalog(), store, GameSession(host, store))));
+    await tester.tap(find.text('play'));
+    await tester.pumpAndSettle();
+    host.ready();
+    host.emit('level_started');
+    host.emit('level_failed', {'level_id': 'w01_l03', 'reason': 'fell', 'moves': 1});
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(host.types.last, 'suspend_runtime');
     expect(find.text('settings'), findsOneWidget);
   });
 }

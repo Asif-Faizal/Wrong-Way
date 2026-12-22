@@ -27,7 +27,7 @@ class GameSession extends ChangeNotifier {
   final _navigation = StreamController<String>.broadcast();
 
   bool ready = false;
-  bool paused = false;
+  bool playing = false;
   String runtimeVersion = '', godotVersion = '';
   String? error;
   String lastEvent = 'none yet';
@@ -42,7 +42,7 @@ class GameSession extends ChangeNotifier {
 
   Future<void> play(String levelId, {List<NavChoice> nav = const [], Map<String, Object?> params = const {}}) async {
     error = host.unavailable;
-    paused = false;
+    playing = false;
     lastMetrics = null;
     _session = '${DateTime.now().millisecondsSinceEpoch.toRadixString(36)}${Random().nextInt(1 << 20).toRadixString(36)}';
     _pending = {'level_id': levelId, 'params': params, 'nav': [for (final n in nav) n.toJson()]};
@@ -111,16 +111,18 @@ class GameSession extends ChangeNotifier {
       case 'level_loaded':
         _send('start_level');
       case 'level_completed':
+        playing = false;
         lastResult = e.payload;
         store.recordRun(e.payload);
       case 'level_failed':
+        playing = false;
         lastResult = e.payload;
       case 'playtest_metrics':
         lastMetrics = e.payload;
       case 'pause_state_changed':
-        paused = e.payload['paused'] == true;
+        playing = e.payload['paused'] != true;
       case 'level_started' || 'level_restarted':
-        paused = false;
+        playing = true;
       case 'runtime_error':
         error = '${e.payload['code']}: ${e.payload['message']}';
       case 'navigation_requested':

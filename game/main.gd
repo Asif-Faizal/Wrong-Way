@@ -228,6 +228,14 @@ func _resume() -> void:
 	_send("pause_state_changed", {"paused": false, "reason": "resume"})
 
 
+## Android's Back. Same rule as the Flutter side: pause while playing, else leave.
+func _back() -> void:
+	if sim != null and sim.state == Sim.State.PLAYING:
+		_pause("button")
+	else:
+		_press("exit")
+
+
 func _press(id: String) -> void:
 	_sound("click")
 	match id:
@@ -462,7 +470,7 @@ func _notification(what: int) -> void:
 		NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_WM_WINDOW_FOCUS_OUT:
 			_pause("background")
 		NOTIFICATION_WM_GO_BACK_REQUEST:
-			_key(KEY_ESCAPE)
+			_back()
 
 
 func _relayout() -> void:

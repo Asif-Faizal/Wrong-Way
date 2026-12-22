@@ -14,7 +14,7 @@ A Flutter app hosts a Godot 4.8 game runtime. This is an early playtest build: o
 
 ## Build and test
 
-Needs Flutter 3.50, Godot 4.8 with export templates and, for Android, the Android SDK.
+Needs Flutter 3.50, Godot 4.8 with export templates and, for Android, the Android SDK. Android builds are for 64-bit ARM phones; `ANDROID_ABI=x86_64` makes one for an x86 emulator.
 
 ```
 tools/build.sh test   # Godot logic tests, Dart analysis, Flutter tests

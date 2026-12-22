@@ -7,7 +7,7 @@ One JSON file per level in `game/levels/`, named by its id. List it in `catalog.
 | `schema_version` | 1 |
 | `level_id`, `world_id`, `code`, `name` | Stable id, and what players see |
 | `content_version` | Raise it when the layout changes |
-| `mechanics` | Any of `reverse_controls`, `fake_exit`, `moving_walls`, `invisible_path`, `temporary_passage`, `delayed_movement`, `rotating_maze`, `conditional_exit` |
+| `mechanics` | Any of `reverse_controls`, `fake_exit`, `moving_walls`, `invisible_path`, `temporary_passage`, `delayed_movement`, `rotating_maze`, `conditional_exit`, `crumbling_floor`, `trapdoors`, `rewrites`, `shadow` |
 | `objective` | `{"type": "reach_exit"}` |
 | `par` | Fewest moves. Tests check it |
 | `mischief` | `false` for a level with no lines |
@@ -17,11 +17,44 @@ One JSON file per level in `game/levels/`, named by its id. List it in `catalog.
 | `show` | Seconds the hidden floor stays visible after stepping on `V` |
 | `delay` | Seconds before a swipe lands |
 | `turn` | Seconds between quarter turns |
+| `shadow` | How many moves behind you the shadow is, 2 to 8 |
+| `rewrites` | Changes the maze makes to itself, see below |
 | `hint` | One line shown until the first move |
 
-Tiles: `#` wall, `.` floor, `_` gap, `P` start, `X` real exit, `E` fake exit, `R` swap left and right, `H` hidden floor, `V` eye that shows hidden floor, `S` switch for the exit.
+Tiles: `#` wall, `.` floor, `_` gap, `P` start, `X` real exit, `E` fake exit, `R` swap left and right, `H` hidden floor, `V` eye that shows hidden floor, `S` switch for the exit, `C` cracked floor, `T` trapdoor.
 
 A tile or field that belongs to a mechanic the level does not list is an error, and so is a listed mechanic with nothing in the level.
+
+## Rewrites
+
+Each one happens at most once per attempt, when the player steps on one of its cells.
+
+```json
+{"id": "two", "after": "one", "at": [[2, 5], [3, 5]], "set": [[1, 2, "#"], [3, 2, "."]],
+ "exit_to": [6, 3], "exit_leaves": "E", "line": "it's not personal."}
+```
+
+| Field | Meaning |
+|---|---|
+| `id` | Its name, unique in the level |
+| `at` | Cells that set it off |
+| `after` | Optional. Waits until that rewrite, listed above it, has happened |
+| `set` | Optional. New tiles as `[x, y, tile]`: `#`, `.`, `_` or `C` |
+| `exit_to`, `exit_leaves` | Optional. Where the real exit goes, and what it leaves: `.` (default), `#`, `_`, `C` or `E` |
+| `line` | Optional. What the game says the first time, 46 characters at most |
+
+A rewrite cannot change the cell it is set off from, a switch, a swap tile, an eye, or a cell used by a wall or passage. There is always exactly one real exit.
+
+## Adding a world
+
+No code is needed. Write the level files, add them to `levels` and a new entry in `worlds` in `catalog.json`, then run `tools/build.sh sync`. Check them with:
+
+```
+godot --headless --path game -s tests/check_levels.gd -- 6        # a whole world
+godot --headless --path game -s tests/check_levels.gd -- w06_l03  # one level
+```
+
+It prints the true par and reports a level that cannot be finished, needs more than three swipes a second, or can leave the player stuck with no way to finish or fail. Also add the world's size to `test_worlds_are_complete_and_in_order` and its number to the loops in `tools/build.sh`.
 
 `catalog.json` also holds `worlds`, each with its levels in playing order.
 

@@ -18,6 +18,8 @@ var _moves_since_rule := -1
 var _last_fail := {}
 var _revealed := false
 var _turned_at := -1000
+var _rewritten_at := -1000
+var _broken := {}
 static var _this_world := {}  # events capped once per world, for as long as the game runs
 
 
@@ -36,6 +38,8 @@ func begin_attempt() -> void:
 	_moves_since_rule = -1
 	_revealed = false
 	_turned_at = -1000
+	_rewritten_at = -1000
+	_broken.clear()
 
 
 func note_input(tick: int) -> void:
@@ -56,9 +60,14 @@ func respond(event: Dictionary, sim: Sim) -> Dictionary:
 		"blocked":
 			if event.get("locked", false):
 				return _pick("locked", {}, sim)
+		"crumbled":
+			_broken[event.cell] = true
+		"rewritten":
+			_rewritten_at = sim.tick_count
+			return _authored(event, sim)
 		"fake_exit":
 			_revealed = true
-			return _pick("fake_exit", {"visit": event.visit}, sim)
+			return _pick("fake_exit", {"visit": event.visit, "level": sim.level.id}, sim)
 		"failed":
 			fails += 1
 			var signals := {
@@ -68,6 +77,8 @@ func respond(event: Dictionary, sim: Sim) -> Dictionary:
 				"hidden_floor": "invisible_path" in sim.level.mechanics,
 				"delayed": sim.level.delay_ticks > 0,
 				"just_turned": sim.tick_count - _turned_at < 90,
+				"broke": _broken.has(event.cell),
+				"just_rewritten": sim.tick_count - _rewritten_at < 90,
 				"fails": fails,
 				"moves_since_rule": _moves_since_rule,
 				"horizontal": event.asked.x != 0,
@@ -80,6 +91,17 @@ func respond(event: Dictionary, sim: Sim) -> Dictionary:
 		"idle":
 			return _pick("idle", {}, sim)
 	return {}
+
+
+## A line written in the level file, for one change of the maze. Said the first
+## time it happens in a level, within the same limit per attempt.
+func _authored(event: Dictionary, sim: Sim) -> Dictionary:
+	var id := "rewrite_%s" % event.id
+	if event.line == "" or not sim.level.mischief or _per_level.has(id) or _lines_this_attempt >= int(table.max_per_attempt):
+		return {}
+	_per_level[id] = 1
+	_lines_this_attempt += 1
+	return {"id": id, "line": event.line, "pose": "stare", "pulse": ""}
 
 
 func _pick(trigger: String, signals: Dictionary, sim: Sim) -> Dictionary:
@@ -114,7 +136,7 @@ func _eligible(e: Dictionary, s: Dictionary) -> bool:
 	if _per_attempt.get(e.id, 0) >= e.get("per_attempt", 9999):
 		return false
 	var w: Dictionary = e.when
-	for key in ["reason", "same_spot", "rushing", "horizontal", "at_par", "revealed", "visit", "hidden_floor", "delayed", "just_turned", "level", "fails", "tricky"]:
+	for key in ["reason", "same_spot", "rushing", "horizontal", "at_par", "revealed", "visit", "hidden_floor", "delayed", "just_turned", "broke", "just_rewritten", "level", "fails", "tricky"]:
 		if w.has(key) and s.get(key) != w[key]:
 			return false
 	if w.has("min_visit") and s.visit < w.min_visit:
@@ -132,11 +154,11 @@ static func _exit_distance(sim: Sim) -> int:
 	var queue: Array[Vector2i] = [sim.pos]
 	while not queue.is_empty():
 		var p: Vector2i = queue.pop_front()
-		if p == sim.level.exit:
+		if p == sim.exit:
 			return seen[p]
 		for d in Rules.DIRS.values():
 			var q: Vector2i = p + d
-			if not seen.has(q) and not sim.level.at(q) in "#_":
+			if not seen.has(q) and not sim.at(q) in "#_T":
 				seen[q] = seen[p] + 1
 				queue.append(q)
 	return 9999

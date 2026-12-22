@@ -155,6 +155,8 @@ func _draw_chip(chip: Dictionary, y: float) -> void:
 		"clock": Palette.draw_clock(self, at, 18.0, Palette.BLACK, 2.0)
 		"turn": Palette.draw_turn(self, at, 18.0, Palette.BLACK, 2.0)
 		"switch": Palette.draw_switch(self, at, 18.0, Palette.BLACK, 2.0)
+		"shadow": Palette.draw_followed(self, at, 18.0, Palette.BLACK)
+		"exit": Palette.draw_exit_mark_in(self, at, 16.0, 2.0, Palette.BLACK)
 		"eye": Palette.draw_eye(self, at, 20.0, Palette.BLACK, 2.0)
 	draw_string(Palette.bold, Vector2(r.position.x + 40, y + 6), chip.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Palette.BLACK)
 	var pulse: float = _clock if chip.urgent else _pulses.get(chip.id, 0.0)

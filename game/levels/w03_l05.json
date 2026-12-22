@@ -1,0 +1,48 @@
+{
+ "schema_version": 1,
+ "content_version": 1,
+ "level_id": "w03_l05",
+ "world_id": 3,
+ "code": "3-05",
+ "name": "keep away",
+ "mechanics": [
+  "rewrites",
+  "crumbling_floor"
+ ],
+ "objective": {
+  "type": "reach_exit"
+ },
+ "par": 15,
+ "map": [
+  "#######",
+  "#CCCCC#",
+  "X.CCC.#",
+  "#CCCCC#",
+  "###P###"
+ ],
+ "rewrites": [
+  {
+   "id": "one",
+   "at": [
+    [1, 1],
+    [1, 2],
+    [1, 3]
+   ],
+   "exit_to": [6, 2],
+   "exit_leaves": "#",
+   "line": "it can do this all day."
+  },
+  {
+   "id": "two",
+   "at": [
+    [5, 1],
+    [5, 2],
+    [5, 3]
+   ],
+   "after": "one",
+   "exit_to": [0, 2],
+   "exit_leaves": "#",
+   "line": "your floor cannot."
+  }
+ ]
+}

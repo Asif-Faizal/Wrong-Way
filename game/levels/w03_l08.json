@@ -1,0 +1,79 @@
+{
+ "schema_version": 1,
+ "content_version": 1,
+ "level_id": "w03_l08",
+ "world_id": 3,
+ "code": "3-08",
+ "name": "late fee",
+ "mechanics": [
+  "rewrites",
+  "moving_walls"
+ ],
+ "objective": {
+  "type": "reach_exit"
+ },
+ "par": 14,
+ "map": [
+  "##X##",
+  "##.##",
+  ".....",
+  "#...#",
+  ".....",
+  "##.##",
+  "##P##",
+  "#####"
+ ],
+ "walls": [
+  {
+   "id": "a",
+   "path": [
+    [0, 2],
+    [1, 2],
+    [2, 2],
+    [3, 2],
+    [4, 2],
+    [3, 2],
+    [2, 2],
+    [1, 2]
+   ],
+   "beat": 0.75,
+   "start": 0
+  },
+  {
+   "id": "b",
+   "path": [
+    [0, 4],
+    [1, 4],
+    [2, 4],
+    [3, 4],
+    [4, 4],
+    [3, 4],
+    [2, 4],
+    [1, 4]
+   ],
+   "beat": 0.75,
+   "start": 4
+  }
+ ],
+ "rewrites": [
+  {
+   "id": "one",
+   "at": [
+    [2, 1]
+   ],
+   "exit_to": [2, 7],
+   "exit_leaves": "#",
+   "line": "once more."
+  },
+  {
+   "id": "two",
+   "at": [
+    [2, 5]
+   ],
+   "after": "one",
+   "exit_to": [2, 0],
+   "exit_leaves": "#",
+   "line": "with feeling."
+  }
+ ]
+}

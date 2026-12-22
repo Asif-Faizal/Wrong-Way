@@ -1,0 +1,26 @@
+{
+ "schema_version": 1,
+ "content_version": 1,
+ "level_id": "w02_l08",
+ "world_id": 2,
+ "code": "2-08",
+ "name": "mixed signals",
+ "mechanics": [
+  "reverse_controls",
+  "fake_exit",
+  "crumbling_floor",
+  "trapdoors"
+ ],
+ "objective": {
+  "type": "reach_exit"
+ },
+ "par": 7,
+ "map": [
+  "E##X##E",
+  ".C.R.C.",
+  "##C#T##",
+  "##.R.##",
+  "###.###",
+  "###P###"
+ ]
+}

@@ -1,0 +1,28 @@
+{
+ "schema_version": 1,
+ "content_version": 1,
+ "level_id": "w05_l11",
+ "world_id": 5,
+ "code": "5-11",
+ "name": "the long way",
+ "mechanics": [
+  "shadow",
+  "conditional_exit",
+  "trapdoors"
+ ],
+ "objective": {
+  "type": "reach_exit"
+ },
+ "par": 26,
+ "map": [
+  "###X###",
+  "#T#..T#",
+  "#T...T#",
+  "#S.T..#",
+  "#.TS.S#",
+  "#..T.T#",
+  "#.T...#",
+  "####P##"
+ ],
+ "shadow": 3
+}

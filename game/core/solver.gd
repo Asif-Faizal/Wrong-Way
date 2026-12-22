@@ -7,11 +7,25 @@ extends RefCounted
 ## and starts one delay in, when the first swipe can land.
 
 const WAIT_TICKS := Sim.MOVE_TICKS
+## Three swipes a second. A level that needs more than this is a reflex test.
+const HUMAN_TICKS := 20
 
 
-## Returns {solved, moves, actions}. Actions are swipes, one every WAIT_TICKS;
-## ZERO means wait.
-static func solve(level: LevelData) -> Dictionary:
+## Returns {solved, moves, actions, seconds}. Actions are swipes, one every
+## `pace` ticks; ZERO means wait.
+static func solve(level: LevelData, pace := WAIT_TICKS) -> Dictionary:
+	return _run(level, pace, false)
+
+
+## Walks everything a player can reach at a human pace. Returns {seconds, traps,
+## states}: the quickest finish (-1 if there is none), and the states from which
+## the level can neither be finished nor failed, so they would have to find the
+## pause button.
+static func explore(level: LevelData) -> Dictionary:
+	return _run(level, HUMAN_TICKS, true)
+
+
+static func _run(level: LevelData, pace: int, everything: bool) -> Dictionary:
 	var cycle := 1
 	for w in level.walls:
 		cycle = _lcm(cycle, w.beat_ticks * w.path.size())
@@ -21,33 +35,107 @@ static func solve(level: LevelData) -> Dictionary:
 		cycle = _lcm(cycle, level.turn_ticks * 4)
 	var lag := level.delay_ticks
 	level.delay_ticks = 0
-	var result := _search(level, cycle, lag)
+	var result := _explore(level, cycle, lag, pace) if everything else _search(level, cycle, lag, pace)
 	level.delay_ticks = lag
 	return result
 
 
-static func _search(level: LevelData, cycle: int, first_tick: int) -> Dictionary:
-	var timed := cycle > 1
-	# 0-1 search: a move costs 1 and a wait costs 0, so waits go to the front.
-	var frontier: Array = [{"p": level.start, "r": false, "s": {}, "t": first_tick if timed else 0, "m": 0, "up": null, "a": Vector2i.ZERO}]
+static func _first(level: LevelData, cycle: int, first_tick: int) -> Dictionary:
+	return {"p": level.start, "r": false, "s": {}, "x": level.exit, "c": {}, "f": {}, "st": [level.start] as Array[Vector2i], "ck": "", "t": maxi(0, first_tick - 1) if cycle > 1 else 0,
+		"m": 0, "up": null, "a": Vector2i.ZERO, "done": false, "failed": false}
+
+
+static func _key(n: Dictionary) -> Array:
+	return [n.p, n.r, n.s.keys(), n.ck, n.st, n.t]
+
+
+static func _search(level: LevelData, cycle: int, first_tick: int, pace: int) -> Dictionary:
+	# Fewest moves first, then least time. Each list below is in order of time.
+	var first := _first(level, cycle, first_tick)
+	first["n"] = 0
+	var moves: Array = [first]
+	var waits: Array = []
+	var later: Array = []
+	var mi := 0
+	var wi := 0
 	var best := {}
-	while not frontier.is_empty():
-		var n: Dictionary = frontier.pop_front()
-		var key := [n.p, n.r, n.s.keys(), n.t]
-		if best.get(key, 1 << 30) <= n.m:
+	while true:
+		if mi >= moves.size() and wi >= waits.size():
+			if later.is_empty():
+				break
+			moves = later
+			waits = []
+			later = []
+			mi = 0
+			wi = 0
+		var n: Dictionary
+		if wi >= waits.size() or (mi < moves.size() and moves[mi].n <= waits[wi].n):
+			n = moves[mi]
+			mi += 1
+		else:
+			n = waits[wi]
+			wi += 1
+		var key := _key(n)
+		if best.has(key):
 			continue
-		best[key] = n.m
-		if n.p == level.exit:
+		best[key] = true
+		if n.done:
 			return {"solved": true, "moves": n.m, "actions": _trace(n)}
-		if timed:
-			var waited := _step(level, n, Vector2i.ZERO, cycle)
-			if not waited.is_empty():
-				frontier.push_front(waited)
+		if cycle > 1:
+			var waited := _step(level, n, Vector2i.ZERO, cycle, pace)
+			if not waited.is_empty() and not waited.failed:
+				waited["n"] = n.n + 1
+				waits.push_back(waited)
 		for dir in Rules.DIRS.values():
-			var moved := _step(level, n, dir, cycle)
-			if not moved.is_empty():
-				frontier.push_back(moved)
+			var moved := _step(level, n, dir, cycle, pace)
+			if not moved.is_empty() and not moved.failed:
+				moved["n"] = n.n + 1
+				later.push_back(moved)
 	return {"solved": false, "moves": -1, "actions": []}
+
+
+## Walks every reachable state, then works back from the ends.
+static func _explore(level: LevelData, cycle: int, first_tick: int, pace: int) -> Dictionary:
+	var first := _first(level, cycle, first_tick)
+	var known := {_key(first): true}
+	var into := {}
+	var alive := []
+	var todo := [first]
+	var next_up := 0
+	var quickest := -1
+	first["n"] = 0
+	while next_up < todo.size():
+		var n: Dictionary = todo[next_up]
+		next_up += 1
+		var key := _key(n)
+		var ends := false
+		for dir in [Vector2i.ZERO] + Rules.DIRS.values():
+			if dir == Vector2i.ZERO and cycle == 1:
+				continue
+			var next := _step(level, n, dir, cycle, pace)
+			if next.is_empty():
+				continue
+			if next.done or next.failed:
+				ends = true
+				if next.done and quickest < 0:
+					quickest = n.n + 1
+				continue
+			var k := _key(next)
+			into.get_or_add(k, []).append(key)
+			if not known.has(k):
+				next["n"] = n.n + 1
+				next.up = null
+				known[k] = true
+				todo.append(next)
+		if ends:
+			alive.append(key)
+	var fine := {}
+	while not alive.is_empty():
+		var key: Array = alive.pop_back()
+		if not fine.has(key):
+			fine[key] = true
+			alive.append_array(into.get(key, []))
+	return {"seconds": quickest * pace / 60.0 if quickest >= 0 else -1.0, "traps": known.keys().filter(func(k: Array) -> bool: return not fine.has(k)), "states": known.size()}
 
 
 static func _trace(n: Dictionary) -> Array:
@@ -58,26 +146,36 @@ static func _trace(n: Dictionary) -> Array:
 	return actions
 
 
-## Runs the real Sim for one move or one wait. Returns {} if it fails or bonks.
-static func _step(level: LevelData, n: Dictionary, asked: Vector2i, cycle: int) -> Dictionary:
+## Runs the real Sim for one move or one wait. Returns {} if nothing moved.
+static func _step(level: LevelData, n: Dictionary, asked: Vector2i, cycle: int, pace: int) -> Dictionary:
 	var sim := Sim.new(level)
 	sim.start()
 	sim.seek(n.t)
 	sim.pos = n.p
 	sim.rules.reversed = n.r
 	sim.pressed = n.s.duplicate()
+	sim.exit = n.x
+	sim.tiles = n.c.duplicate()
+	sim.fired = n.f.duplicate()
+	sim.steps = n.st.duplicate()
 	if asked != Vector2i.ZERO:
 		sim.request_move(asked)
-	for i in WAIT_TICKS:
+	for i in pace if cycle > 1 else 1:
 		sim.tick()
-	if sim.state == Sim.State.FAILED or (asked != Vector2i.ZERO and sim.moves == 0):
+	if asked != Vector2i.ZERO and sim.moves == 0 and sim.state != Sim.State.FAILED:
 		return {}
-	var t := (int(n.t) + WAIT_TICKS) % cycle if cycle > 1 else 0
+	var t := (int(n.t) + pace) % cycle if cycle > 1 else 0
 	var s := {}
 	for cell in level.switches:  # fixed order, so equal sets compare equal
 		if sim.pressed.has(cell):
 			s[cell] = true
-	return {"p": sim.pos, "r": sim.rules.reversed, "s": s, "t": t, "m": n.m + sim.moves, "up": n, "a": asked}
+	var ck: String = n.ck
+	if sim.tiles != n.c or sim.fired.size() != n.f.size():
+		var cells := sim.tiles.keys()
+		cells.sort()
+		ck = "%s%s" % [cells.map(func(c: Vector2i) -> String: return "%s%s" % [c, sim.tiles[c]]), level.rewrites.map(func(r: Dictionary) -> bool: return sim.fired.has(r.id))]
+	return {"p": sim.pos, "r": sim.rules.reversed, "s": s, "x": sim.exit, "c": sim.tiles, "f": sim.fired, "st": sim.steps, "ck": ck, "t": t, "m": n.m + sim.moves, "up": n, "a": asked,
+		"done": sim.state == Sim.State.COMPLETED, "failed": sim.state == Sim.State.FAILED}
 
 
 static func _lcm(a: int, b: int) -> int:

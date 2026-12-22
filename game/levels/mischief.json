@@ -262,6 +262,152 @@
    ],
    "pose": "stare",
    "draft": true
+  },
+  {
+   "id": "own_crack_fail",
+   "trigger": "fail",
+   "when": {
+    "broke": true,
+    "reason": "fell"
+   },
+   "priority": 68,
+   "per_level": 1,
+   "lines": [
+    "you broke that one yourself."
+   ],
+   "pose": "stare",
+   "draft": true
+  },
+  {
+   "id": "rewrite_fail",
+   "trigger": "fail",
+   "when": {
+    "just_rewritten": true,
+    "reason": "fell"
+   },
+   "priority": 78,
+   "per_level": 1,
+   "lines": [
+    "that was floor a moment ago."
+   ],
+   "pose": "stare",
+   "draft": true
+  },
+  {
+   "id": "trapdoor_fail",
+   "trigger": "fail",
+   "when": {
+    "reason": "trapdoor"
+   },
+   "priority": 85,
+   "per_level": 2,
+   "lines": [
+    "there was a line. you missed the line.",
+    "now you see it."
+   ],
+   "pose": "stare",
+   "draft": true
+  },
+  {
+   "id": "caught_fail",
+   "trigger": "fail",
+   "when": {
+    "reason": "caught"
+   },
+   "priority": 66,
+   "per_level": 2,
+   "lines": [
+    "you ran into yourself.",
+    "don't turn around."
+   ],
+   "pose": "stare",
+   "draft": true
+  },
+  {
+   "id": "same_caught_fail",
+   "trigger": "fail",
+   "when": {
+    "same_spot": true,
+    "reason": "caught"
+   },
+   "priority": 90,
+   "per_level": 1,
+   "lines": [
+    "same place. both of you."
+   ],
+   "pose": "stare",
+   "draft": true
+  },
+  {
+   "id": "world_2_done",
+   "trigger": "clear",
+   "when": {
+    "level": "w02_l12"
+   },
+   "priority": 95,
+   "per_level": 1,
+   "lines": [
+    "good. now trust nothing."
+   ],
+   "pose": "smug",
+   "draft": true
+  },
+  {
+   "id": "world_3_done",
+   "trigger": "clear",
+   "when": {
+    "level": "w03_l12"
+   },
+   "priority": 95,
+   "per_level": 1,
+   "lines": [
+    "the exit is tired. you win."
+   ],
+   "pose": "smug",
+   "draft": true
+  },
+  {
+   "id": "world_4_done",
+   "trigger": "clear",
+   "when": {
+    "level": "w04_l12"
+   },
+   "priority": 95,
+   "per_level": 1,
+   "lines": [
+    "it's still behind you."
+   ],
+   "pose": "smug",
+   "draft": true
+  },
+  {
+   "id": "world_5_done",
+   "trigger": "clear",
+   "when": {
+    "level": "w05_l12"
+   },
+   "priority": 95,
+   "per_level": 1,
+   "lines": [
+    "fine. we're out of maze."
+   ],
+   "pose": "smug",
+   "draft": true
+  },
+  {
+   "id": "not_behind_you",
+   "trigger": "fake_exit",
+   "when": {
+    "level": "w02_l12",
+    "visit": 1
+   },
+   "priority": 95,
+   "per_level": 1,
+   "lines": [
+    "not behind you this time."
+   ],
+   "pose": "stare",
+   "draft": true
   }
  ]
 }

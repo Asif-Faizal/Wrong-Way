@@ -261,6 +261,29 @@ void main() {
     expect([for (final n in nav) (n as Map)['id']], ['feedback', 'exit'], reason: 'nothing after the last level');
   });
 
+  testWidgets('a finished world opens the next one', (tester) async {
+    final first = readCatalog().worlds.first.levels;
+    final (host, store) = await openMenu(tester, first.sublist(0, first.length - 1));
+    await tester.tap(find.text('levels'));
+    await tester.pumpAndSettle();
+    expect(find.text('locked. finish this one first.'), findsOneWidget);
+    await store.recordRun({'run_id': 'z', 'level_id': first.last, 'moves': 9, 'par': 9, 'seconds': 3});
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('world 02'));
+    await tester.pumpAndSettle();
+    expect(find.text('trust issues'), findsOneWidget);
+    expect(find.text('0 of 12 cleared'), findsOneWidget);
+    await tester.tap(find.bySemanticsLabel(RegExp('^2-01')));
+    await tester.pumpAndSettle();
+    host.ready();
+    expect((host.sent.last['payload']! as Map)['level_id'], 'w02_l01');
+    host.emit('navigation_requested', {'target': 'exit'});
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('back'));
+    await tester.pumpAndSettle();
+    expect(find.text('2-01 no going back'), findsOneWidget, reason: 'continue follows into the new world');
+  });
+
   testWidgets('start over asks first, then keeps playtest data', (tester) async {
     final (_, store) = await openMenu(tester, ['w01_l01']);
     await store.addFeedback({'note': 'x'});

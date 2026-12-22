@@ -1,0 +1,25 @@
+{
+ "schema_version": 1,
+ "content_version": 1,
+ "level_id": "w04_l03",
+ "world_id": 4,
+ "code": "4-03",
+ "name": "scenic route",
+ "mechanics": [
+  "shadow",
+  "conditional_exit"
+ ],
+ "objective": {
+  "type": "reach_exit"
+ },
+ "par": 20,
+ "map": [
+  "#X####",
+  "#...S#",
+  "#..#.#",
+  "#.#..#",
+  "#..#.#",
+  "##P###"
+ ],
+ "shadow": 3
+}

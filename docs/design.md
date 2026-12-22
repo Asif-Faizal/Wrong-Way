@@ -1,6 +1,6 @@
 # How the game works
 
-Scope now: Stages 0 and 1, and World 01, up to Checkpoint B (milestones 5 to 7). The full plan is the "Wrong Way development plan".
+Scope now: Stages 0 and 1 with World 01, and four more worlds that Asif asked for after playing it. The full plan is the "Wrong Way development plan".
 
 ## Fairness contract
 
@@ -42,6 +42,21 @@ READY -> PLAYING <-> PAUSED
 | Delayed Movement | A swipe lands later. Arrows over the character show what is on its way. | Queue empty | Planning too late |
 | Rotating Maze | The whole maze turns a quarter clockwise every few seconds. Signs stay upright. No move lands while it turns. | Upright | Moving the way that was right before |
 | Conditional Exit | The exit is shut until every switch is pressed. Walking into it is a bump, not a fail. | Shut, switches up | It cannot |
+| Cracked Floor | A cracked tile becomes a gap when you step off it. | Whole | Going back |
+| Trapdoors | Looks like floor except for one thin line down the middle. Once opened it stays visibly open for later attempts. | Shut again, but shown | Not looking |
+| Runaway Exit | Stepping on certain cells changes the maze: the exit walks away, walls appear, floor goes. Never the cell you stand on. Swipes made before the change are dropped, unless moves land late in that level. Chip after the first change. | As it was | Trusting what was there |
+| Shadow | Repeats your steps a few moves behind. It moves only when you do. Chip always shown. | Not arrived | Turning back into it |
+
+## Worlds 02 to 05
+
+Twelve levels each, harder than World 01 from the start. A world opens when the one before it is finished.
+
+| World | New trick | The idea |
+|---|---|---|
+| 02 trust issues | Cracked floor, trapdoors | The floor is not on your side |
+| 03 it moves | Runaway exit, changing walls | The exit is not on your side |
+| 04 it follows | Shadow | You are not on your side |
+| 05 no. | None, everything mixed | |
 
 ## World 01
 

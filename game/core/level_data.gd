@@ -4,11 +4,12 @@ extends RefCounted
 
 const SCHEMA_VERSION := 1
 const TICKS_PER_SECOND := 60
-## H is hidden floor, V shows it, S is a switch. The rest are in docs/level-format.md.
-const LEGEND := "#._PXERHVS"
+## H is hidden floor, V shows it, S is a switch, C is cracked floor, T is a trapdoor. The rest are in docs/level-format.md.
+const LEGEND := "#._PXERHVSCT"
 const MECHANICS := [
 	"reverse_controls", "fake_exit", "moving_walls", "invisible_path",
 	"temporary_passage", "delayed_movement", "rotating_maze", "conditional_exit",
+	"crumbling_floor", "rewrites", "trapdoors", "shadow",
 ]
 
 var id := ""
@@ -29,9 +30,13 @@ var walls: Array[Dictionary] = []
 ## Each passage: {id, cells: Array[Vector2i], open_ticks, every_ticks, offset_ticks}
 var passages: Array[Dictionary] = []
 var switches: Array[Vector2i] = []
+## Changes the maze makes to itself, each at most once per attempt:
+## {id, at: Array[Vector2i], after: String, set: {cell: tile}, exit_to: Vector2i or null, exit_leaves: String, line: String}
+var rewrites: Array[Dictionary] = []
 var delay_ticks := 0   # each move lands this long after the swipe
 var turn_ticks := 0    # the maze turns a quarter this often, 0 is never
 var show_ticks := 0    # how long a marker shows the hidden floor
+var shadow := 0        # a shadow repeats your steps this many moves behind, 0 is none
 var hint := ""         # shown until the first move
 var errors: PackedStringArray = []
 
@@ -100,6 +105,17 @@ func _parse(raw: Variant, params: Dictionary) -> void:
 	if errors.is_empty():
 		_parse_walls(raw.get("walls", []), params)
 		_parse_passages(raw.get("passages", []), params)
+		_parse_rewrites(raw.get("rewrites", []))
+		if raw.has("shadow") != ("shadow" in mechanics):
+			errors.append("'shadow' and mechanic 'shadow' must appear together")
+		elif raw.has("shadow"):
+			var behind: Variant = params.get("shadow", raw["shadow"])
+			if _is_num(behind) and behind >= 2 and behind <= 8:
+				shadow = int(behind)
+			else:
+				errors.append("shadow must be 2 to 8 moves")
+		_check_tile_use("E", "fake_exit")
+		_check_tile_use("C", "crumbling_floor")
 		delay_ticks = _timing(raw, params, "delay", "delayed_movement", 0.1, 2.0)
 		turn_ticks = _timing(raw, params, "turn", "rotating_maze", 2.0, 30.0)
 		show_ticks = _timing(raw, params, "show", "invisible_path", 0.5, 30.0)
@@ -150,9 +166,9 @@ func _parse_map(map: Variant) -> void:
 	if exits != 1:
 		errors.append("map needs exactly one real exit 'X', found %d" % exits)
 	_check_tile_use("R", "reverse_controls")
-	_check_tile_use("E", "fake_exit")
 	_check_tile_use("H", "invisible_path")
 	_check_tile_use("V", "invisible_path")
+	_check_tile_use("T", "trapdoors")
 	_check_tile_use("S", "conditional_exit")
 
 
@@ -160,6 +176,8 @@ func _check_tile_use(tile: String, mechanic: String) -> void:
 	var used := false
 	for row in cells:
 		used = used or tile in row
+	for r in rewrites:
+		used = used or tile in r.set.values() or (r.exit_to != null and r.exit_leaves == tile)
 	if used != (mechanic in mechanics):
 		errors.append("tile '%s' and mechanic '%s' must appear together" % [tile, mechanic])
 
@@ -225,3 +243,67 @@ func _parse_passages(raw: Variant, params: Dictionary) -> void:
 			"id": name_, "cells": list, "open_ticks": roundi(open * TICKS_PER_SECOND),
 			"every_ticks": roundi(every * TICKS_PER_SECOND), "offset_ticks": roundi(offset * TICKS_PER_SECOND),
 		})
+
+
+## A rewrite fires when the player steps on one of its `at` cells. It may not
+## touch the cell under the player, so it can never be the thing that kills.
+func _parse_rewrites(raw: Variant) -> void:
+	if not raw is Array:
+		errors.append("rewrites must be a list")
+		return
+	if raw.is_empty() == ("rewrites" in mechanics):
+		errors.append("'rewrites' and mechanic 'rewrites' must appear together")
+	var ids := []
+	for r in raw:
+		if not r is Dictionary or not r.get("at") is Array or r["at"].is_empty():
+			errors.append("each rewrite needs a list of 'at' cells")
+			continue
+		var name_ := str(r.get("id", ""))
+		if name_ == "" or name_ in ids:
+			errors.append("each rewrite needs its own id, got '%s'" % name_)
+		var after := str(r.get("after", ""))
+		if after != "" and not after in ids:
+			errors.append("rewrite '%s' comes after '%s', which is not above it" % [name_, after])
+		ids.append(name_)
+		var at_cells: Array[Vector2i] = []
+		for c in r["at"]:
+			at_cells.append(_rewrite_cell(c, name_))
+		var changes := {}
+		for c in r.get("set", []):
+			if not c is Array or c.size() != 3 or not str(c[2]) in ["#", ".", "_", "C"]:
+				errors.append("rewrite '%s' can only set '#', '.', '_' or 'C', as [x, y, tile]" % name_)
+				continue
+			changes[_rewrite_target(c, name_, at_cells)] = str(c[2])
+		var exit_to: Variant = null
+		if r.has("exit_to"):
+			exit_to = _rewrite_target(r["exit_to"], name_, at_cells)
+			if changes.has(exit_to):
+				errors.append("rewrite '%s' sets the cell the exit moves to" % name_)
+		elif changes.is_empty():
+			errors.append("rewrite '%s' changes nothing" % name_)
+		var leaves := str(r.get("exit_leaves", "."))
+		if not leaves in ["#", ".", "_", "C", "E"]:
+			errors.append("rewrite '%s' cannot leave '%s' behind" % [name_, leaves])
+		rewrites.append({"id": name_, "at": at_cells, "after": after, "set": changes,
+			"exit_to": exit_to, "exit_leaves": leaves, "line": str(r.get("line", ""))})
+
+
+func _rewrite_cell(c: Variant, name_: String) -> Vector2i:
+	if c is Array and c.size() >= 2 and _is_num(c[0]) and _is_num(c[1]):
+		var cell := Vector2i(int(c[0]), int(c[1]))
+		if cell.x >= 0 and cell.y >= 0 and cell.x < cols and cell.y < rows:
+			return cell
+	errors.append("rewrite '%s' has a cell outside the map: %s" % [name_, c])
+	return Vector2i.ZERO
+
+
+func _rewrite_target(c: Variant, name_: String, at_cells: Array[Vector2i]) -> Vector2i:
+	var cell := _rewrite_cell(c, name_)
+	var taken := at(cell) in "SRV" or cell in at_cells
+	for w in walls:
+		taken = taken or cell in w.path
+	for p in passages:
+		taken = taken or cell in p.cells
+	if taken:
+		errors.append("rewrite '%s' cannot change %s" % [name_, cell])
+	return cell

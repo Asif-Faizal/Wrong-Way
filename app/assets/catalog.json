@@ -149,6 +149,52 @@
     "w01_l19",
     "w01_l20"
    ]
+  },
+  {
+   "id": "crumbling_floor",
+   "name": "cracked floor",
+   "version": 1,
+   "intent": "Do you plan the whole way, or find out?",
+   "tests": [
+    "w02_l01",
+    "w02_l02",
+    "w02_l03",
+    "w02_l11"
+   ]
+  },
+  {
+   "id": "trapdoors",
+   "name": "trapdoors",
+   "version": 1,
+   "intent": "Do you start looking at the floor?",
+   "tests": [
+    "w02_l04",
+    "w02_l09"
+   ]
+  },
+  {
+   "id": "rewrites",
+   "name": "runaway exit",
+   "version": 1,
+   "intent": "Do you laugh the second time it moves?",
+   "tests": [
+    "w03_l01",
+    "w03_l02",
+    "w03_l03",
+    "w03_l04"
+   ]
+  },
+  {
+   "id": "shadow",
+   "name": "the shadow",
+   "version": 1,
+   "intent": "Does not being able to turn around feel clever or cruel?",
+   "tests": [
+    "w04_l01",
+    "w04_l02",
+    "w04_l03",
+    "w04_l07"
+   ]
   }
  ],
  "levels": [
@@ -251,6 +297,246 @@
    "id": "w01_l20",
    "code": "1-20",
    "name": "wrong way"
+  },
+  {
+   "id": "w02_l01",
+   "code": "2-01",
+   "name": "no going back"
+  },
+  {
+   "id": "w02_l02",
+   "code": "2-02",
+   "name": "hairline"
+  },
+  {
+   "id": "w02_l03",
+   "code": "2-03",
+   "name": "leftovers"
+  },
+  {
+   "id": "w02_l04",
+   "code": "2-04",
+   "name": "fresh carpet"
+  },
+  {
+   "id": "w02_l05",
+   "code": "2-05",
+   "name": "nudge"
+  },
+  {
+   "id": "w02_l06",
+   "code": "2-06",
+   "name": "memory foam"
+  },
+  {
+   "id": "w02_l07",
+   "code": "2-07",
+   "name": "last call"
+  },
+  {
+   "id": "w02_l08",
+   "code": "2-08",
+   "name": "mixed signals"
+  },
+  {
+   "id": "w02_l09",
+   "code": "2-09",
+   "name": "wet paint"
+  },
+  {
+   "id": "w02_l10",
+   "code": "2-10",
+   "name": "merry-go-round"
+  },
+  {
+   "id": "w02_l11",
+   "code": "2-11",
+   "name": "three keys"
+  },
+  {
+   "id": "w02_l12",
+   "code": "2-12",
+   "name": "trust me"
+  },
+  {
+   "id": "w03_l01",
+   "code": "3-01",
+   "name": "almost"
+  },
+  {
+   "id": "w03_l02",
+   "code": "3-02",
+   "name": "shy"
+  },
+  {
+   "id": "w03_l03",
+   "code": "3-03",
+   "name": "renovations"
+  },
+  {
+   "id": "w03_l04",
+   "code": "3-04",
+   "name": "trapdoor"
+  },
+  {
+   "id": "w03_l05",
+   "code": "3-05",
+   "name": "keep away"
+  },
+  {
+   "id": "w03_l06",
+   "code": "3-06",
+   "name": "as advertised"
+  },
+  {
+   "id": "w03_l07",
+   "code": "3-07",
+   "name": "wrong hand"
+  },
+  {
+   "id": "w03_l08",
+   "code": "3-08",
+   "name": "late fee"
+  },
+  {
+   "id": "w03_l09",
+   "code": "3-09",
+   "name": "lap of honour"
+  },
+  {
+   "id": "w03_l10",
+   "code": "3-10",
+   "name": "key change"
+  },
+  {
+   "id": "w03_l11",
+   "code": "3-11",
+   "name": "blind date"
+  },
+  {
+   "id": "w03_l12",
+   "code": "3-12",
+   "name": "never there"
+  },
+  {
+   "id": "w04_l01",
+   "code": "4-01",
+   "name": "company"
+  },
+  {
+   "id": "w04_l02",
+   "code": "4-02",
+   "name": "don't look back"
+  },
+  {
+   "id": "w04_l03",
+   "code": "4-03",
+   "name": "scenic route"
+  },
+  {
+   "id": "w04_l04",
+   "code": "4-04",
+   "name": "both of you"
+  },
+  {
+   "id": "w04_l05",
+   "code": "4-05",
+   "name": "mirror"
+  },
+  {
+   "id": "w04_l06",
+   "code": "4-06",
+   "name": "it wants out too"
+  },
+  {
+   "id": "w04_l07",
+   "code": "4-07",
+   "name": "three's a crowd"
+  },
+  {
+   "id": "w04_l08",
+   "code": "4-08",
+   "name": "mind the floor"
+  },
+  {
+   "id": "w04_l09",
+   "code": "4-09",
+   "name": "carousel"
+  },
+  {
+   "id": "w04_l10",
+   "code": "4-10",
+   "name": "night shift"
+  },
+  {
+   "id": "w04_l11",
+   "code": "4-11",
+   "name": "rush hour"
+  },
+  {
+   "id": "w04_l12",
+   "code": "4-12",
+   "name": "old friends"
+  },
+  {
+   "id": "w05_l01",
+   "code": "5-01",
+   "name": "spin cycle"
+  },
+  {
+   "id": "w05_l02",
+   "code": "5-02",
+   "name": "lag spike"
+  },
+  {
+   "id": "w05_l03",
+   "code": "5-03",
+   "name": "pick one"
+  },
+  {
+   "id": "w05_l04",
+   "code": "5-04",
+   "name": "closing argument"
+  },
+  {
+   "id": "w05_l05",
+   "code": "5-05",
+   "name": "blackout"
+  },
+  {
+   "id": "w05_l06",
+   "code": "5-06",
+   "name": "time zones"
+  },
+  {
+   "id": "w05_l07",
+   "code": "5-07",
+   "name": "vertigo"
+  },
+  {
+   "id": "w05_l08",
+   "code": "5-08",
+   "name": "there and back"
+  },
+  {
+   "id": "w05_l09",
+   "code": "5-09",
+   "name": "rug pull"
+  },
+  {
+   "id": "w05_l10",
+   "code": "5-10",
+   "name": "all at once"
+  },
+  {
+   "id": "w05_l11",
+   "code": "5-11",
+   "name": "the long way"
+  },
+  {
+   "id": "w05_l12",
+   "code": "5-12",
+   "name": "wrong way, again"
   }
  ],
  "worlds": [
@@ -279,6 +565,82 @@
     "w01_l18",
     "w01_l19",
     "w01_l20"
+   ]
+  },
+  {
+   "id": 2,
+   "code": "02",
+   "name": "trust issues",
+   "levels": [
+    "w02_l01",
+    "w02_l02",
+    "w02_l03",
+    "w02_l04",
+    "w02_l05",
+    "w02_l06",
+    "w02_l07",
+    "w02_l08",
+    "w02_l09",
+    "w02_l10",
+    "w02_l11",
+    "w02_l12"
+   ]
+  },
+  {
+   "id": 3,
+   "code": "03",
+   "name": "it moves",
+   "levels": [
+    "w03_l01",
+    "w03_l02",
+    "w03_l03",
+    "w03_l04",
+    "w03_l05",
+    "w03_l06",
+    "w03_l07",
+    "w03_l08",
+    "w03_l09",
+    "w03_l10",
+    "w03_l11",
+    "w03_l12"
+   ]
+  },
+  {
+   "id": 4,
+   "code": "04",
+   "name": "it follows",
+   "levels": [
+    "w04_l01",
+    "w04_l02",
+    "w04_l03",
+    "w04_l04",
+    "w04_l05",
+    "w04_l06",
+    "w04_l07",
+    "w04_l08",
+    "w04_l09",
+    "w04_l10",
+    "w04_l11",
+    "w04_l12"
+   ]
+  },
+  {
+   "id": 5,
+   "code": "05",
+   "name": "no.",
+   "levels": [
+    "w05_l01",
+    "w05_l02",
+    "w05_l03",
+    "w05_l04",
+    "w05_l05",
+    "w05_l06",
+    "w05_l07",
+    "w05_l08",
+    "w05_l09",
+    "w05_l10",
+    "w05_l11",
+    "w05_l12"
    ]
   }
  ]

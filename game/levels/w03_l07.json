@@ -1,0 +1,52 @@
+{
+ "schema_version": 1,
+ "content_version": 1,
+ "level_id": "w03_l07",
+ "world_id": 3,
+ "code": "3-07",
+ "name": "wrong hand",
+ "mechanics": [
+  "rewrites",
+  "reverse_controls"
+ ],
+ "objective": {
+  "type": "reach_exit"
+ },
+ "par": 16,
+ "map": [
+  "###X###",
+  "_R...R_",
+  "__._.__",
+  "__...__",
+  "###P###"
+ ],
+ "rewrites": [
+  {
+   "id": "one",
+   "at": [
+    [3, 1]
+   ],
+   "exit_to": [0, 1],
+   "exit_leaves": "#"
+  },
+  {
+   "id": "two",
+   "at": [
+    [1, 1]
+   ],
+   "after": "one",
+   "exit_to": [6, 1],
+   "exit_leaves": "_"
+  },
+  {
+   "id": "three",
+   "at": [
+    [5, 1]
+   ],
+   "after": "two",
+   "exit_to": [0, 1],
+   "exit_leaves": "_",
+   "line": "other way. other other way."
+  }
+ ]
+}

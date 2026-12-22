@@ -29,3 +29,8 @@
 | 2026-12-22 | The maze turns every 4 s, not 8 (1-16, 1-17, 1-20). | Asif: 8 s came too late |
 | 2026-12-22 | 1-20 rebuilt: 17 moves instead of 1, with a shut exit, two switches, swapped controls and the turning maze. | Asif: too easy |
 | 2026-12-22 | A changed level (`content_version`) starts a new best result but stays cleared. | Old results do not compare |
+| 2026-12-22 | World 01 stays as it is. New worlds get new kinds of mischief and traps. | Asif |
+| 2026-12-22 | Four new worlds of 12 levels. | Asif did not give a number |
+| 2026-12-22 | Every new level can be finished at three swipes a second, and never leaves you stuck with no way to fail. | Hard should mean thinking, not reflexes or hunting for the pause button |
+| 2026-12-22 | An opened trapdoor stays visible until you leave the level. | The same one should only work once |
+| 2026-12-22 | The new lines in worlds 02 to 05 are drafts. | Not in the approved list |

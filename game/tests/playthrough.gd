@@ -1,6 +1,6 @@
 extends SceneTree
-## godot --headless --path game --fixed-fps 60 -s tests/playthrough.gd
-## Plays every level of World 01 at par through the real scene, with board,
+## godot --headless --path game --fixed-fps 60 -s tests/playthrough.gd -- 1 2
+## Plays every level of the worlds named (all with none) at par through the real scene, with board,
 ## character, signs and cards, and checks that each one ends on its results.
 
 var _failed := 0
@@ -15,12 +15,18 @@ func _run() -> void:
 	root.add_child(main)
 	await process_frame
 	var worlds: Array = JSON.parse_string(FileAccess.get_file_as_string("res://levels/catalog.json")).worlds
-	for id in worlds[0].levels:
-		await _play(main, id)
-	for id in worlds[0].levels:
-		_check_layout(main, id)
-	print("playthrough: %d levels, %d failed" % [worlds[0].levels.size(), _failed])
-	quit(1 if _failed > 0 else 0)
+	var only := OS.get_cmdline_user_args()
+	var played := 0
+	for w in worlds:
+		if only.is_empty() or str(int(w.id)) in only:
+			for id in w.levels:
+				_check_layout(main, id)
+			main._apply_settings({"dpad": false})
+			for id in w.levels:
+				await _play(main, id)
+				played += 1
+	print("playthrough: %d levels, %d failed" % [played, _failed])
+	quit(1 if _failed > 0 or played == 0 else 0)
 
 
 ## With the d-pad and system bars, the board stays clear of signs and line.
@@ -42,8 +48,10 @@ func _play(main: Node, id: String) -> void:
 	main._start()
 	var sim: Sim = main.sim
 	var i := 0
+	var acted := -1  # the first physics_frame comes before the first tick
 	while sim.state == Sim.State.PLAYING and sim.tick_count < 60 * 120:
-		if sim.tick_count % Sim.MOVE_TICKS == 0 and i < actions.size():
+		if sim.tick_count % Sim.MOVE_TICKS == 0 and sim.tick_count != acted and i < actions.size():
+			acted = sim.tick_count
 			if actions[i] != Vector2i.ZERO:
 				main._move(actions[i])
 			i += 1

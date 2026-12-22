@@ -25,7 +25,10 @@ static func _font(path: String, weight: int) -> Font:
 ## The HUD icon and the board tile both use this, so they always match.
 ## Locked, it goes grey and the opening is closed, in both places.
 static func draw_exit_mark(on: CanvasItem, center: Vector2, size: float, width: float, locked := false) -> void:
-	var ink := SILVER if locked else WHITE
+	draw_exit_mark_in(on, center, size, width, SILVER if locked else WHITE, locked)
+
+
+static func draw_exit_mark_in(on: CanvasItem, center: Vector2, size: float, width: float, ink: Color, locked := false) -> void:
 	var h := size / 2.0
 	var cut := size * 0.38
 	on.draw_polyline([
@@ -82,6 +85,15 @@ static func draw_switch(on: CanvasItem, center: Vector2, size: float, color: Col
 	on.draw_line(center + Vector2(-h, h * 0.6), center + Vector2(h, h * 0.6), color, width)
 	var top := h * 0.3 if down else -h * 0.5
 	on.draw_rect(Rect2(center + Vector2(-h * 0.6, top), Vector2(h * 1.2, h * 0.6 - top)), color)
+
+
+## Two heads, one behind the other: something repeats your steps.
+static func draw_followed(on: CanvasItem, center: Vector2, size: float, color: Color) -> void:
+	for side in [-1.0, 1.0]:
+		var at := center + Vector2(size * 0.27 * side, 0)
+		var ink := Color(color, 0.45) if side < 0.0 else color
+		on.draw_circle(at + Vector2(0, -size * 0.24), size * 0.2, ink)
+		on.draw_rect(Rect2(at + Vector2(-size * 0.2, 0), Vector2(size * 0.4, size * 0.5)), ink)
 
 
 static func draw_centered(on: CanvasItem, font: Font, at: Vector2, s: String, size: int, color: Color) -> void:

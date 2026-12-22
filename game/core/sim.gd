@@ -22,6 +22,10 @@ var moves := 0
 var visits := {}
 var pressed := {}     # switches stepped on in this attempt
 var shown_until := 0  # hidden floor is visible before this tick
+var exit := Vector2i.ZERO  # where the real exit is now
+var tiles := {}       # cells that no longer match the level file: cell -> tile
+var steps: Array[Vector2i] = []  # the last cells you stood on, newest last
+var fired := {}       # rewrites that have happened
 ## Things that happened, in order. The caller drains this after each tick.
 var events: Array[Dictionary] = []
 
@@ -43,6 +47,10 @@ func reset() -> void:
 	visits.clear()
 	pressed.clear()
 	shown_until = 0
+	exit = level.exit
+	tiles.clear()
+	fired.clear()
+	steps.assign([level.start])
 	events.clear()
 	_queue.clear()
 	_busy_until = 0
@@ -140,6 +148,26 @@ func seek(tick: int) -> void:
 
 # --- the maze ----------------------------------------------------------------
 
+## The tile as it is now. The level file only says how it started.
+func at(p: Vector2i) -> String:
+	return tiles[p] if tiles.has(p) else level.at(p)
+
+
+## Where the shadow stands, or null before it has arrived.
+func shadow_cell() -> Variant:
+	var i := steps.size() - 1 - level.shadow
+	return steps[i] if level.shadow > 0 and i >= 0 else null
+
+
+## The shadow moved when you did. It caught you if you share a cell now, or if
+## you walked through each other.
+func _shadow_caught() -> bool:
+	var i := steps.size() - 1 - level.shadow
+	if level.shadow == 0 or i < 0:
+		return false
+	return steps[i] == pos or (i > 0 and steps[i - 1] == pos and steps[i] == steps[-2])
+
+
 func exit_locked() -> bool:
 	return pressed.size() < level.switches.size()
 
@@ -189,10 +217,10 @@ func _turn_maze() -> void:
 func _land(asked: Vector2i) -> void:
 	var screen := rules.on_screen(asked)
 	var to := pos + rules.to_maze(screen)
-	if level.at(to) == "#" or blocked_now(to):
+	if at(to) == "#" or blocked_now(to):
 		events.append({"type": "blocked", "dir": screen})
 		return
-	if level.at(to) == "X" and exit_locked():
+	if at(to) == "X" and exit_locked():
 		events.append({"type": "blocked", "dir": screen, "locked": true})
 		return
 	var from := pos
@@ -200,9 +228,21 @@ func _land(asked: Vector2i) -> void:
 	moves += 1
 	_busy_until = tick_count + MOVE_TICKS
 	events.append({"type": "moved", "from": from, "to": to, "dir": screen})
-	match level.at(to):
+	if at(from) == "C":
+		tiles[from] = "_"
+		events.append({"type": "crumbled", "cell": from})
+	if level.shadow > 0:
+		steps.append(to)
+		if steps.size() > level.shadow + 2:
+			steps.pop_front()
+		if at(to) != "X" and _shadow_caught():
+			_fail("caught", asked)
+			return
+	match at(to):
 		"_":
 			_fail("fell", asked)
+		"T":
+			_fail("trapdoor", asked)
 		"X":
 			state = State.COMPLETED
 			_queue.clear()
@@ -220,6 +260,32 @@ func _land(asked: Vector2i) -> void:
 			if not pressed.has(to):
 				pressed[to] = true
 				events.append({"type": "switch_pressed", "cell": to, "left": level.switches.size() - pressed.size()})
+	if state == State.PLAYING:
+		_rewrite()
+
+
+## The maze changes itself. Never the cell under the player, and swipes made
+## before the change are dropped, so nobody falls into a hole they had no
+## chance to see. With lag they still land: that is what lag means.
+func _rewrite() -> void:
+	var before := fired.duplicate()
+	for r in level.rewrites:
+		if fired.has(r.id) or not pos in r.at or (r.after != "" and not before.has(r.after)):
+			continue
+		fired[r.id] = true
+		var changed: Array[Vector2i] = []
+		var from := exit
+		if r.exit_to != null and r.exit_to != exit:
+			tiles[exit] = r.exit_leaves
+			exit = r.exit_to
+			tiles[exit] = "X"
+		for cell in r.set:
+			if cell != exit and cell != pos:
+				tiles[cell] = r.set[cell]
+				changed.append(cell)
+		if level.delay_ticks == 0:
+			_queue.clear()
+		events.append({"type": "rewritten", "id": r.id, "cells": changed, "exit_from": from, "exit_moved": from != exit, "line": r.line})
 
 
 func _fail(reason: String, asked: Vector2i) -> void:

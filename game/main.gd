@@ -3,7 +3,7 @@ extends Node2D
 ## every gameplay decision is made by Sim.
 
 const SWIPE := 24.0
-const RUNTIME_VERSION := "0.2.0"
+const RUNTIME_VERSION := "0.3.0"
 const BORED_AFTER := 8.0
 const SIT_AFTER := 20.0
 const DEFAULT_NAV := [{"id": "exit", "label": "leave", "primary": false}]
@@ -11,6 +11,7 @@ const DEFAULT_NAV := [{"id": "exit", "label": "leave", "primary": false}]
 var bridge := Bridge.new()
 var board := BoardView.new()
 var walker := Walker.new()
+var shadow := Walker.new()  # repeats your steps, some moves behind
 var hud := Hud.new()
 var sim: Sim
 var mischief: Mischief
@@ -27,6 +28,7 @@ var _attempt := 1
 var _fails := 0
 var _bonks := 0
 var _lines: Array[String] = []
+var _exit_moves := 0
 var _played := 0.0
 var _outcome_sent := false
 var _idle := 0.0
@@ -43,10 +45,12 @@ var _sounds := {}
 
 func _ready() -> void:
 	board.process_priority = -1  # the walker stands on a board that has already moved
-	for n in [board, walker, hud, bridge]:
+	for n in [board, shadow, walker, hud, bridge]:
 		add_child(n)
 	walker.visible = false
-	for s in ["step", "bonk", "thud", "click", "fall", "win", "beat", "spawn", "turn", "gate", "unlock", "reveal"]:
+	shadow.visible = false
+	shadow.modulate = Color(Palette.SILVER, 0.75)
+	for s in ["step", "bonk", "thud", "click", "fall", "win", "beat", "spawn", "turn", "gate", "unlock", "reveal", "crack", "scurry"]:
 		var p := AudioStreamPlayer.new()
 		p.stream = load("res://assets/sfx/%s.wav" % s)
 		add_child(p)
@@ -114,6 +118,7 @@ func _apply_settings(s: Variant) -> void:
 			else:
 				settings[key] = s[key] == true
 	walker.reduce_motion = settings.reduce_motion
+	shadow.reduce_motion = settings.reduce_motion
 	board.reduce_motion = settings.reduce_motion
 	hud.dpad = settings.dpad
 	_relayout()
@@ -141,7 +146,7 @@ func _load(new_session: String, payload: Dictionary) -> void:
 	hud.level_code = data.code
 	hud.par = data.par
 	hud.chip_rows = 0
-	for m in ["reverse_controls", "delayed_movement", "rotating_maze", "conditional_exit", "invisible_path"]:
+	for m in ["reverse_controls", "delayed_movement", "rotating_maze", "conditional_exit", "invisible_path", "rewrites", "shadow"]:
 		if m in data.mechanics:
 			hud.chip_rows += 1
 	hud.show_play = true
@@ -159,6 +164,7 @@ func _unload() -> void:
 	board.sim = null
 	board.visible = false
 	walker.visible = false
+	shadow.visible = false
 	hud.show_play = false
 	hud.card = {}
 	hud.layout()
@@ -189,14 +195,17 @@ func _begin_attempt() -> void:
 	hud.line = sim.level.hint
 	hud.moves = 0
 	_card_in = -1.0
+	_exit_moves = 0
 	_idle = 0.0
 	_idle_said = false
 	_touch = -1
 	_button = ""
 	hud.hold("")
 	walker.frozen = false
+	shadow.frozen = false
 	_relayout()
 	walker.play("spawn")
+	shadow.visible = false
 
 
 func _start() -> void:
@@ -224,6 +233,7 @@ func _pause(reason: String) -> void:
 		return
 	_drop_touch()
 	walker.frozen = true
+	shadow.frozen = true
 	hud.card = {"title": "paused", "body": "%s %s" % [sim.level.code, sim.level.name], "buttons": [
 		{"id": "resume", "label": "resume", "primary": true},
 		{"id": "restart", "label": "restart"},
@@ -237,6 +247,7 @@ func _resume() -> void:
 	if sim == null or not sim.resume():
 		return
 	walker.frozen = false
+	shadow.frozen = false
 	hud.card = {}
 	hud.layout()
 	_send("pause_state_changed", {"paused": false, "reason": "resume"})
@@ -276,6 +287,8 @@ func _process(_delta: float) -> void:
 		return
 	if board.is_turning():
 		walker.follow(board.feet(sim.pos))
+		if shadow.visible:
+			shadow.follow(board.feet(sim.shadow_cell()))
 	walker.coming = sim.pending() if sim.level.delay_ticks > 0 and sim.state == Sim.State.PLAYING else []
 
 
@@ -316,6 +329,11 @@ func _show_rules() -> void:
 		hud.set_chip("lock", "switch", "exit open" if left == 0 else "exit locked · %d %s left" % [left, "switch" if left == 1 else "switches"])
 	if sim.shown_until > 0:
 		hud.set_chip("path", "eye", "path showing" if sim.path_shown() else "path hidden")
+	if sim.level.shadow > 0:
+		hud.set_chip("shadow", "shadow", "followed · %d behind" % sim.level.shadow)
+	if not sim.fired.is_empty():
+		var times: int = _exit_moves
+		hud.set_chip("rewrites", "exit", "maze changed" if times == 0 else "exit moved" if times == 1 else "exit moved %d times" % times)
 	if hud.exit_locked != sim.exit_locked():
 		hud.exit_locked = sim.exit_locked()
 		hud.queue_redraw()
@@ -340,6 +358,7 @@ func _show(e: Dictionary) -> void:
 			hud.line = ""
 			hud.queue_redraw()
 			walker.hop(board.feet(e.to), mischief.is_rushing())
+			_move_shadow()
 			_sound("step")
 		"blocked":
 			_bonks += 1
@@ -370,6 +389,18 @@ func _show(e: Dictionary) -> void:
 			if e.left == 0:
 				board.flash_exit()
 			_mechanic("conditional_exit", "pressed", {"left": e.left})
+		"crumbled":
+			board.crumble(e.cell)
+			_sound("crack")
+		"rewritten":
+			board.rewrite(e.cells, e.exit_from, e.exit_moved)
+			if e.exit_moved:
+				_exit_moves += 1
+			hud.pulse_chip("rewrites", 0.8)
+			walker.play_after_hop("stare")
+			_sound("scurry" if e.exit_moved else "gate")
+			_buzz(20)
+			_mechanic("rewrites", "exit_moved" if e.exit_moved else "changed")
 		"rule_changed":
 			hud.set_chip("swap", "swap", "left / right swapped" if e.active else "left / right normal")
 			hud.pulse_chip("swap", 0.8)
@@ -391,6 +422,19 @@ func _show(e: Dictionary) -> void:
 	_say(reply, e.get("locked", false))
 
 
+func _move_shadow() -> void:
+	var at: Variant = sim.shadow_cell()
+	if at == null:
+		return
+	if shadow.visible:
+		shadow.hop(board.feet(at), false)
+	else:
+		shadow.visible = true
+		shadow.place(board.feet(at))
+		shadow.play("spawn")
+		_sound("spawn")
+
+
 func _mechanic(id: String, event: String, more := {}) -> void:
 	_send("mechanic_event", {"mechanic": id, "event": event, "tick": sim.tick_count}.merged(more))
 
@@ -405,7 +449,7 @@ func _say(reply: Dictionary, about_lock := false) -> void:
 		hud.icon_pulse = 1.6
 	elif reply.pulse == "chip":
 		for c in hud.chips:
-			if (c.id == "lock") == about_lock:
+			if (c.id == "lock") == about_lock and not c.id in ["rewrites", "shadow"]:
 				hud.pulse_chip(c.id, 1.6)
 	hud.queue_redraw()
 
@@ -413,7 +457,9 @@ func _say(reply: Dictionary, about_lock := false) -> void:
 func _show_fail(e: Dictionary, reply: Dictionary) -> void:
 	_fails += 1
 	_drop_touch()
-	if e.reason == "fell":
+	if e.reason == "trapdoor":
+		board.open_trapdoor(e.cell)
+	if e.reason in ["fell", "trapdoor"]:
 		walker.play_after_hop("fall")
 		_sound("fall")
 	else:
@@ -421,7 +467,7 @@ func _show_fail(e: Dictionary, reply: Dictionary) -> void:
 		_sound("thud")
 	_buzz(60)
 	_next_card = {"title": e.reason, "body": "tap anywhere to retry", "tap_anywhere": true}
-	_card_in = Walker.FALL_TIME if e.reason == "fell" else 0.45
+	_card_in = Walker.FALL_TIME if e.reason in ["fell", "trapdoor"] else 0.45
 	_send("level_failed", {
 		"run_id": _run_id(), "attempt": _attempt, "reason": e.reason, "cell": [e.cell.x, e.cell.y],
 		"moves": sim.moves, "seconds": snappedf(sim.seconds(), 0.01), "line_id": reply.get("id", ""),
@@ -564,6 +610,9 @@ func _relayout() -> void:
 	if sim != null:
 		board.fit(hud.board_area())
 		walker.cell = board.cell
+		shadow.cell = board.cell
+		if sim.shadow_cell() != null:
+			shadow.place(board.feet(sim.shadow_cell()))
 		walker.place(board.feet(sim.pos))
 
 

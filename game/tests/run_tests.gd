@@ -311,3 +311,7 @@ func test_protocol_accepts_good_and_rejects_bad() -> void:
 func test_protocol_round_trip_uses_whole_numbers() -> void:
 	var text := Protocol.encode("level_completed", "s", {"moves": 7})
 	ok('"moves":7' in text and '"v":1' in text, text)
+
+
+func test_back_key_does_not_quit_the_runtime() -> void:
+	eq(ProjectSettings.get_setting("application/config/quit_on_go_back"), false, "quit_on_go_back")

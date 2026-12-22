@@ -82,8 +82,8 @@ class _GameScreenState extends State<GameScreen> {
         canPop: false,
         onPopInvokedWithResult: (didPop, _) {
           if (didPop) return;
-          // Back pauses first, then leaves.
-          if (_session.ready && !_session.paused && _session.error == null) {
+          // Back pauses while playing. From a card, or before the start, it leaves.
+          if (_session.playing && _session.error == null) {
             _session.pause();
           } else {
             _go('exit');

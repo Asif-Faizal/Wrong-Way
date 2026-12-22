@@ -40,10 +40,11 @@ apk)
 	sync
 	import_game
 	assets=app/android/app/src/main/assets
+	[ "${ANDROID_ABI:-arm64-v8a}" = x86_64 ] && target=android-x64 || target=android-arm64
 	rm -rf "$assets" && mkdir -p "$assets" build
 	"$GODOT" --headless --path game --export-pack Android ../build/game.zip
 	unzip -q build/game.zip -d "$assets"
-	(cd app && flutter build apk --release --target-platform android-arm64 "${DEFINES[@]}")
+	(cd app && flutter build apk --release --target-platform "$target" "${DEFINES[@]}")
 	cp app/build/app/outputs/flutter-apk/app-release.apk build/wrong-way-playtest.apk
 	;;
 *)

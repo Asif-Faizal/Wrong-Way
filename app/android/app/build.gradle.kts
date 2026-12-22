@@ -32,12 +32,29 @@ android {
         ignoreAssetsPattern = "!.svn:!.git:!.gitignore:!.ds_store:!*.scc:!CVS:!thumbs.db:!picasa.ini:!*~"
     }
 
+    // Store the engine compressed: a much smaller file to send to testers.
+    packaging { jniLibs.useLegacyPackaging = true }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
+            // Playtest builds are signed with this machine's debug key. A store
+            // release needs its own key.
             signingConfig = signingConfigs.getByName("debug")
+            // Godot finds the bridge plugin and its methods by name, so they must
+            // not be renamed or stripped.
+            isMinifyEnabled = false
+            isShrinkResources = false
         }
+    }
+}
+
+// Phones only. Godot's library also carries 32-bit and x86 engines (65 MB each).
+// ANDROID_ABI=x86_64 tools/build.sh apk makes a build for an x86 emulator.
+val keepAbi = System.getenv("ANDROID_ABI") ?: "arm64-v8a"
+androidComponents {
+    onVariants(selector().withBuildType("release")) { variant ->
+        listOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64").filter { it != keepAbi }
+            .forEach { variant.packaging.jniLibs.excludes.add("lib/$it/**") }
     }
 }
 

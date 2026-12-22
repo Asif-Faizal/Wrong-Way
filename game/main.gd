@@ -3,7 +3,7 @@ extends Node2D
 ## every gameplay decision is made by Sim.
 
 const SWIPE := 24.0
-const RUNTIME_VERSION := "0.1.0"
+const RUNTIME_VERSION := "0.2.0"
 const BORED_AFTER := 8.0
 const SIT_AFTER := 20.0
 const DEFAULT_NAV := [{"id": "exit", "label": "leave", "primary": false}]
@@ -40,10 +40,11 @@ var _sounds := {}
 
 
 func _ready() -> void:
+	board.process_priority = -1  # the walker stands on a board that has already moved
 	for n in [board, walker, hud, bridge]:
 		add_child(n)
 	walker.visible = false
-	for s in ["step", "bonk", "thud", "click", "fall", "win", "beat", "spawn"]:
+	for s in ["step", "bonk", "thud", "click", "fall", "win", "beat", "spawn", "turn", "gate", "unlock", "reveal"]:
 		var p := AudioStreamPlayer.new()
 		p.stream = load("res://assets/sfx/%s.wav" % s)
 		add_child(p)
@@ -111,6 +112,7 @@ func _apply_settings(s: Variant) -> void:
 			else:
 				settings[key] = s[key] == true
 	walker.reduce_motion = settings.reduce_motion
+	board.reduce_motion = settings.reduce_motion
 	hud.dpad = settings.dpad
 	_relayout()
 
@@ -132,6 +134,10 @@ func _load(new_session: String, payload: Dictionary) -> void:
 	board.setup(sim)
 	hud.level_code = data.code
 	hud.par = data.par
+	hud.chip_rows = 0
+	for m in ["reverse_controls", "delayed_movement", "rotating_maze", "conditional_exit", "invisible_path"]:
+		if m in data.mechanics:
+			hud.chip_rows += 1
 	hud.show_play = true
 	board.visible = true
 	walker.visible = true
@@ -172,8 +178,9 @@ func _begin_attempt() -> void:
 	mischief.begin_attempt()
 	board.clear()
 	hud.card = {}
-	hud.chip = ""
-	hud.line = ""
+	hud.chips.clear()
+	_show_rules()
+	hud.line = sim.level.hint
 	hud.moves = 0
 	_card_in = -1.0
 	_idle = 0.0
@@ -196,6 +203,7 @@ func _start() -> void:
 
 func _restart() -> void:
 	if sim.state == Sim.State.COMPLETED:
+		_send_metrics()  # the finished run, before its numbers are cleared
 		_run += 1
 		_new_run()
 	else:
@@ -213,7 +221,7 @@ func _pause(reason: String) -> void:
 	hud.card = {"title": "paused", "body": "%s %s" % [sim.level.code, sim.level.name], "buttons": [
 		{"id": "resume", "label": "resume", "primary": true},
 		{"id": "restart", "label": "restart"},
-		{"id": "exit", "label": "leave"},
+		{"id": "exit", "label": _exit_label()},
 	]}
 	hud.layout()
 	_send("pause_state_changed", {"paused": true, "reason": reason})
@@ -226,6 +234,13 @@ func _resume() -> void:
 	hud.card = {}
 	hud.layout()
 	_send("pause_state_changed", {"paused": false, "reason": "resume"})
+
+
+func _exit_label() -> String:
+	for n in nav:
+		if n.id == "exit":
+			return n.label
+	return "leave"
 
 
 ## Android's Back. Same rule as the Flutter side: pause while playing, else leave.
@@ -250,6 +265,14 @@ func _press(id: String) -> void:
 			_send("navigation_requested", {"target": id})
 
 
+func _process(_delta: float) -> void:
+	if sim == null:
+		return
+	if board.is_turning():
+		walker.follow(board.feet(sim.pos))
+	walker.coming = sim.pending() if sim.level.delay_ticks > 0 and sim.state == Sim.State.PLAYING else []
+
+
 func _physics_process(delta: float) -> void:
 	if sim == null:
 		return
@@ -267,10 +290,28 @@ func _physics_process(delta: float) -> void:
 	sim.events.clear()
 	for e in happened:
 		_show(e)
+	_show_rules()
 	if sim.state == Sim.State.PLAYING:
 		_check_idle()
 	if debug_overlay:
 		hud.debug_text = "tick %d  pos %s  reversed %s" % [sim.tick_count, sim.pos, sim.rules.reversed]
+		hud.queue_redraw()
+
+
+## The rules in force, as chips. These always tell the truth.
+func _show_rules() -> void:
+	if sim.level.turn_ticks > 0:
+		var left := sim.seconds_to_turn()
+		hud.set_chip("turn", "turn", "turns in %d" % ceili(left), left <= 2.0 and sim.state == Sim.State.PLAYING)
+	if sim.level.delay_ticks > 0:
+		hud.set_chip("delay", "clock", "moves land %s s late" % String.num(float(sim.level.delay_ticks) / LevelData.TICKS_PER_SECOND, 2))
+	if not sim.level.switches.is_empty():
+		var left := sim.level.switches.size() - sim.pressed.size()
+		hud.set_chip("lock", "switch", "exit open" if left == 0 else "exit locked · %d %s left" % [left, "switch" if left == 1 else "switches"])
+	if sim.shown_until > 0:
+		hud.set_chip("path", "eye", "path showing" if sim.path_shown() else "path hidden")
+	if hud.exit_locked != sim.exit_locked():
+		hud.exit_locked = sim.exit_locked()
 		hud.queue_redraw()
 
 
@@ -299,30 +340,56 @@ func _show(e: Dictionary) -> void:
 			walker.bump(e.dir)
 			_sound("bonk")
 			_buzz(12)
+			if e.get("locked", false):
+				walker.play("shrug")
+				_mechanic("conditional_exit", "locked")
 		"walls_moved":
 			_sound("beat")
+		"passage_opened", "passage_shut":
+			_sound("gate")
+		"turned":
+			board.start_turn()
+			walker.play_after_hop("wobble")
+			_sound("turn")
+			_buzz(20)
+			_mechanic("rotating_maze", "turned")
+		"path_shown":
+			walker.play_after_hop("peek")
+			_sound("reveal")
+			_mechanic("invisible_path", "shown")
+		"switch_pressed":
+			hud.pulse_chip("lock", 0.8)
+			_sound("unlock" if e.left == 0 else "click")
+			_buzz(20)
+			if e.left == 0:
+				board.flash_exit()
+			_mechanic("conditional_exit", "pressed", {"left": e.left})
 		"rule_changed":
-			hud.chip = "left / right swapped" if e.active else "left / right normal"
-			hud.chip_pulse = 0.8
+			hud.set_chip("swap", "swap", "left / right swapped" if e.active else "left / right normal")
+			hud.pulse_chip("swap", 0.8)
 			walker.play_after_hop("dizzy")
 			_sound("click")
 			_buzz(20)
-			_send("mechanic_event", {"mechanic": "reverse_controls", "event": "rule_on" if e.active else "rule_off", "tick": sim.tick_count})
+			_mechanic("reverse_controls", "rule_on" if e.active else "rule_off")
 		"fake_exit":
 			if not board.revealed.has(e.cell):
 				board.revealed[e.cell] = 0.0
 			walker.play_after_hop("stare")
 			_sound("thud")
 			_buzz(30)
-			_send("mechanic_event", {"mechanic": "fake_exit", "event": "stepped_on", "visit": e.visit, "tick": sim.tick_count})
+			_mechanic("fake_exit", "stepped_on", {"visit": e.visit})
 		"failed":
 			_show_fail(e, reply)
 		"completed":
 			_show_clear(reply)
-	_say(reply)
+	_say(reply, e.get("locked", false))
 
 
-func _say(reply: Dictionary) -> void:
+func _mechanic(id: String, event: String, more := {}) -> void:
+	_send("mechanic_event", {"mechanic": id, "event": event, "tick": sim.tick_count}.merged(more))
+
+
+func _say(reply: Dictionary, about_lock := false) -> void:
 	if reply.is_empty():
 		return
 	_lines.append(reply.id)
@@ -330,8 +397,10 @@ func _say(reply: Dictionary) -> void:
 		hud.line = reply.line
 	if reply.pulse == "icon":
 		hud.icon_pulse = 1.6
-	elif reply.pulse == "chip" and hud.chip != "":
-		hud.chip_pulse = 1.6
+	elif reply.pulse == "chip":
+		for c in hud.chips:
+			if (c.id == "lock") == about_lock:
+				hud.pulse_chip(c.id, 1.6)
 	hud.queue_redraw()
 
 
@@ -359,9 +428,10 @@ func _show_clear(reply: Dictionary) -> void:
 	walker.play_after_hop("smug" if reply.get("pose") == "smug" else "win")
 	_sound("win")
 	var retries := _attempt - 1
-	var body := "%d moves · par %d" % [sim.moves, sim.level.par]
+	var body := "%d %s · par %d" % [sim.moves, "move" if sim.moves == 1 else "moves", sim.level.par]
 	if retries > 0:
 		body += " · %d %s" % [retries, "retry" if retries == 1 else "retries"]
+	body += " · %d s" % ceili(sim.seconds())
 	_next_card = {"title": "cleared", "body": body, "line": reply.get("line", ""), "buttons": _clear_buttons()}
 	_card_in = 0.7
 	if _outcome_sent:

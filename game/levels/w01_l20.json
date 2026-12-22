@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "content_version": 1,
+  "level_id": "w01_l20",
+  "world_id": 1,
+  "code": "1-20",
+  "name": "wrong way",
+  "mechanics": [
+    "reverse_controls",
+    "fake_exit",
+    "moving_walls"
+  ],
+  "objective": {
+    "type": "reach_exit"
+  },
+  "par": 1,
+  "map": [
+    "##E##",
+    "##.##",
+    "#...#",
+    "#.#.#",
+    "#.R.#",
+    "##.##",
+    "##P##",
+    "##X##"
+  ],
+  "walls": [
+    {
+      "id": "guard",
+      "path": [
+        [
+          1,
+          2
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          3,
+          2
+        ],
+        [
+          2,
+          2
+        ]
+      ],
+      "beat": 1.5,
+      "start": 0
+    }
+  ]
+}

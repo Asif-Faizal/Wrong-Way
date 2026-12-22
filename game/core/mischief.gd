@@ -17,6 +17,8 @@ var _rushing := false
 var _moves_since_rule := -1
 var _last_fail := {}
 var _revealed := false
+var _turned_at := -1000
+static var _this_world := {}  # events capped once per world, for as long as the game runs
 
 
 func _init(event_table := {}) -> void:
@@ -33,6 +35,7 @@ func begin_attempt() -> void:
 	_rushing = false
 	_moves_since_rule = -1
 	_revealed = false
+	_turned_at = -1000
 
 
 func note_input(tick: int) -> void:
@@ -48,6 +51,11 @@ func respond(event: Dictionary, sim: Sim) -> Dictionary:
 				_moves_since_rule += 1
 		"rule_changed":
 			_moves_since_rule = 0
+		"turned":
+			_turned_at = sim.tick_count
+		"blocked":
+			if event.get("locked", false):
+				return _pick("locked", {}, sim)
 		"fake_exit":
 			_revealed = true
 			return _pick("fake_exit", {"visit": event.visit}, sim)
@@ -57,6 +65,9 @@ func respond(event: Dictionary, sim: Sim) -> Dictionary:
 				"reason": event.reason,
 				"same_spot": _last_fail.get("cell") == event.cell and _last_fail.get("reason") == event.reason,
 				"rushing": _rushing,
+				"hidden_floor": "invisible_path" in sim.level.mechanics,
+				"delayed": sim.level.delay_ticks > 0,
+				"just_turned": sim.tick_count - _turned_at < 90,
 				"fails": fails,
 				"moves_since_rule": _moves_since_rule,
 				"horizontal": event.asked.x != 0,
@@ -65,7 +76,7 @@ func respond(event: Dictionary, sim: Sim) -> Dictionary:
 			_last_fail = event
 			return _pick("fail", signals, sim)
 		"completed":
-			return _pick("clear", {"at_par": sim.moves <= sim.level.par, "fails": fails, "revealed": _revealed}, sim)
+			return _pick("clear", {"at_par": sim.moves <= sim.level.par, "fails": fails, "revealed": _revealed, "level": sim.level.id, "tricky": not sim.level.mechanics.is_empty()}, sim)
 		"idle":
 			return _pick("idle", {}, sim)
 	return {}
@@ -78,7 +89,7 @@ func _pick(trigger: String, signals: Dictionary, sim: Sim) -> Dictionary:
 		return {}
 	var best := {}
 	for e in table.events:
-		if e.trigger != trigger or not _eligible(e, signals):
+		if e.trigger != trigger or not _eligible(e, signals) or _this_world.has([e.id, sim.level.world_id]):
 			continue
 		if best.is_empty() or e.priority > best.priority:
 			best = e
@@ -86,6 +97,8 @@ func _pick(trigger: String, signals: Dictionary, sim: Sim) -> Dictionary:
 		return {}
 	var used: int = _per_level.get(best.id, 0)
 	_per_level[best.id] = used + 1
+	if best.has("per_world"):
+		_this_world[[best.id, sim.level.world_id]] = true
 	_per_attempt[best.id] = _per_attempt.get(best.id, 0) + 1
 	_lines_this_attempt += 1
 	var line: String = best.lines[used % best.lines.size()]
@@ -101,7 +114,7 @@ func _eligible(e: Dictionary, s: Dictionary) -> bool:
 	if _per_attempt.get(e.id, 0) >= e.get("per_attempt", 9999):
 		return false
 	var w: Dictionary = e.when
-	for key in ["reason", "same_spot", "rushing", "horizontal", "at_par", "revealed", "visit"]:
+	for key in ["reason", "same_spot", "rushing", "horizontal", "at_par", "revealed", "visit", "hidden_floor", "delayed", "just_turned", "level", "fails", "tricky"]:
 		if w.has(key) and s.get(key) != w[key]:
 			return false
 	if w.has("min_visit") and s.visit < w.min_visit:

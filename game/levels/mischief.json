@@ -1,146 +1,268 @@
 {
-  "schema_version": 1,
-  "max_per_attempt": 2,
-  "silent_within": 3,
-  "events": [
-    {
-      "id": "same_spot_fail",
-      "trigger": "fail",
-      "when": {
-        "same_spot": true,
-        "reason": "fell"
-      },
-      "priority": 90,
-      "per_level": 1,
-      "lines": [
-        "same hole. bold."
-      ],
-      "pulse": "chip",
-      "pose": "stare"
-    },
-    {
-      "id": "same_wall_fail",
-      "trigger": "fail",
-      "when": {
-        "same_spot": true,
-        "reason": "flattened"
-      },
-      "priority": 90,
-      "per_level": 1,
-      "lines": [
-        "same wall. it remembers you."
-      ],
-      "pose": "stare",
-      "draft": true
-    },
-    {
-      "id": "rush_fail",
-      "trigger": "fail",
-      "when": {
-        "rushing": true,
-        "min_fails": 2
-      },
-      "priority": 80,
-      "per_level": 1,
-      "lines": [
-        "slow down. or don't. we enjoy this."
-      ],
-      "pose": "stare"
-    },
-    {
-      "id": "fail_after_rule_change",
-      "trigger": "fail",
-      "when": {
-        "max_moves_since_rule": 3,
-        "horizontal": true
-      },
-      "priority": 70,
-      "per_level": 2,
-      "lines": [
-        "{dir}. you said {dir}."
-      ],
-      "pose": "stare"
-    },
-    {
-      "id": "wall_fail",
-      "trigger": "fail",
-      "when": {
-        "reason": "flattened"
-      },
-      "priority": 60,
-      "per_level": 1,
-      "lines": [
-        "the wall was on time."
-      ],
-      "pose": "stare",
-      "draft": true
-    },
-    {
-      "id": "fake_exit_reveal",
-      "trigger": "fake_exit",
-      "when": {
-        "visit": 1
-      },
-      "priority": 50,
-      "per_attempt": 1,
-      "lines": [
-        "that's a sign."
-      ],
-      "pose": "stare"
-    },
-    {
-      "id": "fake_exit_repeat",
-      "trigger": "fake_exit",
-      "when": {
-        "min_visit": 2
-      },
-      "priority": 50,
-      "per_level": 4,
-      "lines": [
-        "still a sign.",
-        "it will always be a sign."
-      ],
-      "pulse": "icon",
-      "pulse_from_visit": 3,
-      "pose": "stare"
-    },
-    {
-      "id": "idle",
-      "trigger": "idle",
-      "when": {},
-      "priority": 10,
-      "per_level": 1,
-      "lines": [
-        "take your time. we're not going anywhere."
-      ],
-      "pose": "sit"
-    },
-    {
-      "id": "clear_at_par_after_fail",
-      "trigger": "clear",
-      "when": {
-        "at_par": true,
-        "min_fails": 1
-      },
-      "priority": 60,
-      "per_level": 1,
-      "lines": [
-        "you adapted. disturbing."
-      ],
-      "pose": "smug"
-    },
-    {
-      "id": "clear_after_reveal",
-      "trigger": "clear",
-      "when": {
-        "revealed": true
-      },
-      "priority": 50,
-      "per_level": 1,
-      "lines": [
-        "fine. you read the icon."
-      ],
-      "pose": "win"
-    }
-  ]
+ "schema_version": 1,
+ "max_per_attempt": 2,
+ "silent_within": 3,
+ "events": [
+  {
+   "id": "same_spot_fail",
+   "trigger": "fail",
+   "when": {
+    "same_spot": true,
+    "reason": "fell"
+   },
+   "priority": 90,
+   "per_level": 1,
+   "lines": [
+    "same hole. bold."
+   ],
+   "pulse": "chip",
+   "pose": "stare"
+  },
+  {
+   "id": "same_wall_fail",
+   "trigger": "fail",
+   "when": {
+    "same_spot": true,
+    "reason": "flattened"
+   },
+   "priority": 90,
+   "per_level": 1,
+   "lines": [
+    "same wall. it remembers you."
+   ],
+   "pose": "stare",
+   "draft": true
+  },
+  {
+   "id": "rush_fail",
+   "trigger": "fail",
+   "when": {
+    "rushing": true,
+    "min_fails": 2
+   },
+   "priority": 80,
+   "per_level": 1,
+   "lines": [
+    "slow down. or don't. we enjoy this."
+   ],
+   "pose": "stare"
+  },
+  {
+   "id": "fail_after_rule_change",
+   "trigger": "fail",
+   "when": {
+    "max_moves_since_rule": 3,
+    "horizontal": true
+   },
+   "priority": 70,
+   "per_level": 2,
+   "lines": [
+    "{dir}. you said {dir}."
+   ],
+   "pose": "stare"
+  },
+  {
+   "id": "wall_fail",
+   "trigger": "fail",
+   "when": {
+    "reason": "flattened"
+   },
+   "priority": 60,
+   "per_level": 1,
+   "lines": [
+    "the wall was on time."
+   ],
+   "pose": "stare",
+   "draft": true
+  },
+  {
+   "id": "fake_exit_reveal",
+   "trigger": "fake_exit",
+   "when": {
+    "visit": 1
+   },
+   "priority": 50,
+   "per_attempt": 1,
+   "lines": [
+    "that's a sign."
+   ],
+   "pose": "stare"
+  },
+  {
+   "id": "fake_exit_repeat",
+   "trigger": "fake_exit",
+   "when": {
+    "min_visit": 2
+   },
+   "priority": 50,
+   "per_level": 4,
+   "lines": [
+    "still a sign.",
+    "it will always be a sign."
+   ],
+   "pulse": "icon",
+   "pulse_from_visit": 3,
+   "pose": "stare"
+  },
+  {
+   "id": "idle",
+   "trigger": "idle",
+   "when": {},
+   "priority": 10,
+   "per_level": 1,
+   "lines": [
+    "take your time. we're not going anywhere."
+   ],
+   "pose": "sit"
+  },
+  {
+   "id": "clear_at_par_after_fail",
+   "trigger": "clear",
+   "when": {
+    "at_par": true,
+    "min_fails": 1
+   },
+   "priority": 60,
+   "per_level": 1,
+   "lines": [
+    "you adapted. disturbing."
+   ],
+   "pose": "smug"
+  },
+  {
+   "id": "clear_after_reveal",
+   "trigger": "clear",
+   "when": {
+    "revealed": true
+   },
+   "priority": 50,
+   "per_level": 1,
+   "lines": [
+    "fine. you read the icon."
+   ],
+   "pose": "win"
+  },
+  {
+   "id": "shut_fail",
+   "trigger": "fail",
+   "when": {
+    "reason": "shut"
+   },
+   "priority": 62,
+   "per_level": 1,
+   "lines": [
+    "it opens. it also closes."
+   ],
+   "pose": "stare",
+   "draft": true
+  },
+  {
+   "id": "same_shut_fail",
+   "trigger": "fail",
+   "when": {
+    "same_spot": true,
+    "reason": "shut"
+   },
+   "priority": 90,
+   "per_level": 1,
+   "lines": [
+    "it does that every time."
+   ],
+   "pose": "stare",
+   "draft": true
+  },
+  {
+   "id": "hidden_floor_fail",
+   "trigger": "fail",
+   "when": {
+    "hidden_floor": true,
+    "reason": "fell"
+   },
+   "priority": 65,
+   "per_level": 1,
+   "lines": [
+    "there was a floor. just not there."
+   ],
+   "pose": "stare",
+   "draft": true
+  },
+  {
+   "id": "turn_fail",
+   "trigger": "fail",
+   "when": {
+    "just_turned": true,
+    "reason": "fell"
+   },
+   "priority": 75,
+   "per_level": 1,
+   "lines": [
+    "up moved."
+   ],
+   "pose": "stare",
+   "draft": true
+  },
+  {
+   "id": "delay_fail",
+   "trigger": "fail",
+   "when": {
+    "delayed": true,
+    "reason": "fell"
+   },
+   "priority": 64,
+   "per_level": 1,
+   "lines": [
+    "that was you. half a second ago."
+   ],
+   "pose": "stare",
+   "draft": true
+  },
+  {
+   "id": "locked_exit",
+   "trigger": "locked",
+   "when": {},
+   "priority": 50,
+   "per_level": 2,
+   "per_attempt": 1,
+   "pulse": "chip",
+   "lines": [
+    "it's the exit. it's just not open.",
+    "still not open."
+   ],
+   "pose": "stare",
+   "draft": true
+  },
+  {
+   "id": "exit_was_behind_you",
+   "trigger": "clear",
+   "when": {
+    "level": "w01_l20",
+    "revealed": true
+   },
+   "priority": 80,
+   "per_level": 1,
+   "lines": [
+    "it was behind you. the whole time."
+   ],
+   "pose": "smug",
+   "draft": true
+  },
+  {
+   "id": "first_try_at_par",
+   "trigger": "clear",
+   "when": {
+    "at_par": true,
+    "fails": 0,
+    "tricky": true,
+    "revealed": false
+   },
+   "priority": 40,
+   "per_level": 1,
+   "per_world": 1,
+   "lines": [
+    "suspicious."
+   ],
+   "pose": "stare",
+   "draft": true
+  }
+ ]
 }

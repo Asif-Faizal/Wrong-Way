@@ -9,6 +9,7 @@ const HOP_TIME := 0.13
 const LENGTH := {
 	"idle": 0.0, "bored": 0.0, "sit": 0.0, "walk": HOP_TIME, "bonk": 0.4, "stare": 1.0,
 	"dizzy": 0.4, "fall": -1.0, "flat": -1.0, "spawn": 0.3, "win": -1.0, "smug": -1.0,
+	"shrug": 0.7, "peek": 0.9, "wobble": 0.7,
 }
 const FALL_TIME := 0.75
 
@@ -18,6 +19,8 @@ const ARMS := {
 	"up": [Vector2(13, 22), Vector2(10, 17), Vector2(8, 11), Vector2(27, 22), Vector2(30, 17), Vector2(32, 11)],
 	"out": [Vector2(13, 23), Vector2(8, 22), Vector2(4, 21), Vector2(27, 23), Vector2(32, 22), Vector2(36, 21)],
 	"hip": [Vector2(13, 23), Vector2(8, 28), Vector2(13, 32), Vector2(27, 23), Vector2(32, 28), Vector2(27, 32)],
+	"shrug": [Vector2(13, 22), Vector2(7, 25), Vector2(4, 19), Vector2(27, 22), Vector2(33, 25), Vector2(36, 19)],
+	"shade": [Vector2(13, 23), Vector2(11, 28), Vector2(9, 33), Vector2(27, 22), Vector2(33, 16), Vector2(26, 7)],
 	"rub": [Vector2(13, 23), Vector2(11, 28), Vector2(9, 33), Vector2(27, 23), Vector2(32, 15), Vector2(26, 7)],
 }
 const LEGS := {
@@ -31,6 +34,7 @@ const POSES := {
 	"walk": ["down", "step", "smile"], "bonk": ["rub", "stand", "flat"], "stare": ["down", "stand", "flat"],
 	"dizzy": ["out", "stand", "wave"], "fall": ["up", "kick", "o"], "flat": ["out", "sit", "flat"],
 	"spawn": ["out", "step", "o"], "win": ["up", "step", "smile"], "smug": ["hip", "stand", "smug"],
+	"shrug": ["shrug", "stand", "flat"], "peek": ["shade", "stand", "o"], "wobble": ["out", "stand", "o"],
 }
 
 var cell := 60.0
@@ -47,6 +51,8 @@ var _hop := 1.0
 var _lean := 0.0
 var _facing := 0.0
 var _then := ""
+## Moves on their way: [{dir, left}]. Shown above the head, oldest first.
+var coming: Array = []
 
 
 func place(at: Vector2) -> void:
@@ -55,6 +61,13 @@ func place(at: Vector2) -> void:
 	_hop = 1.0
 	_facing = 0.0
 	position = at
+
+
+## Keeps the feet on a tile that is itself moving, without changing the pose.
+func follow(at: Vector2) -> void:
+	_to = at
+	if _hop >= 1.0:
+		position = at
 
 
 func hop(to: Vector2, rushing: bool) -> void:
@@ -143,6 +156,13 @@ func _draw() -> void:
 			look = Vector2.ZERO
 			if pose == "smug":
 				offset.y = (1.6 if sin(_t * 9.0) > 0.0 and _t < 0.8 else 0.0) * motion
+		"wobble":
+			angle = sin(_t * 14.0) * 0.22 * maxf(0.0, 1.0 - _t / 0.7) * motion
+		"peek":
+			look = Vector2(sin(_t * 9.0) * 1.8, -0.8)
+		"shrug":
+			offset.y = -2.0 * sin(minf(1.0, _t * 4.0) * PI) * motion
+			look = Vector2.ZERO
 		"dizzy":
 			angle = sin(_t * 26.0) * 0.16 * motion
 		"spawn":
@@ -181,6 +201,19 @@ func _draw() -> void:
 	_draw_face(look, dark)
 	_draw_extras(Color(Palette.SILVER, fade))
 	draw_set_transform_matrix(Transform2D.IDENTITY)
+	_draw_coming()
+
+
+## Each delayed move is an arrow that fills up until it lands.
+func _draw_coming() -> void:
+	var size := cell * 0.26
+	for i in coming.size():
+		var at := Vector2((i - (coming.size() - 1) / 2.0) * size * 1.35, -cell * 1.12)
+		var d := Vector2(coming[i].dir)
+		var side := Vector2(-d.y, d.x)
+		draw_circle(at, size * 0.62, Palette.BLACK)
+		draw_arc(at, size * 0.62, -PI / 2.0, -PI / 2.0 + TAU * (1.0 - coming[i].left), 24, Palette.WHITE, 2.0)
+		draw_colored_polygon([at + d * size * 0.38, at - d * size * 0.22 + side * size * 0.32, at - d * size * 0.22 - side * size * 0.32], Palette.WHITE)
 
 
 func _draw_face(look: Vector2, ink: Color) -> void:

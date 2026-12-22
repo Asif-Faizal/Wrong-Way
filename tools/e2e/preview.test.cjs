@@ -46,15 +46,50 @@ const server = http.createServer((q, r) => {
 		}
 	};
 	const game = () => page.frames().find((f) => f.url().includes('/game/'));
+	// Cards sit at the bottom; buttons are counted from the last one up.
+	const k = Math.min(W / 390, H / 844);
+	const cardButton = (fromLast) => tap(W / 2, H - (134 + 62 * fromLast) * k);
 	const press = (name) => page.getByRole('button', { name }).first().click();
 
 	await page.goto(`http://localhost:${server.address().port}/`);
-	await page.getByRole('button', { name: /^play/ }).waitFor({ timeout: 20000 }).catch(async (e) => {
+	const tapAnywhere = page.getByRole('button', { name: 'tap anywhere to start' });
+	await page.waitForTimeout(1500);
+	await shot('0-splash');
+	await tapAnywhere.waitFor({ timeout: 20000 }).catch(async (e) => {
 		await shot('0-stuck');
 		console.error(errors, await page.evaluate(() => document.querySelector('flutter-view')?.innerHTML.slice(0, 3000)));
 		throw e;
 	});
-	await shot('1-home');
+	await page.waitForTimeout(600);
+	await shot('1-title');
+
+	// First launch: straight into 1-01, then next, then out to the map.
+	await tapAnywhere.click();
+	await seen('level_started');
+	await page.waitForTimeout(500);
+	await shot('1a-first-level');
+	await swipe('uuuu');
+	await seen('level_completed');
+	assert.equal((await last('level_completed')).level_id, 'w01_l01');
+	await page.waitForTimeout(1200);
+	await shot('1b-cleared');
+	await cardButton(3); // next, retry, rate this one, world map
+	await seen('level_started', 2);
+	assert.equal((await last('level_loaded')).level_id, 'w01_l02');
+	await page.waitForTimeout(400);
+	await tap(W - 35 * k, 36 * k); // pause
+	await seen('pause_state_changed');
+	await page.waitForTimeout(300);
+	await cardButton(0);
+	await page.getByText('1 of 20 cleared').waitFor();
+	await page.waitForTimeout(400);
+	await shot('1c-map');
+	await press('back');
+	await page.getByRole('button', { name: /^continue/ }).waitFor();
+	await page.waitForTimeout(400);
+	await shot('1d-menu');
+	await page.evaluate(() => { window.log = []; });
+
 	// A page on another origin posts messages at the app, as a host page does.
 	await page.evaluate((src) => new Promise((ok) => {
 		addEventListener('message', (e) => e.data?.poke && ok());
@@ -87,7 +122,7 @@ const server = http.createServer((q, r) => {
 	await page.waitForTimeout(300);
 	await shot('4-paused');
 	await swipe('u');
-	await tap(W / 2, H * 0.695);
+	await cardButton(2); // resume, restart, leave
 	await seen('pause_state_changed', 2);
 	await swipe('uruuu');
 	await seen('level_completed');
@@ -96,7 +131,7 @@ const server = http.createServer((q, r) => {
 	assert.equal(await count('level_completed'), 1);
 	await page.waitForTimeout(1200);
 	await shot('5-cleared');
-	await tap(W / 2, H * 0.77); // rate this one
+	await cardButton(1); // rate this one
 	await seen('navigation_requested');
 	assert.equal((await last('navigation_requested')).target, 'feedback');
 	await page.getByRole('button', { name: 'fun 4' }).click();
@@ -107,10 +142,21 @@ const server = http.createServer((q, r) => {
 	await page.getByRole('button', { name: /saved feedback/ }).click();
 	await page.waitForTimeout(500);
 	await shot('7-log');
+	await press('back');
+	await page.getByRole('switch', { name: 'unlock every level' }).click();
+	await press('back');
+	await press(/^levels/);
+	await page.waitForTimeout(400);
+	await shot('8-map-unlocked');
+	await page.getByRole('button', { name: /^1-16/ }).click();
+	await seen('level_started', 2);
+	await page.waitForFunction(() => window.log.some((m) => m.payload?.event === 'turned'), null, { timeout: 60000 });
+	await page.waitForTimeout(150);
+	await shot('9-turning');
 	const saved = await page.evaluate(() => JSON.stringify(Object.values(localStorage)));
 	assert.ok(saved.includes('reverse_controls') && saved.includes('w01_l07'), 'feedback and best result are saved');
 	assert.deepEqual(errors, []);
-	console.log('ok: lab, fall, retry, background pause, clear at par, feedback saved, foreign messages ignored, no page errors');
+	console.log('ok: first launch, next, map, menu, unlock, turning maze, lab, fall, retry, background pause, clear at par, feedback saved, foreign messages ignored, no page errors');
 	await browser.close();
 	server.close();
 })().catch((e) => { console.error(e); process.exit(1); });

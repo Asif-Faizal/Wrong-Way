@@ -35,6 +35,10 @@ SOUNDS = {
     "spawn": tone(0.09, 260, 420, 5, 0.22, shape="tri"),
     "fall": rest(0.38) + tone(0.4, 620, 90, 2.5, 0.35, shape="tri"),
     "win": tone(0.09, 523, None, 3, 0.35, shape="tri") + tone(0.24, 784, None, 5, 0.35, shape="tri"),
+    "turn": tone(0.32, 130, 260, 2.5, 0.3, 0.1, shape="tri"),
+    "gate": tone(0.07, 330, 210, 5, 0.26, 0.06, shape="tri"),
+    "unlock": tone(0.05, 900, 900, 5, 0.3) + rest(0.03) + tone(0.12, 1200, 1350, 5, 0.3),
+    "reveal": tone(0.2, 420, 700, 4, 0.2),
 }
 
 OUT.mkdir(parents=True, exist_ok=True)

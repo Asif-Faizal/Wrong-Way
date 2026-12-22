@@ -8,7 +8,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 GODOT=${GODOT:-godot}
-BUILD=${BUILD:-0.1.0-$(git rev-parse --short HEAD 2>/dev/null || echo dev)}
+BUILD=${BUILD:-0.2.0-$(git rev-parse --short HEAD 2>/dev/null || echo dev)}
 DEFINES=(--dart-define=LAB=true "--dart-define=BUILD=$BUILD")
 
 sync() { cp game/levels/catalog.json app/assets/catalog.json; }
@@ -20,6 +20,7 @@ sync) sync ;;
 test)
 	import_game
 	"$GODOT" --headless --path game -s tests/run_tests.gd
+	"$GODOT" --headless --path game --fixed-fps 60 -s tests/playthrough.gd 2>&1 | grep -E "^(playthrough|FAIL)"
 	(cd app && flutter analyze && flutter test)
 	;;
 web)

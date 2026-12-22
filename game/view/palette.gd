@@ -23,13 +23,18 @@ static func _font(path: String, weight: int) -> Font:
 
 ## The real-exit mark: an outlined square with its top-right corner cut out.
 ## The HUD icon and the board tile both use this, so they always match.
-static func draw_exit_mark(on: CanvasItem, center: Vector2, size: float, width: float) -> void:
+## Locked, it goes grey and the opening is closed, in both places.
+static func draw_exit_mark(on: CanvasItem, center: Vector2, size: float, width: float, locked := false) -> void:
+	var ink := SILVER if locked else WHITE
 	var h := size / 2.0
 	var cut := size * 0.38
 	on.draw_polyline([
 		center + Vector2(h - cut, -h), center + Vector2(-h, -h), center + Vector2(-h, h),
 		center + Vector2(h, h), center + Vector2(h, -h + cut),
-	], WHITE, width)
+	], ink, width)
+	if locked:
+		on.draw_polyline([center + Vector2(h - cut, -h), center + Vector2(h, -h), center + Vector2(h, -h + cut)], ink, width)
+		on.draw_rect(Rect2(center - Vector2(h, h) * 0.3, Vector2(h, h) * 0.6), ink)
 
 
 ## Two opposed arrows, the sign for swapped controls.
@@ -41,6 +46,42 @@ static func draw_swap(on: CanvasItem, center: Vector2, size: float, color: Color
 	on.draw_polyline([center + Vector2(h - t, -g - t), center + Vector2(h, -g), center + Vector2(h - t, -g + t)], color, width)
 	on.draw_line(center + Vector2(-h, g), center + Vector2(h, g), color, width)
 	on.draw_polyline([center + Vector2(-h + t, g - t), center + Vector2(-h, g), center + Vector2(-h + t, g + t)], color, width)
+
+
+## An eye: stepping here shows the hidden floor.
+static func draw_eye(on: CanvasItem, center: Vector2, size: float, color: Color, width: float) -> void:
+	var h := size / 2.0
+	var lid := PackedVector2Array()
+	for i in 13:
+		var a := PI * i / 12.0
+		lid.append(center + Vector2(-cos(a) * h, -sin(a) * h * 0.62))
+	for i in range(11, -1, -1):
+		var a := PI * i / 12.0
+		lid.append(center + Vector2(-cos(a) * h, sin(a) * h * 0.62))
+	on.draw_polyline(lid, color, width)
+	on.draw_circle(center, h * 0.28, color)
+
+
+## A clock face: moves land late.
+static func draw_clock(on: CanvasItem, center: Vector2, size: float, color: Color, width: float) -> void:
+	on.draw_arc(center, size / 2.0, 0.0, TAU, 24, color, width)
+	on.draw_polyline([center + Vector2(0, -size * 0.3), center, center + Vector2(size * 0.22, size * 0.1)], color, width)
+
+
+## A round arrow: the maze turns.
+static func draw_turn(on: CanvasItem, center: Vector2, size: float, color: Color, width: float) -> void:
+	var r := size * 0.42
+	on.draw_arc(center, r, -PI * 0.35, PI * 1.25, 20, color, width)
+	var tip := center + Vector2.from_angle(-PI * 0.35) * r
+	on.draw_colored_polygon([tip + Vector2(-size * 0.26, -size * 0.12), tip + Vector2(size * 0.12, -size * 0.26), tip + Vector2(size * 0.1, size * 0.16)], color)
+
+
+## A button on a plate, up or pressed.
+static func draw_switch(on: CanvasItem, center: Vector2, size: float, color: Color, width: float, down := false) -> void:
+	var h := size / 2.0
+	on.draw_line(center + Vector2(-h, h * 0.6), center + Vector2(h, h * 0.6), color, width)
+	var top := h * 0.3 if down else -h * 0.5
+	on.draw_rect(Rect2(center + Vector2(-h * 0.6, top), Vector2(h * 1.2, h * 0.6 - top)), color)
 
 
 static func draw_centered(on: CanvasItem, font: Font, at: Vector2, s: String, size: int, color: Color) -> void:

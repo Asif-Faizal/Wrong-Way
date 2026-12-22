@@ -22,13 +22,7 @@ class SettingsScreen extends StatelessWidget {
               name,
               Semantics(
                 label: name,
-                child: Switch(
-                    value: value,
-                    activeThumbColor: black,
-                    activeTrackColor: white,
-                    inactiveThumbColor: silver,
-                    inactiveTrackColor: black,
-                    onChanged: (v) => save(next(v))),
+                child: PlainSwitch(value, (v) => save(next(v))),
               ));
 
           return BarePage(title: 'settings', children: [
@@ -44,6 +38,8 @@ class SettingsScreen extends StatelessWidget {
                   onLess: s.effects <= 0 ? null : () => save(s.copyWith(effects: ((s.effects * 10).round() - 1) / 10)),
                   onMore: s.effects >= 1 ? null : () => save(s.copyWith(effects: ((s.effects * 10).round() + 1) / 10)),
                 )),
+            const SizedBox(height: 24),
+            ConfirmButton('start over', 'forget every cleared level?', onConfirmed: app.store.resetProgress),
           ]);
         },
       );

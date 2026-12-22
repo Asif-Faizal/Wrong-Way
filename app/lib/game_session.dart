@@ -119,6 +119,7 @@ class GameSession extends ChangeNotifier {
         lastResult = e.payload;
       case 'playtest_metrics':
         lastMetrics = e.payload;
+        store.recordPlay(e.payload);
       case 'pause_state_changed':
         playing = e.payload['paused'] != true;
       case 'level_started' || 'level_restarted':

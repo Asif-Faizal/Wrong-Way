@@ -19,6 +19,8 @@ var session := ""
 var nav: Array = DEFAULT_NAV
 var settings := {"dpad": false, "haptics": true, "effects": 0.8, "reduce_motion": false}
 var debug_overlay := false
+## Parts of the screen the app says are covered by system bars, 0 to 1.
+var covered := {"top": 0.0, "bottom": 0.0}
 
 var _run := 1
 var _attempt := 1
@@ -127,6 +129,10 @@ func _load(new_session: String, payload: Dictionary) -> void:
 	nav = DEFAULT_NAV
 	if payload.get("nav") is Array and not payload.nav.is_empty():
 		nav = payload.nav.filter(func(n: Variant) -> bool: return n is Dictionary and n.has("id") and n.has("label"))
+	var insets: Variant = payload.get("insets", {})
+	for side in covered:
+		var part: Variant = insets.get(side, 0.0) if insets is Dictionary else 0.0
+		covered[side] = clampf(part, 0.0, 0.2) if part is float or part is int else 0.0
 	sim = Sim.new(data)
 	mischief = Mischief.new()
 	_run = 1
@@ -552,6 +558,8 @@ func _relayout() -> void:
 		var k := view.y / maxf(window.y, 1.0)
 		hud.inset_top = maxf(0.0, safe.position.y * k)
 		hud.inset_bottom = maxf(0.0, (window.y - safe.end.y) * k)
+	hud.inset_top = maxf(hud.inset_top if OS.has_feature("mobile") else 0.0, covered.top * view.y)
+	hud.inset_bottom = maxf(hud.inset_bottom if OS.has_feature("mobile") else 0.0, covered.bottom * view.y)
 	hud.layout()
 	if sim != null:
 		board.fit(hud.board_area())

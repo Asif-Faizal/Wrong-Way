@@ -55,6 +55,9 @@ const server = http.createServer((q, r) => {
 	const tapAnywhere = page.getByRole('button', { name: 'tap anywhere to start' });
 	await page.waitForTimeout(1500);
 	await shot('0-splash');
+	await page.waitForFunction(() => document.querySelector('iframe[title="Wrong Way level"]'), null, { timeout: 20000 });
+	assert.equal(await page.evaluate(() => document.querySelector('iframe').style.visibility), 'hidden', 'the runtime starts out of sight');
+	await seen('runtime_ready');
 	await tapAnywhere.waitFor({ timeout: 20000 }).catch(async (e) => {
 		await shot('0-stuck');
 		console.error(errors, await page.evaluate(() => document.querySelector('flutter-view')?.innerHTML.slice(0, 3000)));

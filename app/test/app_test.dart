@@ -16,12 +16,21 @@ import 'package:wrong_way/main.dart';
 class FakeHost implements GameHost {
   final sent = <Map<String, Object?>>[];
   final _out = StreamController<String>.broadcast(sync: true);
+  final parts = StreamController<double>.broadcast(sync: true);
+  final played = <String>[];
+  bool preloaded = false;
   bool visible = false;
 
   @override
   Stream<String> get events => _out.stream;
   @override
   String? unavailable;
+  @override
+  Stream<double> get loading => parts.stream;
+  @override
+  Future<void> preload() async => preloaded = true;
+  @override
+  Future<void> play(String asset, double volume) async => played.add(asset);
   @override
   Future<void> show() async => visible = true;
   @override
@@ -171,13 +180,37 @@ void main() {
     });
   });
 
-  testWidgets('the splash moves on by itself', (tester) async {
+  testWidgets('the splash waits for the runtime and shows how far it is', (tester) async {
+    tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    final host = FakeHost();
+    final store = await newStore();
+    await tester.pumpWidget(WrongWayApp(App(readCatalog(), store, GameSession(host, store))));
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 500)));
+    await tester.pump();
+    expect(host.played, ['assets/splash.wav']);
+    expect(host.preloaded, isTrue);
+    host.parts.add(0.6);
+    await tester.pumpAndSettle();
+    expect(find.bySemanticsLabel('loading'), findsOneWidget);
+    expect(tester.getSemantics(find.bySemanticsLabel('loading')).value, '57%');
+    await tester.pump(const Duration(seconds: 5));
+    expect(find.text('tap anywhere'), findsNothing, reason: 'still loading');
+    host.visible = true;
+    host.ready();
+    expect(host.visible, isFalse, reason: 'stays out of sight until a level');
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+    expect(find.text('tap anywhere'), findsOneWidget);
+  });
+
+  testWidgets('a runtime that never starts does not trap you on the splash', (tester) async {
     tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(disableAnimations: true);
     addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
     final store = await newStore();
     await tester.pumpWidget(WrongWayApp(App(readCatalog(), store, GameSession(FakeHost(), store))));
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 500)));
-    await tester.pump(const Duration(seconds: 2));
+    await tester.pump(const Duration(seconds: 21));
     await tester.pumpAndSettle();
     expect(find.text('tap anywhere'), findsOneWidget);
   });

@@ -41,11 +41,39 @@ SOUNDS = {
     "reveal": tone(0.2, 420, 700, 4, 0.2),
 }
 
+
+def mix(length, *layers):
+    """Adds (start, samples) layers together."""
+    out = rest(length)
+    for start, samples in layers:
+        at = int(start * RATE)
+        for i, s in enumerate(samples[:len(out) - at]):
+            out[at + i] += s
+    return out
+
+
+def bell(secs, freq, vol):
+    """A struck note: a few partials, the high ones dying first."""
+    parts = [tone(secs, freq * k, None, d, vol * v) for k, v, d in [(1, 0.6, 5), (2, 0.25, 8), (3.01, 0.15, 14)]]
+    return [sum(x) for x in zip(*parts)]
+
+
+# The studio splash: two solid blocks land, a tidy rising chime begins, and its
+# last note is the wrong one, a half step flat and sagging.
+SPLASH = mix(1.7,
+    (0.00, tone(0.5, 110, 42, 6, 0.6, 0.04)), (0.00, tone(0.03, 900, 300, 5, 0.2, 0.5)),
+    (0.24, tone(0.55, 82, 36, 6, 0.6, 0.04)), (0.24, tone(0.03, 700, 250, 5, 0.2, 0.5)),
+    (0.50, bell(0.7, 392.0, 0.3)), (0.64, bell(0.7, 493.9, 0.3)), (0.78, bell(0.7, 587.3, 0.3)),
+    (1.00, tone(0.68, 740, 690, 3.5, 0.3, shape="tri")), (1.00, tone(0.68, 370, 345, 3.5, 0.18)),
+)
+
 OUT.mkdir(parents=True, exist_ok=True)
-for name, samples in SOUNDS.items():
-    with wave.open(str(OUT / f"{name}.wav"), "wb") as w:
+files = {OUT / f"{name}.wav": s for name, s in SOUNDS.items()}
+files[OUT.parents[2] / "app/assets/splash.wav"] = SPLASH
+for path, samples in files.items():
+    with wave.open(str(path), "wb") as w:
         w.setnchannels(1)
         w.setsampwidth(2)
         w.setframerate(RATE)
         w.writeframes(b"".join(struct.pack("<h", int(max(-1, min(1, s)) * 32767)) for s in samples))
-print("wrote", ", ".join(SOUNDS))
+print("wrote", ", ".join(p.name for p in files))

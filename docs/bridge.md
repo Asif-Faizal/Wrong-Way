@@ -9,7 +9,7 @@ JSON text both ways: `{"v": 1, "type": "...", "session": "...", "payload": {}}`.
 | Command | Payload |
 |---|---|
 | `initialize_game` | `settings` |
-| `load_level` | `level_id`, `params` (lab values: `beat`, `show`, `open`, `delay`, `turn`), `nav` (buttons for the results card: `id`, `label`, `primary`) |
+| `load_level` | `level_id`, `params` (lab values: `beat`, `show`, `open`, `delay`, `turn`), `nav` (buttons for the results card: `id`, `label`, `primary`), `insets` (`top`, `bottom`: system bars as parts of the screen height) |
 | `start_level`, `pause_game`, `resume_game`, `restart_level` | none |
 | `update_game_settings` | any of `dpad`, `haptics`, `effects` (0 to 1), `reduce_motion` |
 | `set_debug_options` | `overlay` (debug builds only) |

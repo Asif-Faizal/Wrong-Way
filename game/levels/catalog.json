@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "mechanics": [
+    {"id": "basics", "name": "basic movement", "version": 1, "intent": "Does a swipe feel instant and precise?", "tests": ["w01_l03"]},
+    {"id": "reverse_controls", "name": "reverse controls", "version": 1, "intent": "Is the swap a surprise you can explain afterwards?", "tests": ["w01_l06", "w01_l07", "w01_l08"]},
+    {"id": "fake_exit", "name": "fake exit", "version": 1, "intent": "Do you laugh, then learn to trust the icon?", "tests": ["w01_l04", "w01_l05"]},
+    {"id": "moving_walls", "name": "moving walls", "version": 1, "intent": "Is waiting for the beat a decision or a chore?", "params": [{"id": "beat", "name": "beat", "unit": "s", "min": 0.5, "max": 3.0, "step": 0.25, "default": 2.0}], "tests": ["w01_l09", "w01_l10"]}
+  ],
+  "levels": [
+    {"id": "w01_l03", "code": "1-03", "name": "corners"},
+    {"id": "w01_l04", "code": "1-04", "name": "obviously"},
+    {"id": "w01_l05", "code": "1-05", "name": "signage"},
+    {"id": "w01_l06", "code": "1-06", "name": "swap"},
+    {"id": "w01_l07", "code": "1-07", "name": "left is right"},
+    {"id": "w01_l08", "code": "1-08", "name": "left is left"},
+    {"id": "w01_l09", "code": "1-09", "name": "doors"},
+    {"id": "w01_l10", "code": "1-10", "name": "rhythm"}
+  ]
+}

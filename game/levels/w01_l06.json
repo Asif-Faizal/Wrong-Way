@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "content_version": 1,
+  "level_id": "w01_l06",
+  "world_id": 1,
+  "code": "1-06",
+  "name": "swap",
+  "mechanics": [
+    "reverse_controls"
+  ],
+  "objective": {
+    "type": "reach_exit"
+  },
+  "par": 8,
+  "map": [
+    "###X#",
+    "###.#",
+    "#...#",
+    "#.###",
+    "#R###",
+    "#.###",
+    "#P###"
+  ]
+}

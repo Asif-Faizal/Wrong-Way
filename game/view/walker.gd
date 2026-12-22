@@ -1,0 +1,218 @@
+class_name Walker
+extends Node2D
+## The player character: a flat rig of head, body and limbs, posed in code.
+## It only follows the logical tile. Nothing here can change where the player is.
+## Rig space is 40 wide with the feet on y = 45; the node origin is the feet.
+
+const HOP_TIME := 0.13
+## Seconds each reaction plays before returning to idle. 0 loops, -1 holds.
+const LENGTH := {
+	"idle": 0.0, "bored": 0.0, "sit": 0.0, "walk": HOP_TIME, "bonk": 0.4, "stare": 1.0,
+	"dizzy": 0.4, "fall": -1.0, "flat": -1.0, "spawn": 0.3, "win": -1.0, "smug": -1.0,
+}
+const FALL_TIME := 0.75
+
+# Arms and legs are shoulder/elbow/hand and hip/knee/foot, left then right.
+const ARMS := {
+	"down": [Vector2(13, 23), Vector2(11, 28), Vector2(9, 33), Vector2(27, 23), Vector2(29, 28), Vector2(31, 33)],
+	"up": [Vector2(13, 22), Vector2(10, 17), Vector2(8, 11), Vector2(27, 22), Vector2(30, 17), Vector2(32, 11)],
+	"out": [Vector2(13, 23), Vector2(8, 22), Vector2(4, 21), Vector2(27, 23), Vector2(32, 22), Vector2(36, 21)],
+	"hip": [Vector2(13, 23), Vector2(8, 28), Vector2(13, 32), Vector2(27, 23), Vector2(32, 28), Vector2(27, 32)],
+	"rub": [Vector2(13, 23), Vector2(11, 28), Vector2(9, 33), Vector2(27, 23), Vector2(32, 15), Vector2(26, 7)],
+}
+const LEGS := {
+	"stand": [Vector2(17, 33), Vector2(16, 39), Vector2(16, 45), Vector2(23, 33), Vector2(24, 39), Vector2(24, 45)],
+	"step": [Vector2(17, 33), Vector2(15, 39), Vector2(12, 44), Vector2(23, 33), Vector2(26, 38), Vector2(28, 43)],
+	"sit": [Vector2(17, 33), Vector2(12, 32), Vector2(9, 36), Vector2(23, 33), Vector2(28, 32), Vector2(31, 36)],
+	"kick": [Vector2(17, 33), Vector2(13, 36), Vector2(12, 41), Vector2(23, 33), Vector2(27, 35), Vector2(29, 40)],
+}
+const POSES := {
+	"idle": ["down", "stand", "smile"], "bored": ["hip", "stand", "flat"], "sit": ["down", "sit", "flat"],
+	"walk": ["down", "step", "smile"], "bonk": ["rub", "stand", "flat"], "stare": ["down", "stand", "flat"],
+	"dizzy": ["out", "stand", "wave"], "fall": ["up", "kick", "o"], "flat": ["out", "sit", "flat"],
+	"spawn": ["out", "step", "o"], "win": ["up", "step", "smile"], "smug": ["hip", "stand", "smug"],
+}
+
+var cell := 60.0
+var reduce_motion := false
+var frozen := false
+var pose := "idle"
+
+var _t := 0.0
+var _clock := 0.0
+var _joints: PackedVector2Array = []
+var _from := Vector2.ZERO
+var _to := Vector2.ZERO
+var _hop := 1.0
+var _lean := 0.0
+var _facing := 0.0
+var _then := ""
+
+
+func place(at: Vector2) -> void:
+	_from = at
+	_to = at
+	_hop = 1.0
+	_facing = 0.0
+	position = at
+
+
+func hop(to: Vector2, rushing: bool) -> void:
+	_from = position
+	_to = to
+	_hop = 0.0
+	_facing = signf(to.x - _from.x)
+	_lean = 0.22 if rushing else 0.08
+	play("walk")
+
+
+func bump(dir: Vector2i) -> void:
+	_facing = float(dir.x)
+	play("bonk")
+
+
+## Plays a pose; `then` follows once the current hop has landed.
+func play(p: String) -> void:
+	pose = p
+	_t = 0.0
+	_then = ""
+
+
+func play_after_hop(p: String) -> void:
+	if _hop >= 1.0:
+		play(p)
+	else:
+		_then = p
+
+
+func _process(delta: float) -> void:
+	if frozen:
+		return
+	_clock += delta
+	_t += delta
+	if _hop < 1.0:
+		_hop = minf(1.0, _hop + delta / HOP_TIME)
+		position = _from.lerp(_to, ease(_hop, 0.6))
+		if _hop >= 1.0:
+			if _then != "":
+				play(_then)
+			elif pose == "walk":
+				play("idle")
+	var length: float = LENGTH[pose]
+	if length > 0.0 and _t >= length and _hop >= 1.0:
+		play("idle")
+	_ease_joints(delta)
+	queue_redraw()
+
+
+func _ease_joints(delta: float) -> void:
+	var want := PackedVector2Array(ARMS[POSES[pose][0]] + LEGS[POSES[pose][1]])
+	if _joints.is_empty():
+		_joints = want
+	var k := 1.0 - exp(-delta * 28.0)
+	for i in want.size():
+		_joints[i] = _joints[i].lerp(want[i], k)
+
+
+func _draw() -> void:
+	if _joints.is_empty():
+		return
+	var s := cell * 0.92 / 54.0
+	var offset := Vector2.ZERO
+	var angle := 0.0
+	var squash := Vector2.ONE
+	var fade := 1.0
+	var look := Vector2(_facing * 1.2, 0.0)
+	var motion := 0.0 if reduce_motion else 1.0
+	match pose:
+		"idle", "bored":
+			offset.y = -absf(sin(_clock * 2.4)) * 2.0 * motion
+			if fmod(_clock, 4.0) < 0.9:
+				look = Vector2(0, 0.6) if pose == "idle" else Vector2(sin(_clock * 7.0) * 1.8, 0)
+			else:
+				look.y = -1.0
+		"sit":
+			offset.y = 9.0
+		"walk":
+			offset.y = -sin(_hop * PI) * 9.0 * motion
+			angle = _lean * _facing * motion
+		"bonk":
+			offset.x = -_facing * 3.0 * maxf(0.0, 1.0 - _t * 5.0)
+			angle = sin(_t * 30.0) * 0.08 * maxf(0.0, 1.0 - _t * 2.5) * motion
+		"stare", "smug":
+			look = Vector2.ZERO
+			if pose == "smug":
+				offset.y = (1.6 if sin(_t * 9.0) > 0.0 and _t < 0.8 else 0.0) * motion
+		"dizzy":
+			angle = sin(_t * 26.0) * 0.16 * motion
+		"spawn":
+			offset.y = -40.0 * maxf(0.0, 1.0 - _t / 0.16) * motion
+			if _t > 0.16:
+				squash = Vector2(1.08, 0.92).lerp(Vector2.ONE, minf(1.0, (_t - 0.16) / 0.14))
+		"win":
+			offset.y = -absf(sin(_t * 7.0)) * 8.0 * motion if _t < 0.9 else 0.0
+		"fall":
+			# Hangs, looks at the player, then drops into the gap.
+			look = Vector2.ZERO
+			var drop := clampf((_t - 0.38) / (FALL_TIME - 0.38), 0.0, 1.0)
+			offset.y = -4.0 + sin(_t * 40.0) * 0.8 * motion + drop * drop * 46.0
+			squash = Vector2.ONE * (1.0 - drop * 0.75)
+			fade = 1.0 - drop
+		"flat":
+			squash = Vector2(1.25, 0.28).lerp(Vector2(1.0, 1.0), 0.0 if _t > 0.08 else 1.0 - _t / 0.08)
+			look = Vector2.ZERO
+	draw_set_transform_matrix(
+		Transform2D(angle, squash * s, 0.0, offset * s) * Transform2D(0.0, Vector2(-20, -45)))
+	var ink := Color(Palette.WHITE, fade)
+	var dark := Color(Palette.BLACK, fade)
+	for limb in 4:
+		var a := _joints[limb * 3]
+		var b := _joints[limb * 3 + 1]
+		var c := _joints[limb * 3 + 2]
+		draw_line(a, b, ink, 3.4)
+		draw_line(b, c, ink, 3.4)
+		for joint in [a, b, c]:
+			draw_circle(joint, 1.7, ink)
+	draw_rect(Rect2(13, 21, 14, 11), ink)
+	draw_rect(Rect2(15, 19, 10, 15), ink)
+	for corner in [Vector2(15, 21), Vector2(25, 21), Vector2(15, 32), Vector2(25, 32)]:
+		draw_circle(corner, 2.0, ink)
+	draw_circle(Vector2(20, 11), 8.0, ink)
+	_draw_face(look, dark)
+	_draw_extras(Color(Palette.SILVER, fade))
+	draw_set_transform_matrix(Transform2D.IDENTITY)
+
+
+func _draw_face(look: Vector2, ink: Color) -> void:
+	var blink := fmod(_clock, 3.1) < 0.1 and pose != "fall"
+	for x in [17.2, 22.8]:
+		var eye := Vector2(x, 10.0) + look
+		if blink:
+			draw_line(eye - Vector2(1.5, 0), eye + Vector2(1.5, 0), ink, 0.9)
+		else:
+			draw_circle(eye, 1.5, ink)
+	var m := Vector2(look.x, look.y * 0.5)
+	match POSES[pose][2]:
+		"smile":
+			draw_arc(Vector2(20, 13.6) + m, 3.2, 0.5, PI - 0.5, 8, ink, 1.4)
+		"flat":
+			draw_line(Vector2(17, 15.5) + m, Vector2(23, 15.5) + m, ink, 1.5)
+		"o":
+			draw_circle(Vector2(20, 15.4) + m, 1.6, ink)
+		"wave":
+			draw_polyline([Vector2(16.5, 15.6), Vector2(18, 14.6), Vector2(20, 15.8), Vector2(21.8, 14.6), Vector2(23.4, 15.6)], ink, 1.4)
+		"smug":
+			draw_polyline([Vector2(17, 15.6), Vector2(20.5, 16.0), Vector2(23.5, 14.0)], ink, 1.5)
+
+
+func _draw_extras(ink: Color) -> void:
+	if pose == "bonk" and _t < 0.3:
+		var side := 1.0 if _facing >= 0.0 else -1.0
+		draw_line(Vector2(20 + 11 * side, 4), Vector2(20 + 15 * side, 0), ink, 1.6)
+		draw_line(Vector2(20 + 12 * side, 8), Vector2(20 + 17 * side, 7), ink, 1.6)
+	elif pose == "dizzy":
+		var swing := sin(_t * 16.0) * 4.0
+		Palette.draw_swap(self, Vector2(20 + swing, -3), 11.0, ink, 1.6)
+	elif pose == "spawn" and _t > 0.14:
+		draw_line(Vector2(4, 45), Vector2(9, 45), ink, 1.6)
+		draw_line(Vector2(31, 45), Vector2(36, 45), ink, 1.6)

@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "content_version": 1,
+  "level_id": "w01_l04",
+  "world_id": 1,
+  "code": "1-04",
+  "name": "obviously",
+  "mechanics": [
+    "fake_exit"
+  ],
+  "objective": {
+    "type": "reach_exit"
+  },
+  "par": 8,
+  "map": [
+    "##E#X",
+    "#....",
+    "##.##",
+    "#...#",
+    "##.##",
+    "#...#",
+    "#.P.#"
+  ]
+}

@@ -1,0 +1,133 @@
+class_name Mischief
+extends RefCounted
+## Picks at most one authored response to what the player just did.
+## Reads gameplay signals only. It cannot change the board, so it can never
+## make a level unsolvable. Same inputs give the same lines.
+
+const RUSH_TICKS := 9  # 150 ms at 60 ticks a second
+
+var table: Dictionary
+var fails := 0
+
+var _per_level := {}
+var _per_attempt := {}
+var _lines_this_attempt := 0
+var _last_input_tick := -1000
+var _rushing := false
+var _moves_since_rule := -1
+var _last_fail := {}
+var _revealed := false
+
+
+func _init(event_table := {}) -> void:
+	table = event_table
+	if table.is_empty():
+		table = JSON.parse_string(FileAccess.get_file_as_string("res://levels/mischief.json"))
+
+
+## Call at the start of every attempt.
+func begin_attempt() -> void:
+	_per_attempt.clear()
+	_lines_this_attempt = 0
+	_last_input_tick = -1000
+	_rushing = false
+	_moves_since_rule = -1
+	_revealed = false
+
+
+func note_input(tick: int) -> void:
+	_rushing = _rushing or tick - _last_input_tick < RUSH_TICKS
+	_last_input_tick = tick
+
+
+## Feeds one Sim event. Returns {} or {id, line, pose, pulse}.
+func respond(event: Dictionary, sim: Sim) -> Dictionary:
+	match event.type:
+		"moved":
+			if _moves_since_rule >= 0:
+				_moves_since_rule += 1
+		"rule_changed":
+			_moves_since_rule = 0
+		"fake_exit":
+			_revealed = true
+			return _pick("fake_exit", {"visit": event.visit}, sim)
+		"failed":
+			fails += 1
+			var signals := {
+				"reason": event.reason,
+				"same_spot": _last_fail.get("cell") == event.cell and _last_fail.get("reason") == event.reason,
+				"rushing": _rushing,
+				"fails": fails,
+				"moves_since_rule": _moves_since_rule,
+				"horizontal": event.asked.x != 0,
+				"dir": "left" if event.asked.x < 0 else "right",
+			}
+			_last_fail = event
+			return _pick("fail", signals, sim)
+		"completed":
+			return _pick("clear", {"at_par": sim.moves <= sim.level.par, "fails": fails, "revealed": _revealed}, sim)
+		"idle":
+			return _pick("idle", {}, sim)
+	return {}
+
+
+func _pick(trigger: String, signals: Dictionary, sim: Sim) -> Dictionary:
+	if not sim.level.mischief or (trigger != "clear" and _lines_this_attempt >= int(table.max_per_attempt)):
+		return {}
+	if trigger in ["fake_exit", "idle"] and _exit_distance(sim) <= int(table.silent_within):
+		return {}
+	var best := {}
+	for e in table.events:
+		if e.trigger != trigger or not _eligible(e, signals):
+			continue
+		if best.is_empty() or e.priority > best.priority:
+			best = e
+	if best.is_empty():
+		return {}
+	var used: int = _per_level.get(best.id, 0)
+	_per_level[best.id] = used + 1
+	_per_attempt[best.id] = _per_attempt.get(best.id, 0) + 1
+	_lines_this_attempt += 1
+	var line: String = best.lines[used % best.lines.size()]
+	var pulse: String = best.get("pulse", "")
+	if signals.get("visit", 99) < best.get("pulse_from_visit", 0):
+		pulse = ""
+	return {"id": best.id, "line": line.replace("{dir}", signals.get("dir", "")), "pose": best.pose, "pulse": pulse}
+
+
+func _eligible(e: Dictionary, s: Dictionary) -> bool:
+	if _per_level.get(e.id, 0) >= e.get("per_level", 9999):
+		return false
+	if _per_attempt.get(e.id, 0) >= e.get("per_attempt", 9999):
+		return false
+	var w: Dictionary = e.when
+	for key in ["reason", "same_spot", "rushing", "horizontal", "at_par", "revealed", "visit"]:
+		if w.has(key) and s.get(key) != w[key]:
+			return false
+	if w.has("min_visit") and s.visit < w.min_visit:
+		return false
+	if w.has("min_fails") and s.fails < w.min_fails:
+		return false
+	if w.has("max_moves_since_rule") and (s.moves_since_rule < 0 or s.moves_since_rule > w.max_moves_since_rule):
+		return false
+	return true
+
+
+## Shortest walk to the real exit, ignoring moving walls.
+static func _exit_distance(sim: Sim) -> int:
+	var seen := {sim.pos: 0}
+	var queue: Array[Vector2i] = [sim.pos]
+	while not queue.is_empty():
+		var p: Vector2i = queue.pop_front()
+		if p == sim.level.exit:
+			return seen[p]
+		for d in Rules.DIRS.values():
+			var q: Vector2i = p + d
+			if not seen.has(q) and not sim.level.at(q) in "#_":
+				seen[q] = seen[p] + 1
+				queue.append(q)
+	return 9999
+
+
+func is_rushing() -> bool:
+	return _rushing

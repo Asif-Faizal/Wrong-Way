@@ -1,0 +1,502 @@
+extends Node2D
+## Runs one level at a time. Owns input, timing, presentation and the bridge;
+## every gameplay decision is made by Sim.
+
+const SWIPE := 24.0
+const RUNTIME_VERSION := "0.1.0"
+const BORED_AFTER := 8.0
+const SIT_AFTER := 20.0
+const DEFAULT_NAV := [{"id": "exit", "label": "leave", "primary": false}]
+
+var bridge := Bridge.new()
+var board := BoardView.new()
+var walker := Walker.new()
+var hud := Hud.new()
+var sim: Sim
+var mischief: Mischief
+
+var session := ""
+var nav: Array = DEFAULT_NAV
+var settings := {"dpad": false, "haptics": true, "effects": 0.8, "reduce_motion": false}
+var debug_overlay := false
+
+var _run := 1
+var _attempt := 1
+var _fails := 0
+var _bonks := 0
+var _lines: Array[String] = []
+var _played := 0.0
+var _outcome_sent := false
+var _idle := 0.0
+var _idle_said := false
+var _card_in := -1.0
+var _next_card := {}
+var _touch := -1
+var _anchor := Vector2.ZERO
+var _last_dir := Vector2i.ZERO
+var _swiped := false
+var _button := ""
+var _sounds := {}
+
+
+func _ready() -> void:
+	for n in [board, walker, hud, bridge]:
+		add_child(n)
+	walker.visible = false
+	for s in ["step", "bonk", "thud", "click", "fall", "win", "beat", "spawn"]:
+		var p := AudioStreamPlayer.new()
+		p.stream = load("res://assets/sfx/%s.wav" % s)
+		add_child(p)
+		_sounds[s] = p
+	get_viewport().size_changed.connect(_relayout)
+	_relayout()
+	bridge.received.connect(_on_message)
+	_send("runtime_ready", {"runtime_version": RUNTIME_VERSION, "godot": Engine.get_version_info().string, "protocol": Protocol.VERSION})
+	if not bridge.hosted:
+		_standalone()
+
+
+# --- bridge -----------------------------------------------------------------
+
+func _send(type: String, payload := {}) -> void:
+	bridge.send(Protocol.encode(type, session, payload))
+
+
+func _error(code: String, message: String) -> void:
+	push_warning("%s: %s" % [code, message])
+	_send("runtime_error", {"code": code, "message": message})
+
+
+func _on_message(text: String) -> void:
+	var result := Protocol.decode(text)
+	if result.has("error"):
+		_error(result.error.code, result.error.message)
+		return
+	var c: Dictionary = result.command
+	if c.type in Protocol.NEEDS_SESSION and c.type != "load_level" and c.session != session:
+		_error("stale_command", "'%s' is for a level that is no longer loaded" % c.type)
+		return
+	match c.type:
+		"initialize_game":
+			_apply_settings(c.payload.get("settings", {}))
+			_send("runtime_ready", {"runtime_version": RUNTIME_VERSION, "godot": Engine.get_version_info().string, "protocol": Protocol.VERSION})
+		"load_level":
+			_load(c.session, c.payload)
+		"start_level":
+			_start()
+		"pause_game":
+			_pause("app")
+		"resume_game":
+			_resume()
+		"restart_level":
+			if sim != null:
+				_restart()
+		"update_game_settings":
+			_apply_settings(c.payload)
+		"set_debug_options":
+			debug_overlay = OS.is_debug_build() and c.payload.get("overlay", false) == true
+		"suspend_runtime":
+			_pause("suspend")
+			_unload()
+
+
+func _apply_settings(s: Variant) -> void:
+	if not s is Dictionary:
+		_error("bad_payload", "settings must be an object")
+		return
+	for key in settings:
+		if s.has(key):
+			if key == "effects":
+				settings[key] = clampf(float(s[key]), 0.0, 1.0) if s[key] is float or s[key] is int else settings[key]
+			else:
+				settings[key] = s[key] == true
+	walker.reduce_motion = settings.reduce_motion
+	hud.dpad = settings.dpad
+	_relayout()
+
+
+func _load(new_session: String, payload: Dictionary) -> void:
+	var params: Variant = payload.get("params", {})
+	var data := LevelData.load_id(str(payload.get("level_id", "")), params if params is Dictionary else {})
+	if not data.is_valid():
+		_error("invalid_level", "; ".join(data.errors))
+		return
+	session = new_session
+	nav = DEFAULT_NAV
+	if payload.get("nav") is Array and not payload.nav.is_empty():
+		nav = payload.nav.filter(func(n: Variant) -> bool: return n is Dictionary and n.has("id") and n.has("label"))
+	sim = Sim.new(data)
+	mischief = Mischief.new()
+	_run = 1
+	_new_run()
+	board.setup(sim)
+	hud.level_code = data.code
+	hud.par = data.par
+	hud.show_play = true
+	board.visible = true
+	walker.visible = true
+	_begin_attempt()
+	_send("level_loaded", {"level_id": data.id, "code": data.code, "name": data.name, "content_version": data.content_version, "par": data.par})
+
+
+func _unload() -> void:
+	if sim == null:
+		return
+	_send_metrics()
+	sim = null
+	board.sim = null
+	board.visible = false
+	walker.visible = false
+	hud.show_play = false
+	hud.card = {}
+	hud.layout()
+
+
+# --- run flow ---------------------------------------------------------------
+
+func _run_id() -> String:
+	return "%s-%d" % [session, _run]
+
+
+func _new_run() -> void:
+	_attempt = 1
+	_fails = 0
+	_bonks = 0
+	_played = 0.0
+	_lines.clear()
+	_outcome_sent = false
+
+
+func _begin_attempt() -> void:
+	sim.reset()
+	mischief.begin_attempt()
+	board.clear()
+	hud.card = {}
+	hud.chip = ""
+	hud.line = ""
+	hud.moves = 0
+	_card_in = -1.0
+	_idle = 0.0
+	_idle_said = false
+	_touch = -1
+	_button = ""
+	hud.hold("")
+	walker.frozen = false
+	_relayout()
+	walker.play("spawn")
+
+
+func _start() -> void:
+	if sim == null or sim.state != Sim.State.READY:
+		return
+	sim.start()
+	_sound("spawn")
+	_send("level_started", {"run_id": _run_id(), "attempt": _attempt})
+
+
+func _restart() -> void:
+	if sim.state == Sim.State.COMPLETED:
+		_run += 1
+		_new_run()
+	else:
+		_attempt += 1
+	_begin_attempt()
+	_send("level_restarted", {"run_id": _run_id(), "attempt": _attempt})
+	_start()
+
+
+func _pause(reason: String) -> void:
+	if sim == null or not sim.pause():
+		return
+	_drop_touch()
+	walker.frozen = true
+	hud.card = {"title": "paused", "body": "%s %s" % [sim.level.code, sim.level.name], "buttons": [
+		{"id": "resume", "label": "resume", "primary": true},
+		{"id": "restart", "label": "restart"},
+		{"id": "exit", "label": "leave"},
+	]}
+	hud.layout()
+	_send("pause_state_changed", {"paused": true, "reason": reason})
+
+
+func _resume() -> void:
+	if sim == null or not sim.resume():
+		return
+	walker.frozen = false
+	hud.card = {}
+	hud.layout()
+	_send("pause_state_changed", {"paused": false, "reason": "resume"})
+
+
+func _press(id: String) -> void:
+	_sound("click")
+	match id:
+		"pause":
+			_pause("button")
+		"resume":
+			_resume()
+		"restart", "retry":
+			_restart()
+		_:
+			_send_metrics()
+			_send("navigation_requested", {"target": id})
+
+
+func _physics_process(delta: float) -> void:
+	if sim == null:
+		return
+	if _card_in > 0.0:
+		_card_in -= delta
+		if _card_in <= 0.0:
+			hud.card = _next_card
+			hud.layout()
+	if sim.state != Sim.State.PLAYING:
+		return
+	_played += delta
+	_idle += delta
+	sim.tick()
+	var happened := sim.events.duplicate()
+	sim.events.clear()
+	for e in happened:
+		_show(e)
+	if sim.state == Sim.State.PLAYING:
+		_check_idle()
+	if debug_overlay:
+		hud.debug_text = "tick %d  pos %s  reversed %s" % [sim.tick_count, sim.pos, sim.rules.reversed]
+		hud.queue_redraw()
+
+
+func _check_idle() -> void:
+	if _idle > SIT_AFTER and not _idle_said:
+		_idle_said = true
+		walker.play("sit")
+		_say(mischief.respond({"type": "idle"}, sim))
+	elif _idle > BORED_AFTER and _idle <= SIT_AFTER and walker.pose == "idle":
+		walker.play("bored")
+
+
+## Turns one Sim event into motion, sound, a line and, if useful, a message.
+func _show(e: Dictionary) -> void:
+	var reply := mischief.respond(e, sim)
+	match e.type:
+		"moved":
+			board.trail[e.from] = true
+			hud.moves = sim.moves
+			hud.line = ""
+			hud.queue_redraw()
+			walker.hop(board.feet(e.to), mischief.is_rushing())
+			_sound("step")
+		"blocked":
+			_bonks += 1
+			walker.bump(e.dir)
+			_sound("bonk")
+			_buzz(12)
+		"walls_moved":
+			_sound("beat")
+		"rule_changed":
+			hud.chip = "left / right swapped" if e.active else "left / right normal"
+			hud.chip_pulse = 0.8
+			walker.play_after_hop("dizzy")
+			_sound("click")
+			_buzz(20)
+			_send("mechanic_event", {"mechanic": "reverse_controls", "event": "rule_on" if e.active else "rule_off", "tick": sim.tick_count})
+		"fake_exit":
+			if not board.revealed.has(e.cell):
+				board.revealed[e.cell] = 0.0
+			walker.play_after_hop("stare")
+			_sound("thud")
+			_buzz(30)
+			_send("mechanic_event", {"mechanic": "fake_exit", "event": "stepped_on", "visit": e.visit, "tick": sim.tick_count})
+		"failed":
+			_show_fail(e, reply)
+		"completed":
+			_show_clear(reply)
+	_say(reply)
+
+
+func _say(reply: Dictionary) -> void:
+	if reply.is_empty():
+		return
+	_lines.append(reply.id)
+	if not sim.state == Sim.State.COMPLETED:
+		hud.line = reply.line
+	if reply.pulse == "icon":
+		hud.icon_pulse = 1.6
+	elif reply.pulse == "chip" and hud.chip != "":
+		hud.chip_pulse = 1.6
+	hud.queue_redraw()
+
+
+func _show_fail(e: Dictionary, reply: Dictionary) -> void:
+	_fails += 1
+	_drop_touch()
+	if e.reason == "fell":
+		walker.play_after_hop("fall")
+		_sound("fall")
+	else:
+		walker.play("flat")
+		_sound("thud")
+	_buzz(60)
+	_next_card = {"title": e.reason, "body": "tap anywhere to retry", "tap_anywhere": true}
+	_card_in = Walker.FALL_TIME if e.reason == "fell" else 0.45
+	_send("level_failed", {
+		"run_id": _run_id(), "attempt": _attempt, "reason": e.reason, "cell": [e.cell.x, e.cell.y],
+		"moves": sim.moves, "seconds": snappedf(sim.seconds(), 0.01), "line_id": reply.get("id", ""),
+	})
+
+
+func _show_clear(reply: Dictionary) -> void:
+	_drop_touch()
+	hud.line = ""
+	walker.play_after_hop("smug" if reply.get("pose") == "smug" else "win")
+	_sound("win")
+	var retries := _attempt - 1
+	var body := "%d moves · par %d" % [sim.moves, sim.level.par]
+	if retries > 0:
+		body += " · %d %s" % [retries, "retry" if retries == 1 else "retries"]
+	_next_card = {"title": "cleared", "body": body, "line": reply.get("line", ""), "buttons": _clear_buttons()}
+	_card_in = 0.7
+	if _outcome_sent:
+		return
+	_outcome_sent = true
+	_send("level_completed", {
+		"run_id": _run_id(), "level_id": sim.level.id, "content_version": sim.level.content_version,
+		"moves": sim.moves, "par": sim.level.par, "retries": retries,
+		"seconds": snappedf(sim.seconds(), 0.01), "line_id": reply.get("id", ""),
+	})
+
+
+## Going on comes first, then retry, then whatever else the app offers.
+func _clear_buttons() -> Array:
+	var primary := nav.filter(func(n: Dictionary) -> bool: return n.get("primary", false) == true)
+	var rest := nav.filter(func(n: Dictionary) -> bool: return n.get("primary", false) != true)
+	return primary + [{"id": "retry", "label": "retry"}] + rest
+
+
+func _send_metrics() -> void:
+	_send("playtest_metrics", {
+		"run_id": _run_id(), "level_id": sim.level.id, "attempts": _attempt, "fails": _fails,
+		"bonks": _bonks, "seconds_played": snappedf(_played, 0.1), "lines": _lines.duplicate(),
+	})
+
+
+# --- input ------------------------------------------------------------------
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventScreenTouch:
+		if event.pressed and _touch == -1:
+			_touch = event.index
+			_anchor = event.position
+			_last_dir = Vector2i.ZERO
+			_swiped = false
+			_button = hud.button_at(event.position)
+			hud.hold(_button)
+			if _button.begins_with("dpad_"):
+				_move(Rules.DIRS[_button.trim_prefix("dpad_")])
+		elif not event.pressed and event.index == _touch:
+			_release(event.position)
+	elif event is InputEventScreenDrag and event.index == _touch and _button == "":
+		_drag(event.position)
+	elif event is InputEventKey and event.pressed and not event.echo:
+		_key(event.keycode)
+
+
+## A swipe fires as soon as it is long enough, not on release. Turning a corner
+## without lifting the finger fires again; going further the same way does not.
+func _drag(at: Vector2) -> void:
+	var d := at - _anchor
+	if d.length() < SWIPE:
+		return
+	var dir := Vector2i(int(signf(d.x)), 0) if absf(d.x) > absf(d.y) else Vector2i(0, int(signf(d.y)))
+	_anchor = at
+	if dir == _last_dir:
+		return
+	_last_dir = dir
+	_swiped = true
+	_move(dir)
+
+
+func _release(at: Vector2) -> void:
+	var id := _button
+	_drop_touch()
+	if id != "" and not id.begins_with("dpad_"):
+		if hud.button_at(at) == id:
+			_press(id)
+	elif hud.card.get("tap_anywhere", false) and not _swiped:
+		_restart()
+
+
+func _drop_touch() -> void:
+	_touch = -1
+	_button = ""
+	hud.hold("")
+
+
+func _key(code: Key) -> void:
+	var dirs := {KEY_UP: "up", KEY_DOWN: "down", KEY_LEFT: "left", KEY_RIGHT: "right"}
+	if dirs.has(code):
+		_move(Rules.DIRS[dirs[code]])
+	elif code in [KEY_SPACE, KEY_ENTER, KEY_R] and hud.card.get("tap_anywhere", false):
+		_restart()
+	elif code == KEY_ESCAPE and sim != null:
+		if sim.state == Sim.State.PAUSED:
+			_resume()
+		else:
+			_pause("button")
+
+
+func _move(dir: Vector2i) -> void:
+	if sim == null or sim.state != Sim.State.PLAYING:
+		return
+	_idle = 0.0
+	if walker.pose in ["bored", "sit"]:
+		walker.play("idle")
+	mischief.note_input(sim.tick_count)
+	sim.request_move(dir)
+
+
+# --- helpers ----------------------------------------------------------------
+
+func _notification(what: int) -> void:
+	match what:
+		NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_WM_WINDOW_FOCUS_OUT:
+			_pause("background")
+		NOTIFICATION_WM_GO_BACK_REQUEST:
+			_key(KEY_ESCAPE)
+
+
+func _relayout() -> void:
+	var view := get_viewport_rect().size
+	hud.size = view
+	if OS.has_feature("mobile"):
+		var window := Vector2(DisplayServer.window_get_size())
+		var safe := DisplayServer.get_display_safe_area()
+		var k := view.y / maxf(window.y, 1.0)
+		hud.inset_top = maxf(0.0, safe.position.y * k)
+		hud.inset_bottom = maxf(0.0, (window.y - safe.end.y) * k)
+	hud.layout()
+	if sim != null:
+		board.fit(hud.board_area())
+		walker.cell = board.cell
+		walker.place(board.feet(sim.pos))
+
+
+func _sound(id: String) -> void:
+	if settings.effects > 0.0:
+		_sounds[id].volume_db = linear_to_db(settings.effects)
+		_sounds[id].play()
+
+
+func _buzz(ms: int) -> void:
+	if settings.haptics:
+		Input.vibrate_handheld(ms)
+
+
+## Development run with no host: `-- --level=w01_l07`.
+func _standalone() -> void:
+	var id := "w01_l03"
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--level="):
+			id = a.trim_prefix("--level=")
+	_load("dev", {"level_id": id})
+	_start()

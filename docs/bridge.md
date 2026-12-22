@@ -1,0 +1,37 @@
+# Messages between Flutter and Godot (protocol 1)
+
+JSON text both ways: `{"v": 1, "type": "...", "session": "...", "payload": {}}`. No per-frame traffic.
+
+`session` is made by Flutter for each `load_level`. A command for another session is refused with `runtime_error` / `stale_command`. Flutter ignores events for a session it has left.
+
+## Flutter to Godot
+
+| Command | Payload |
+|---|---|
+| `initialize_game` | `settings` |
+| `load_level` | `level_id`, `params` (lab values such as `beat`), `nav` (buttons for the results card: `id`, `label`, `primary`) |
+| `start_level`, `pause_game`, `resume_game`, `restart_level` | none |
+| `update_game_settings` | any of `dpad`, `haptics`, `effects` (0 to 1), `reduce_motion` |
+| `set_debug_options` | `overlay` (debug builds only) |
+| `suspend_runtime` | none. Pauses and unloads the level; the runtime stays alive |
+
+## Godot to Flutter
+
+| Event | Payload |
+|---|---|
+| `runtime_ready` | `runtime_version`, `godot`, `protocol` |
+| `level_loaded` | `level_id`, `code`, `name`, `content_version`, `par` |
+| `level_started`, `level_restarted` | `run_id`, `attempt` |
+| `level_failed` | `run_id`, `attempt`, `reason` (`fell`, `flattened`), `cell`, `moves`, `seconds`, `line_id` |
+| `level_completed` | `run_id`, `level_id`, `content_version`, `moves`, `par`, `retries`, `seconds`, `line_id` |
+| `pause_state_changed` | `paused`, `reason` |
+| `mechanic_event` | `mechanic`, `event`, `tick` |
+| `playtest_metrics` | `run_id`, `level_id`, `attempts`, `fails`, `bonks`, `seconds_played`, `lines` |
+| `navigation_requested` | `target`: a `nav` id, or `exit` |
+| `runtime_error` | `code`, `message` |
+
+A run keeps its `run_id` through retries until it is cleared. Flutter saves each `run_id` once.
+
+Error codes: `bad_message`, `bad_version`, `unknown_command`, `bad_payload`, `missing_session`, `stale_command`, `invalid_level`.
+
+Tests in `app/test/app_test.dart` fail if the two sides stop agreeing on names or version.

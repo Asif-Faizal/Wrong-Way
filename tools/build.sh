@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+# Usage: tools/build.sh sync|test|web|apk
+#   sync  copy the level catalog into the Flutter app
+#   test  Godot logic tests, Dart analysis and Flutter tests
+#   web   playable browser build in build/preview
+#   apk   Android playtest build in build/wrong-way-playtest.apk
+# Needs Godot 4.8 (GODOT=path to override) with its export templates, and Flutter.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+GODOT=${GODOT:-godot}
+BUILD=${BUILD:-0.1.0-$(git rev-parse --short HEAD 2>/dev/null || echo dev)}
+DEFINES=(--dart-define=LAB=true "--dart-define=BUILD=$BUILD")
+
+sync() { cp game/levels/catalog.json app/assets/catalog.json; }
+
+import_game() { "$GODOT" --headless --path game --import >/dev/null 2>&1; }
+
+case "${1:-}" in
+sync) sync ;;
+test)
+	import_game
+	"$GODOT" --headless --path game -s tests/run_tests.gd
+	(cd app && flutter analyze && flutter test)
+	;;
+web)
+	sync
+	import_game
+	rm -rf build/preview
+	(cd app && flutter build web --release --no-web-resources-cdn --no-wasm-dry-run --pwa-strategy=none \
+		-o ../build/preview "${DEFINES[@]}")
+	# Relative base, so the build works from any folder.
+	sed -i.bak 's#<base href="/">#<base href="./">#' build/preview/index.html && rm build/preview/index.html.bak
+	mkdir -p build/preview/game
+	"$GODOT" --headless --path game --export-release Web ../build/preview/game/index.html
+	# Debug symbols and renderers this build never loads.
+	(cd build/preview && rm -rf canvaskit/{skwasm*,wimp*,webparagraph} flutter_service_worker.js \
+		game/index.png game/index.apple-touch-icon.png && find . \( -name '*.symbols' -o -name '*.map' \) -delete)
+	;;
+apk)
+	sync
+	import_game
+	assets=app/android/app/src/main/assets
+	rm -rf "$assets" && mkdir -p "$assets" build
+	"$GODOT" --headless --path game --export-pack Android ../build/game.zip
+	unzip -q build/game.zip -d "$assets"
+	(cd app && flutter build apk --release --target-platform android-arm64 "${DEFINES[@]}")
+	cp app/build/app/outputs/flutter-apk/app-release.apk build/wrong-way-playtest.apk
+	;;
+*)
+	sed -n '2,8p' "$0"
+	exit 1
+	;;
+esac

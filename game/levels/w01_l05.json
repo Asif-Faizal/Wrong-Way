@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "content_version": 1,
+  "level_id": "w01_l05",
+  "world_id": 1,
+  "code": "1-05",
+  "name": "signage",
+  "mechanics": [
+    "fake_exit"
+  ],
+  "objective": {
+    "type": "reach_exit"
+  },
+  "par": 9,
+  "map": [
+    "E...E",
+    "##.##",
+    "#...#",
+    "#.#.#",
+    "#.#.#",
+    "#P#..",
+    "###X#"
+  ],
+  "mischief": false
+}

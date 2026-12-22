@@ -24,5 +24,8 @@
 | 2026-12-22 | The studio splash uses the supplied picture. Only the sparkle mark and the painted-in progress were removed; the logo and wordmark are untouched. | Asif |
 | 2026-12-22 | The splash bar follows the real start of Godot, which now happens there instead of at the first level. The splash stays at least 1.8 s and at most 20 s; a tap skips it. | Asif asked for a working loading bar |
 | 2026-12-22 | The splash has a sound, played by each platform itself, at the effects volume. Browsers stay silent until the page has been touched. | Asif |
-| 2026-12-22 | World 01's levels and the draft lines stay as they are. | Asif played them at Checkpoint B |
+| 2026-12-22 | World 01's other levels and the draft lines stay as they are. | Asif played them at Checkpoint B |
 | 2026-12-22 | Nine new lines are drafts, marked in `mischief.json`. | Not in the approved list |
+| 2026-12-22 | The maze turns every 4 s, not 8 (1-16, 1-17, 1-20). | Asif: 8 s came too late |
+| 2026-12-22 | 1-20 rebuilt: 17 moves instead of 1, with a shut exit, two switches, swapped controls and the turning maze. | Asif: too easy |
+| 2026-12-22 | A changed level (`content_version`) starts a new best result but stays cleared. | Old results do not compare |

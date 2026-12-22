@@ -127,15 +127,16 @@
      "id": "turn",
      "name": "turns every",
      "unit": "s",
-     "min": 4,
+     "min": 3,
      "max": 12,
      "step": 1,
-     "default": 8
+     "default": 4
     }
    ],
    "tests": [
     "w01_l16",
-    "w01_l17"
+    "w01_l17",
+    "w01_l20"
    ]
   },
   {
@@ -145,7 +146,8 @@
    "intent": "Do you see why the exit is shut?",
    "tests": [
     "w01_l18",
-    "w01_l19"
+    "w01_l19",
+    "w01_l20"
    ]
   }
  ],

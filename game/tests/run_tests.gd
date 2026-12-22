@@ -388,10 +388,12 @@ func test_rush_line_and_new_lines_fire() -> void:
 	eq(said.call("w01_l15", "uuu", 40), ["that was you. half a second ago."], "delay")
 
 
-func test_last_level_is_one_move_away() -> void:
+func test_last_exit_is_behind_you_but_shut() -> void:
+	var m := Mischief.new()
+	m.begin_attempt()
 	var sim := Sim.new(LevelData.load_id("w01_l20"))
-	play(sim, "d")
-	eq(sim.state, Sim.State.COMPLETED, "the exit is behind you")
+	var log := play(sim, "d", m)
+	ok(log[0].type == "blocked" and log[0].locked, "one step away, and shut")
 
 
 func test_lines_fit_the_voice() -> void:

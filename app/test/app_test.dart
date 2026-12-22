@@ -172,6 +172,12 @@ void main() {
       expect(again.feedback.single['note'], 'hm');
       expect(await again.recordRun(cleared('r1', 1)), isFalse, reason: 'run ids are remembered');
     });
+    test('a changed level starts a new record but stays cleared', () async {
+      final store = await newStore();
+      await store.recordRun(cleared('r1', 1));
+      await store.recordRun({...cleared('r2', 17), 'content_version': 2});
+      expect(store.best('w01_l07')!['moves'], 17);
+    });
     test('corrupt or foreign data starts clean and is kept aside', () async {
       final store = await newStore({'progress': '{oops', 'settings': '{"version":99,"dpad":true}'});
       expect(store.best('w01_l07'), isNull);

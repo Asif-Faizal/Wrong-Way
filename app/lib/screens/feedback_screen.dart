@@ -9,10 +9,12 @@ import '../ui.dart';
 /// Pops true for "play again", false for "done".
 class FeedbackScreen extends StatefulWidget {
   const FeedbackScreen(this.app,
-      {super.key, required this.mechanic, required this.levelId, this.params = const {}, this.metrics});
+      {super.key, this.mechanic, required this.levelId, this.params = const {}, this.metrics});
 
   final App app;
-  final Mechanic mechanic;
+
+  /// Null when the level was played as part of a world.
+  final Mechanic? mechanic;
   final String levelId;
   final Map<String, Object?> params;
   final Map<String, Object?>? metrics;
@@ -48,8 +50,8 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
       'runtime_version': session.runtimeVersion,
       'godot_version': session.godotVersion,
       'platform': kIsWeb ? 'web on ${defaultTargetPlatform.name}' : defaultTargetPlatform.name,
-      'mechanic_id': m.id,
-      'mechanic_version': m.version,
+      'mechanic_id': m?.id ?? 'campaign',
+      'mechanic_version': m?.version,
       'level_id': widget.levelId,
       'params': widget.params,
       'ratings': Map.of(_ratings),
@@ -62,7 +64,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
 
   @override
   Widget build(BuildContext context) => BarePage(title: 'how was that?', children: [
-        Dim('${widget.mechanic.name} v${widget.mechanic.version} · ${widget.app.catalog.levelName(widget.levelId)}\n'
+        Dim('${[if (widget.mechanic case final m?) '${m.name} v${m.version}', widget.app.catalog.levelName(widget.levelId)].join(' · ')}\n'
             '1 is not at all, 5 is very. skip what you like.'),
         for (final q in _questions.entries) ...[
           const SizedBox(height: 18),

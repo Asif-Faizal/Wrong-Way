@@ -1,23 +1,24 @@
 # How the game works
 
-Scope now: Stage 0 and Stage 1 up to Checkpoint A. The full plan is the "Wrong Way development plan".
+Scope now: Stages 0 and 1, and World 01, up to Checkpoint B (milestones 5 to 7). The full plan is the "Wrong Way development plan".
 
 ## Fairness contract
 
-The scenery may lie, the interface never does. The objective icon always matches the real exit, and a chip always appears when controls change. Both use the same drawing code as the board (`Palette.draw_exit_mark`, `Palette.draw_swap`).
+The scenery may lie, the interface never does. The objective icon always matches the real exit, and a chip shows every rule that is in force: swapped controls, late moves, the time until the maze turns, a locked exit. The icon and the chips use the same drawing code as the board (`Palette`). A shut exit looks shut in both places.
 
 ## One move
 
 ```
-swipe -> action -> rules (Rules.transform) -> collision -> move -> tile effect -> mischief -> message to Flutter
+swipe -> lag -> swap -> turn -> collision -> move -> tile effect -> mischief -> message to Flutter
 ```
 
 `game/core/` holds all of this and touches no nodes:
 
 - `Sim` is the only authority on a run. It advances 60 fixed ticks a second, whatever the frame rate. Same inputs on the same ticks give the same result.
-- Inside one tick, walls move first, then at most one queued action resolves.
+- Inside one tick: walls move, passages open or shut, the maze turns, then at most one queued action lands.
+- Everything timed (walls, passages, turns) is worked out from the tick count alone, so nothing drifts and the solver can jump in time.
 - A move takes 8 ticks. Two more inputs can wait in the queue. Bumping into a wall costs no move.
-- `Rules` changes what an input means. Up and down are never reversed.
+- `Rules` changes what an input means, always in the same order: left and right swap first, then the turned maze decides which way that is. Directions are what the player sees on the screen. Up and down are never reversed.
 - `Mischief` reads events and picks at most one line from `levels/mischief.json`. It cannot change the board, so it cannot break a level.
 - `Solver` searches with the real `Sim`, so a passing test means the level can be finished and its par is the true minimum.
 
@@ -36,5 +37,16 @@ READY -> PLAYING <-> PAUSED
 | Reverse Controls | A swap tile flips left and right until the next swap tile. Chip always shown. | Off | Walking into a gap |
 | Fake Exit | An EXIT block folds into a sign when stepped on. Never ends the level. | Unfolded | It cannot |
 | Moving Walls | White blocks step along a path on a beat in seconds. A bar shows time left, corner marks show the next cell. | First cell, clock at 0 | The wall landing on you |
+| Invisible Path | Some floor looks exactly like a gap. Stepping on the eye shows it for a few seconds. Tiles you have walked on stay visible. | Hidden | Guessing wrong and falling |
+| Temporary Passage | Shutters open and shut on a clock. A bar shows the time left, open or shut. | Clock at 0 | The shutters closing on you |
+| Delayed Movement | A swipe lands later. Arrows over the character show what is on its way. | Queue empty | Planning too late |
+| Rotating Maze | The whole maze turns a quarter clockwise every few seconds. Signs stay upright. No move lands while it turns. | Upright | Moving the way that was right before |
+| Conditional Exit | The exit is shut until every switch is pressed. Walking into it is a bump, not a fail. | Shut, switches up | It cannot |
 
-These are prototypes. Milestone 5 moves them onto the full rules engine after Checkpoint A.
+## World 01
+
+Twenty levels in `catalog.json` order. Each mechanic gets an introduction, then a twist, then a combination. A level opens when the one before it is cleared. 1-01 says "swipe up." and nothing else is explained. 1-20 has its exit right behind the start.
+
+## Progress
+
+Flutter keeps the best result per level, saved once per run. The Mechanic Lab can unlock every level for testers. **Start over** in settings forgets progress but keeps playtest data, for handing the phone to someone new.

@@ -9,7 +9,7 @@ JSON text both ways: `{"v": 1, "type": "...", "session": "...", "payload": {}}`.
 | Command | Payload |
 |---|---|
 | `initialize_game` | `settings` |
-| `load_level` | `level_id`, `params` (lab values such as `beat`), `nav` (buttons for the results card: `id`, `label`, `primary`) |
+| `load_level` | `level_id`, `params` (lab values: `beat`, `show`, `open`, `delay`, `turn`), `nav` (buttons for the results card: `id`, `label`, `primary`) |
 | `start_level`, `pause_game`, `resume_game`, `restart_level` | none |
 | `update_game_settings` | any of `dpad`, `haptics`, `effects` (0 to 1), `reduce_motion` |
 | `set_debug_options` | `overlay` (debug builds only) |
@@ -22,15 +22,15 @@ JSON text both ways: `{"v": 1, "type": "...", "session": "...", "payload": {}}`.
 | `runtime_ready` | `runtime_version`, `godot`, `protocol` |
 | `level_loaded` | `level_id`, `code`, `name`, `content_version`, `par` |
 | `level_started`, `level_restarted` | `run_id`, `attempt` |
-| `level_failed` | `run_id`, `attempt`, `reason` (`fell`, `flattened`), `cell`, `moves`, `seconds`, `line_id` |
+| `level_failed` | `run_id`, `attempt`, `reason` (`fell`, `flattened`, `shut`), `cell`, `moves`, `seconds`, `line_id` |
 | `level_completed` | `run_id`, `level_id`, `content_version`, `moves`, `par`, `retries`, `seconds`, `line_id` |
 | `pause_state_changed` | `paused`, `reason` |
-| `mechanic_event` | `mechanic`, `event`, `tick` |
+| `mechanic_event` | `mechanic`, `event`, `tick`, sometimes `visit` or `left` |
 | `playtest_metrics` | `run_id`, `level_id`, `attempts`, `fails`, `bonks`, `seconds_played`, `lines` |
 | `navigation_requested` | `target`: a `nav` id, or `exit` |
 | `runtime_error` | `code`, `message` |
 
-A run keeps its `run_id` through retries until it is cleared. Flutter saves each `run_id` once.
+A run keeps its `run_id` through retries until it is cleared. Flutter saves each `run_id` once. `playtest_metrics` can arrive several times for one run; the last one counts.
 
 Error codes: `bad_message`, `bad_version`, `unknown_command`, `bad_payload`, `missing_session`, `stale_command`, `invalid_level`.
 

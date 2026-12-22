@@ -17,6 +17,14 @@ final theme = ThemeData(
   fontFamily: 'Space Grotesk',
 );
 
+/// A cut, not a slide: screens replace each other like slides in a deck.
+Route<T> cut<T>(Widget screen) => PageRouteBuilder<T>(
+      pageBuilder: (_, _, _) => screen,
+      transitionDuration: const Duration(milliseconds: 90),
+      reverseTransitionDuration: const Duration(milliseconds: 90),
+      transitionsBuilder: (_, animation, _, child) => FadeTransition(opacity: animation, child: child),
+    );
+
 /// A plain page: title, scrolling body, optional back button.
 class BarePage extends StatelessWidget {
   const BarePage({super.key, required this.title, required this.children, this.big = false});
@@ -110,6 +118,42 @@ class KeyValue extends StatelessWidget {
           Expanded(child: Align(alignment: Alignment.centerRight, child: value)),
         ]),
       );
+}
+
+class PlainSwitch extends StatelessWidget {
+  const PlainSwitch(this.value, this.onChanged, {super.key});
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) => Switch(
+      value: value,
+      activeThumbColor: black,
+      activeTrackColor: white,
+      inactiveThumbColor: silver,
+      inactiveTrackColor: black,
+      onChanged: onChanged);
+}
+
+/// Asks once more in place before doing something that cannot be undone.
+class ConfirmButton extends StatefulWidget {
+  const ConfirmButton(this.label, this.question, {super.key, required this.onConfirmed});
+  final String label, question;
+  final VoidCallback onConfirmed;
+
+  @override
+  State<ConfirmButton> createState() => _ConfirmButtonState();
+}
+
+class _ConfirmButtonState extends State<ConfirmButton> {
+  bool _asking = false;
+
+  @override
+  Widget build(BuildContext context) =>
+      BlockButton(_asking ? widget.question : widget.label, look: _asking ? Look.normal : Look.quiet, onPressed: () {
+        if (_asking) widget.onConfirmed();
+        setState(() => _asking = !_asking);
+      });
 }
 
 class Dim extends StatelessWidget {

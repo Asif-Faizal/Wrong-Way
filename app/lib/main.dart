@@ -6,7 +6,7 @@ import 'data/catalog.dart';
 import 'data/store.dart';
 import 'game_session.dart';
 import 'host/game_host.dart';
-import 'screens/home_screen.dart';
+import 'screens/title_screen.dart';
 import 'ui.dart';
 
 /// The three long-lived objects every screen needs.
@@ -26,14 +26,15 @@ Future<void> main() async {
 }
 
 class WrongWayApp extends StatelessWidget {
-  const WrongWayApp(this.app, {super.key});
+  const WrongWayApp(this.app, {super.key, this.splash = true});
   final App app;
+  final bool splash;
 
   @override
   Widget build(BuildContext context) => MaterialApp(
         title: 'wrong way',
         debugShowCheckedModeBanner: false,
         theme: theme,
-        home: HomeScreen(app),
+        home: splash ? SplashScreen(app) : TitleScreen(app),
       );
 }

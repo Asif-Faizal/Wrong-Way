@@ -26,7 +26,7 @@ class _LabScreenState extends State<LabScreen> {
     final m = all[_mechanic];
     final levelId = m.tests[_test];
     return ListenableBuilder(
-      listenable: app.store,
+      listenable: Listenable.merge([app.store, app.session]),
       builder: (context, _) {
         final best = app.store.best(levelId);
         return BarePage(title: 'mechanic lab', children: [
@@ -55,7 +55,7 @@ class _LabScreenState extends State<LabScreen> {
           const SizedBox(height: 16),
           BlockButton('launch ${m.name} · test ${_test + 1}', look: Look.primary,
               onPressed: () => Navigator.push(context, MaterialPageRoute<void>(
-                  builder: (_) => GameScreen(app, mechanic: m, test: _test,
+                  builder: (_) => GameScreen(app, mechanic: m, levels: m.tests, start: _test,
                       params: {for (final p in m.params) if (_params[p.id] != null) p.id: _params[p.id]})))),
           Row(children: [
             Expanded(child: BlockButton('prev', look: Look.quiet, onPressed: _test == 0 ? null : () => setState(() => _test--))),
@@ -63,8 +63,20 @@ class _LabScreenState extends State<LabScreen> {
             Expanded(child: BlockButton('next', look: Look.quiet,
                 onPressed: _test + 1 == m.tests.length ? null : () => setState(() => _test++))),
           ]),
-          BlockButton('saved feedback', sub: '${app.store.feedback.length} saved', look: Look.quiet,
+          BlockButton('saved feedback', sub: '${app.store.feedback.length} ratings · ${app.store.plays.length} runs', look: Look.quiet,
               onPressed: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => FeedbackLogScreen(app)))),
+          const SizedBox(height: 14),
+          KeyValue(
+              'unlock every level',
+              Semantics(
+                label: 'unlock every level',
+                child: PlainSwitch(app.store.settings.unlockAll,
+                    (v) => app.store.saveSettings(app.store.settings.copyWith(unlockAll: v))),
+              )),
+          KeyValue.text('runtime', app.session.ready
+              ? '${app.session.runtimeVersion} · godot ${app.session.godotVersion.split('.').take(2).join('.')}'
+              : 'starts with the first level'),
+          KeyValue.text('last event', app.session.lastEvent),
         ]);
       },
     );

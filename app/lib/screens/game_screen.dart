@@ -12,11 +12,18 @@ import 'feedback_screen.dart';
 /// The route underneath the Godot surface. While a level is up the runtime
 /// covers this completely; it is only seen while loading or if hosting fails.
 class GameScreen extends StatefulWidget {
-  const GameScreen(this.app, {super.key, required this.mechanic, this.test = 0, this.params = const {}});
+  const GameScreen(this.app,
+      {super.key, required this.levels, this.start = 0, this.mechanic, this.params = const {}, this.exitLabel = 'done'});
 
   final App app;
-  final Mechanic mechanic;
-  final int test;
+
+  /// Played in order: "next" goes to the following one.
+  final List<String> levels;
+  final int start;
+
+  /// Set when the levels are tests of one mechanic in the lab.
+  final Mechanic? mechanic;
+  final String exitLabel;
   final Map<String, Object?> params;
 
   @override
@@ -24,7 +31,7 @@ class GameScreen extends StatefulWidget {
 }
 
 class _GameScreenState extends State<GameScreen> {
-  late int _test = widget.test;
+  late int _at = widget.start;
   late final StreamSubscription<String> _nav;
 
   GameSession get _session => widget.app.session;
@@ -43,19 +50,19 @@ class _GameScreenState extends State<GameScreen> {
   }
 
   void _play() => _session.play(
-        widget.mechanic.tests[_test],
+        widget.levels[_at],
         params: widget.params,
         nav: [
-          if (_test + 1 < widget.mechanic.tests.length) const NavChoice('next', 'next', primary: true),
+          if (_at + 1 < widget.levels.length) const NavChoice('next', 'next', primary: true),
           if (labEnabled) const NavChoice('feedback', 'rate this one'),
-          const NavChoice('exit', 'done'),
+          NavChoice('exit', widget.exitLabel, primary: _at + 1 == widget.levels.length),
         ],
       );
 
   Future<void> _go(String target) async {
     switch (target) {
-      case 'next' when _test + 1 < widget.mechanic.tests.length:
-        _test++;
+      case 'next' when _at + 1 < widget.levels.length:
+        _at++;
         _play();
       case 'feedback':
         await _session.leave();
@@ -63,7 +70,7 @@ class _GameScreenState extends State<GameScreen> {
         final again = await Navigator.push<bool>(
           context,
           MaterialPageRoute(builder: (_) => FeedbackScreen(widget.app, mechanic: widget.mechanic,
-              levelId: widget.mechanic.tests[_test], params: widget.params, metrics: _session.lastMetrics)),
+              levelId: widget.levels[_at], params: widget.params, metrics: _session.lastMetrics)),
         );
         if (!mounted) return;
         if (again ?? false) {

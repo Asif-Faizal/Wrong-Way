@@ -33,11 +33,26 @@ class Mechanic {
   final List<String> tests;
 }
 
+class World {
+  World.fromJson(Map<String, Object?> j)
+      : code = j['code']! as String,
+        name = j['name']! as String,
+        levels = (j['levels']! as List).cast<String>();
+
+  final String code, name;
+
+  /// In the order they are played.
+  final List<String> levels;
+}
+
 /// Names and ids only. What a level does is Godot's business.
 class Catalog {
   Catalog.fromJson(Map<String, Object?> j)
       : mechanics = [
           for (final m in j['mechanics']! as List) Mechanic.fromJson(m as Map<String, Object?>)
+        ],
+        worlds = [
+          for (final w in j['worlds']! as List) World.fromJson(w as Map<String, Object?>)
         ],
         _names = {
           for (final l in (j['levels']! as List).cast<Map<String, Object?>>())
@@ -45,6 +60,7 @@ class Catalog {
         };
 
   final List<Mechanic> mechanics;
+  final List<World> worlds;
   final Map<String, String> _names;
 
   String levelName(String id) => _names[id] ?? id;

@@ -34,12 +34,30 @@ class FakeHost implements GameHost {
 
   void emit(String type, [Map<String, Object?> payload = const {}, String? s]) =>
       _out.add(jsonEncode({'v': 1, 'type': type, 'session': s ?? (type == 'runtime_ready' ? '' : session), 'payload': payload}));
-  void ready() => emit('runtime_ready', {'runtime_version': '0.1.0', 'godot': '4.8-stable', 'protocol': 1});
+  void ready() => emit('runtime_ready', {'runtime_version': '0.2.0', 'godot': '4.8-stable', 'protocol': 1});
   void raw(String text) => _out.add(text);
 }
 
 Map<String, Object?> cleared(String run, int moves) =>
     {'run_id': run, 'level_id': 'w01_l07', 'moves': moves, 'par': 7, 'retries': 0, 'seconds': 3.2};
+
+/// Past the title, on the menu, as someone who has cleared [levels].
+Future<(FakeHost, Store)> openMenu(WidgetTester tester, List<String> levels) async {
+  tester.view.physicalSize = const Size(400, 1500);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(disableAnimations: true);
+  addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+  final host = FakeHost();
+  final store = await newStore();
+  for (final l in levels) {
+    await store.recordRun({'run_id': l, 'level_id': l, 'moves': 9, 'par': 9, 'seconds': 3});
+  }
+  await tester.pumpWidget(WrongWayApp(App(readCatalog(), store, GameSession(host, store)), splash: false));
+  await tester.tap(find.text('tap anywhere'));
+  await tester.pumpAndSettle();
+  return (host, store);
+}
 
 Future<Store> newStore([Map<String, Object> values = const {}]) async {
   SharedPreferences.setMockInitialValues(values);
@@ -153,13 +171,73 @@ void main() {
     });
   });
 
-  testWidgets('lab: launch a test, rate it, record is tied to what was played', (tester) async {
-    tester.view.physicalSize = const Size(400, 1400);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-    final host = FakeHost();
+  testWidgets('the splash moves on by itself', (tester) async {
+    tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
     final store = await newStore();
-    await tester.pumpWidget(WrongWayApp(App(readCatalog(), store, GameSession(host, store))));
+    await tester.pumpWidget(WrongWayApp(App(readCatalog(), store, GameSession(FakeHost(), store))));
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 500)));
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
+    expect(find.text('tap anywhere'), findsOneWidget);
+  });
+
+  testWidgets('a first launch goes straight into 1-01 and leaves to the map', (tester) async {
+    final (host, _) = await openMenu(tester, []);
+    host.ready();
+    final load = host.sent.last['payload']! as Map<String, Object?>;
+    expect(load['level_id'], 'w01_l01');
+    expect([for (final n in load['nav']! as List) (n as Map)['label']], contains('world map'));
+    host.emit('navigation_requested', {'target': 'exit'});
+    await tester.pumpAndSettle();
+    expect(find.text('world 01'), findsOneWidget);
+    expect(find.text('0 of 20 cleared'), findsOneWidget);
+  });
+
+  testWidgets('continue, next, and the map follow progress', (tester) async {
+    final (host, store) = await openMenu(tester, ['w01_l01', 'w01_l02']);
+    expect(find.text('1-03 corners'), findsOneWidget);
+    await tester.tap(find.text('continue'));
+    await tester.pumpAndSettle();
+    host.ready();
+    host.emit('level_completed', {'run_id': 'a', 'level_id': 'w01_l03', 'moves': 11, 'par': 11});
+    host.emit('playtest_metrics', {'run_id': 'a', 'level_id': 'w01_l03', 'attempts': 1, 'fails': 0});
+    host.emit('playtest_metrics', {'run_id': 'a', 'level_id': 'w01_l03', 'attempts': 2, 'fails': 1});
+    expect(store.plays.single['attempts'], 2, reason: 'one record per run, the latest');
+    host.emit('navigation_requested', {'target': 'next'});
+    await tester.pump();
+    expect((host.sent.last['payload']! as Map)['level_id'], 'w01_l04');
+    host.emit('navigation_requested', {'target': 'exit'});
+    await tester.pumpAndSettle();
+    expect(find.text('3 of 20 cleared'), findsOneWidget);
+    final sent = host.sent.length;
+    await tester.tap(find.bySemanticsLabel(RegExp('^1-05.*locked')));
+    await tester.pumpAndSettle();
+    expect(host.sent, hasLength(sent), reason: 'locked');
+    await store.saveSettings(store.settings.copyWith(unlockAll: true));
+    await tester.pumpAndSettle();
+    await tester.tap(find.bySemanticsLabel(RegExp('^1-20')));
+    await tester.pumpAndSettle();
+    final nav = (host.sent.last['payload']! as Map)['nav']! as List;
+    expect([for (final n in nav) (n as Map)['id']], ['feedback', 'exit'], reason: 'nothing after the last level');
+  });
+
+  testWidgets('start over asks first, then keeps playtest data', (tester) async {
+    final (_, store) = await openMenu(tester, ['w01_l01']);
+    await store.addFeedback({'note': 'x'});
+    await tester.tap(find.text('settings'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('start over'));
+    await tester.pumpAndSettle();
+    expect(store.cleared('w01_l01'), isTrue);
+    await tester.tap(find.text('forget every cleared level?'));
+    await tester.pumpAndSettle();
+    expect(store.cleared('w01_l01'), isFalse);
+    expect(store.feedback, hasLength(1));
+  });
+
+  testWidgets('lab: launch a test, rate it, record is tied to what was played', (tester) async {
+    final (host, store) = await openMenu(tester, ['w01_l01']);
     await tester.tap(find.text('mechanic lab'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('moving walls v1'));
@@ -197,11 +275,7 @@ void main() {
   });
 
   testWidgets('back pauses first, then leaves', (tester) async {
-    final host = FakeHost();
-    final store = await newStore();
-    await tester.pumpWidget(WrongWayApp(App(readCatalog(), store, GameSession(host, store))));
-    await tester.tap(find.text('play'));
-    await tester.pumpAndSettle();
+    final (host, _) = await openMenu(tester, []);
     host.ready();
     host.emit('level_started');
     await tester.binding.handlePopRoute();
@@ -211,21 +285,17 @@ void main() {
     await tester.pumpAndSettle();
     expect(host.types.last, 'suspend_runtime');
     expect(host.visible, isFalse);
-    expect(find.text('settings'), findsOneWidget);
+    expect(find.text('world 01'), findsOneWidget);
   });
 
   testWidgets('back on a results card leaves', (tester) async {
-    final host = FakeHost();
-    final store = await newStore();
-    await tester.pumpWidget(WrongWayApp(App(readCatalog(), store, GameSession(host, store))));
-    await tester.tap(find.text('play'));
-    await tester.pumpAndSettle();
+    final (host, _) = await openMenu(tester, []);
     host.ready();
     host.emit('level_started');
     host.emit('level_failed', {'level_id': 'w01_l03', 'reason': 'fell', 'moves': 1});
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(host.types.last, 'suspend_runtime');
-    expect(find.text('settings'), findsOneWidget);
+    expect(find.text('world 01'), findsOneWidget);
   });
 }

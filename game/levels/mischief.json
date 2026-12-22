@@ -252,6 +252,7 @@
    "when": {
     "at_par": true,
     "fails": 0,
+    "tricky": true,
     "revealed": false
    },
    "priority": 40,

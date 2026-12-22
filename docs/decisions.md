@@ -14,3 +14,12 @@
 | 2026-12-22 | Two draft lines for walls: "the wall was on time." and "same wall. it remembers you." | Not in the approved list. Marked `draft` in `mischief.json` |
 | 2026-12-22 | Browser build added for previews. | Quick playtests without installing. Not a release target |
 | 2026-12-22 | Back pauses while playing. From a pause or results card it leaves. | Same rule in Flutter and Godot, since either can receive the key |
+| 2026-12-22 | Fake exit, reverse controls and moving walls stay as they are. | Asif played the Android build and asked for the next stages |
+| 2026-12-22 | Signs, the exit mark and the character stay upright when the maze turns. | The exit must keep matching the icon at the top |
+| 2026-12-22 | Moves wait while the maze turns (0.4 s). | Otherwise a swipe could land in a direction nobody saw |
+| 2026-12-22 | Bumping into a shut exit costs nothing. | A lock is information, not a trap |
+| 2026-12-22 | The plan's "under par" line became "first try at par". | Par is the true minimum, so nobody can beat it |
+| 2026-12-22 | A first launch skips the menu and opens 1-01. | To test at Checkpoint B |
+| 2026-12-22 | No music setting. | There is no music yet |
+| 2026-12-22 | The studio splash uses the supplied picture as it is, with nothing drawn on top. | Brand guide |
+| 2026-12-22 | Nine new lines are drafts, marked in `mischief.json`. | Not in the approved list |

@@ -91,6 +91,8 @@ func test_solutions_replay_to_a_clear() -> void:
 				sim.request_move(a)
 			for i in Sim.MOVE_TICKS:
 				sim.tick()
+		for i in d.delay_ticks:
+			sim.tick()
 		eq(sim.state, Sim.State.COMPLETED, "%s replays" % entry.id)
 		eq(sim.moves, d.par, "%s replays at par" % entry.id)
 
@@ -220,12 +222,12 @@ func test_wall_moves_on_its_beat_and_flattens() -> void:
 
 
 func test_restart_clears_everything() -> void:
-	for id in ["w01_l07", "w01_l04", "w01_l10"]:
+	for id in ["w01_l07", "w01_l04", "w01_l10", "w01_l12", "w01_l16", "w01_l17", "w01_l18", "w01_l19"]:
 		var used := Sim.new(LevelData.load_id(id))
-		play(used, "uuulrud")
+		play(used, "uuulrudllddr", null, 60)
 		used.reset()
 		var fresh := Sim.new(LevelData.load_id(id))
-		for prop in ["state", "tick_count", "pos", "moves", "wall_steps", "visits", "events", "_queue", "_busy_until"]:
+		for prop in ["state", "tick_count", "pos", "moves", "visits", "pressed", "shown_until", "events", "_queue", "_busy_until"]:
 			eq(used.get(prop), fresh.get(prop), "%s %s" % [id, prop])
 		eq(used.rules.reversed, false, "%s rules" % id)
 
@@ -292,6 +294,123 @@ func test_no_idle_line_close_to_the_exit() -> void:
 	m.begin_attempt()
 	play(sim, "uuur")
 	eq(m.respond({"type": "idle"}, sim), {}, "silent three moves out")
+
+
+# --- milestone 6 mechanics ---
+
+func test_hidden_floor_holds_and_a_marker_shows_it_for_a_while() -> void:
+	var sim := Sim.new(level(["PV", "XH"], ["invisible_path"], {"show": 1.0}))
+	var log := play(sim, "r")
+	eq(types(log), ["moved", "path_shown"], "marker")
+	ok(sim.path_shown(), "shown")
+	for i in 60:
+		sim.tick()
+	ok(not sim.path_shown(), "fades")
+	play(sim, "d")
+	eq(sim.state, Sim.State.PLAYING, "still floor when hidden")
+
+
+func test_passage_opens_blocks_and_shuts_on_you() -> void:
+	var data := level(["P.X"], ["temporary_passage"], {"passages": [{"id": "a", "cells": [[1, 0]], "open": 1.0, "every": 3.0, "offset": 1.0}]})
+	var sim := Sim.new(data)
+	eq(types(play(sim, "r")), ["blocked"], "shut at the start")
+	while sim.tick_count < 60:
+		sim.tick()
+	eq(types(sim.events), ["passage_opened"], "opens on its second")
+	sim.events.clear()
+	eq(types(play(sim, "r")), ["moved"], "open")
+	for i in 60:
+		sim.tick()
+	eq(sim.state, Sim.State.FAILED, "shut on the player")
+	eq(sim.events[-1].reason, "shut", "reason")
+
+
+func test_delay_lands_moves_late_in_order_and_keeps_them_all() -> void:
+	var sim := Sim.new(level(["P.....X"], ["delayed_movement"], {"delay": 0.5}))
+	sim.start()
+	for i in 5:
+		sim.request_move(Vector2i.RIGHT)
+		sim.tick()
+	eq(sim.pos, Vector2i.ZERO, "nothing yet")
+	eq(sim.pending().size(), 5, "all on their way")
+	for i in 25:
+		sim.tick()
+	eq(sim.pos, Vector2i(1, 0), "first lands half a second after its swipe")
+	for i in 40:
+		sim.tick()
+	eq(sim.pos, Vector2i(5, 0), "the rest follow")
+
+
+func test_turned_maze_keeps_swipes_true_to_the_screen() -> void:
+	var data := level(["###", "#P.", "#X#"], ["rotating_maze"], {"turn": 2.0})
+	var sim := Sim.new(data)
+	sim.start()
+	for i in 120:
+		sim.tick()
+	eq(sim.rules.turns, 1, "one quarter turn")
+	# Clockwise: the floor that was to the right is now below, the exit is to the left.
+	eq(sim.rules.transform(Vector2i.DOWN), Vector2i.RIGHT, "down the screen")
+	eq(sim.rules.transform(Vector2i.LEFT), Vector2i.DOWN, "left on the screen")
+	sim.request_move(Vector2i.LEFT)
+	sim.tick()
+	eq(sim.pos, Vector2i(1, 1), "waits while the maze turns")
+	for i in Sim.TURN_LOCK:
+		sim.tick()
+	eq(sim.state, Sim.State.COMPLETED, "then lands")
+
+
+func test_swap_and_turn_combine_on_screen_directions() -> void:
+	var r := Rules.new()
+	r.toggle_reverse()
+	r.turns = 1
+	eq(r.transform(Vector2i.LEFT), r.to_maze(Vector2i.RIGHT), "swap happens on the screen")
+	eq(r.transform(Vector2i.UP), r.to_maze(Vector2i.UP), "up is never swapped")
+
+
+func test_exit_stays_shut_until_every_switch_is_pressed() -> void:
+	var sim := Sim.new(level(["XPS", "#.S"], ["conditional_exit"]))
+	var log := play(sim, "l")
+	ok(log[0].type == "blocked" and log[0].locked, "locked")
+	log = play(sim, "rlr")
+	eq(types(log), ["moved", "switch_pressed", "moved", "moved"], "a switch counts once")
+	eq(log[1].left, 1, "one to go")
+	log = play(sim, "dlul")
+	eq(sim.state, Sim.State.COMPLETED, "opens")
+
+
+func test_rush_line_and_new_lines_fire() -> void:
+	var said := func(id: String, script: String, gap: int) -> Array:
+		var m := Mischief.new()
+		m.begin_attempt()
+		return lines(play(Sim.new(LevelData.load_id(id)), script, m, gap))
+	eq(said.call("w01_l12", "uu", 20), ["there was a floor. just not there."], "hidden floor")
+	eq(said.call("w01_l18", "luuru", 20), ["it's the exit. it's just not open."], "locked exit")
+	eq(said.call("w01_l15", "uuu", 40), ["that was you. half a second ago."], "delay")
+
+
+func test_last_level_is_one_move_away() -> void:
+	var sim := Sim.new(LevelData.load_id("w01_l20"))
+	play(sim, "d")
+	eq(sim.state, Sim.State.COMPLETED, "the exit is behind you")
+
+
+func test_lines_fit_the_voice() -> void:
+	var table: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://levels/mischief.json"))
+	var ids := {}
+	for e in table.events:
+		ok(not ids.has(e.id), "%s is unique" % e.id)
+		ids[e.id] = true
+		ok(Walker.POSES.has(e.pose), "%s pose exists" % e.id)
+		for l in e.lines:
+			eq(l, l.to_lower(), "lowercase")
+			ok(l.length() <= 46, "short enough: %s" % l)
+
+
+func test_world_is_complete_and_in_order() -> void:
+	var world: Dictionary = catalog().worlds[0]
+	eq(world.levels.size(), 20, "twenty levels")
+	for i in 20:
+		eq(world.levels[i], "w01_l%02d" % (i + 1), "order")
 
 
 # --- bridge ---

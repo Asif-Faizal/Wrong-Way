@@ -1,0 +1,67 @@
+{
+  "schema_version": 1,
+  "content_version": 1,
+  "level_id": "w01_l11",
+  "world_id": 1,
+  "code": "1-11",
+  "name": "squeeze",
+  "mechanics": [
+    "moving_walls",
+    "fake_exit"
+  ],
+  "objective": {
+    "type": "reach_exit"
+  },
+  "par": 9,
+  "map": [
+    "##X##",
+    "##.##",
+    "##.##",
+    "#E.##",
+    "##.##",
+    "##.##",
+    "##.##",
+    "##P##"
+  ],
+  "walls": [
+    {
+      "id": "press",
+      "path": [
+        [
+          2,
+          1
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          2,
+          3
+        ],
+        [
+          2,
+          4
+        ],
+        [
+          2,
+          5
+        ],
+        [
+          2,
+          4
+        ],
+        [
+          2,
+          3
+        ],
+        [
+          2,
+          2
+        ]
+      ],
+      "beat": 1.0,
+      "start": 0
+    }
+  ]
+}

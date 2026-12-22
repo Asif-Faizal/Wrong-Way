@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "content_version": 1,
+  "level_id": "w01_l14",
+  "world_id": 1,
+  "code": "1-14",
+  "name": "ghost bridge",
+  "mechanics": [
+    "invisible_path",
+    "temporary_passage"
+  ],
+  "objective": {
+    "type": "reach_exit"
+  },
+  "par": 10,
+  "map": [
+    "###X#",
+    "###.#",
+    "#_HH#",
+    "#_H_#",
+    "#HH_#",
+    "#H__#",
+    "#.V.#",
+    "##P##"
+  ],
+  "show": 2.5,
+  "passages": [
+    {
+      "id": "door",
+      "cells": [
+        [
+          3,
+          1
+        ]
+      ],
+      "open": 2.0,
+      "every": 5.0,
+      "offset": 0.0
+    }
+  ]
+}

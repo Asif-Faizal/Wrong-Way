@@ -1,0 +1,55 @@
+{
+  "schema_version": 1,
+  "content_version": 1,
+  "level_id": "w01_l13",
+  "world_id": 1,
+  "code": "1-13",
+  "name": "window",
+  "mechanics": [
+    "temporary_passage"
+  ],
+  "objective": {
+    "type": "reach_exit"
+  },
+  "par": 7,
+  "map": [
+    "##X##",
+    "##.##",
+    "##.##",
+    "#...#",
+    "##.##",
+    "##.##",
+    "##.##",
+    "##P##"
+  ],
+  "passages": [
+    {
+      "id": "first",
+      "cells": [
+        [
+          2,
+          4
+        ],
+        [
+          2,
+          5
+        ]
+      ],
+      "open": 2.0,
+      "every": 5.0,
+      "offset": 1.0
+    },
+    {
+      "id": "second",
+      "cells": [
+        [
+          2,
+          2
+        ]
+      ],
+      "open": 2.0,
+      "every": 5.0,
+      "offset": 3.5
+    }
+  ]
+}

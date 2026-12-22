@@ -45,7 +45,7 @@ READY -> PLAYING <-> PAUSED
 
 ## World 01
 
-Twenty levels in `catalog.json` order. Each mechanic gets an introduction, then a twist, then a combination. A level opens when the one before it is cleared. 1-01 says "swipe up." and nothing else is explained. 1-20 has its exit right behind the start.
+Twenty levels in `catalog.json` order. Each mechanic gets an introduction, then a twist, then a combination. A level opens when the one before it is cleared. 1-01 says "swipe up." and nothing else is explained. 1-20 has its exit right behind the start, shut until both switches at the far end are pressed.
 
 ## Progress
 

@@ -32,7 +32,7 @@ var _clock := 0.0
 
 func board_area() -> Rect2:
 	var top := inset_top + 74.0 + 38.0 * maxi(1, chip_rows)
-	var bottom := inset_bottom + (250.0 if dpad else 104.0)
+	var bottom := inset_bottom + (296.0 if dpad else 104.0)
 	return Rect2(LEFT, top, size.x - LEFT * 2.0, maxf(120.0, size.y - top - bottom))
 
 

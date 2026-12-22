@@ -8,7 +8,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 GODOT=${GODOT:-godot}
-BUILD=${BUILD:-0.2.0-$(git rev-parse --short HEAD 2>/dev/null || echo dev)}
+BUILD=${BUILD:-0.2.1-$(git rev-parse --short HEAD 2>/dev/null || echo dev)}
 DEFINES=(--dart-define=LAB=true "--dart-define=BUILD=$BUILD")
 
 sync() { cp game/levels/catalog.json app/assets/catalog.json; }

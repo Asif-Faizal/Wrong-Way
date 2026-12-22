@@ -14,7 +14,7 @@ Last updated 2026-12-22. "Proven" means it was run, not only written.
 
 ## Android
 
-`MainActivity` is a `FlutterFragmentActivity` that also acts as the Godot host. Flutter renders to a texture so the game view can sit above it. One Godot engine is created on the first level and then shown or hidden. Minimum Android version is 7.0 (API 24), 64-bit ARM.
+`MainActivity` is a `FlutterFragmentActivity` that also acts as the Godot host. Flutter renders to a texture so the game view can sit above it. One Godot engine is created behind Flutter during the splash, then shown or hidden. Minimum Android version is 7.0 (API 24), 64-bit ARM.
 
 Checked on the emulator on 2026-12-22 with the release build: the game starts, messages pass both ways, swipes move the character, 1-03 clears in 11 of 11 moves and the result is saved, going to the background pauses, Back pauses and then leaves, and a second level reuses the same engine. That emulator has no visible screen and very slow graphics, so how it looks and how fast it runs are unknown.
 

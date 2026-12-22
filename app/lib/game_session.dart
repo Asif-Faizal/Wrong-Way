@@ -18,15 +18,23 @@ class NavChoice {
 /// Holds no gameplay rules.
 class GameSession extends ChangeNotifier {
   GameSession(this.host, this.store) {
+    _loadingSub = host.loading.listen((part) {
+      loaded = max(loaded, part * 0.95);
+      notifyListeners();
+    });
     _sub = host.events.listen(_onText, onError: (Object e) => _fail('$e'));
   }
 
   final GameHost host;
   final Store store;
   late final StreamSubscription<String> _sub;
+  late final StreamSubscription<double> _loadingSub;
   final _navigation = StreamController<String>.broadcast();
 
   bool ready = false;
+
+  /// How far the runtime has come, 0 to 1. It is 1 only once it is [ready].
+  double loaded = 0;
   bool playing = false;
   String runtimeVersion = '', godotVersion = '';
   String? error;
@@ -40,12 +48,23 @@ class GameSession extends ChangeNotifier {
   /// Buttons pressed on the runtime's own cards: a [NavChoice.id] or 'exit'.
   Stream<String> get navigation => _navigation.stream;
 
+  /// Starts the runtime behind the splash. A failure shows up when a level is
+  /// opened, which tries again.
+  Future<void> preload() async {
+    if (ready || host.unavailable != null) return;
+    try {
+      await host.preload();
+    } on Exception catch (e) {
+      _fail('$e');
+    }
+  }
+
   Future<void> play(String levelId, {List<NavChoice> nav = const [], Map<String, Object?> params = const {}}) async {
     error = host.unavailable;
     playing = false;
     lastMetrics = null;
     _session = '${DateTime.now().millisecondsSinceEpoch.toRadixString(36)}${Random().nextInt(1 << 20).toRadixString(36)}';
-    _pending = {'level_id': levelId, 'params': params, 'nav': [for (final n in nav) n.toJson()]};
+    _pending = {'level_id': levelId, 'params': params, 'nav': [for (final n in nav) n.toJson()], 'insets': _insets()};
     notifyListeners();
     if (error != null) return;
     try {
@@ -55,6 +74,16 @@ class GameSession extends ChangeNotifier {
       return;
     }
     if (ready) _load();
+  }
+
+  /// System bars, as parts of the screen height. Godot only knows about notches.
+  static Map<String, double> _insets() {
+    final view = PlatformDispatcher.instance.implicitView;
+    if (view == null || view.physicalSize.height <= 0) return const {'top': 0, 'bottom': 0};
+    return {
+      'top': view.viewPadding.top / view.physicalSize.height,
+      'bottom': view.viewPadding.bottom / view.physicalSize.height,
+    };
   }
 
   void pause() => _send('pause_game');
@@ -105,7 +134,9 @@ class GameSession extends ChangeNotifier {
         godotVersion = '${e.payload['godot']}';
         if (!ready) {
           ready = true;
+          loaded = 1;
           _send('initialize_game', {'settings': store.settings.toJson()});
+          if (_pending == null) unawaited(host.hide());
           _load();
         }
       case 'level_loaded':
@@ -135,6 +166,7 @@ class GameSession extends ChangeNotifier {
   @override
   void dispose() {
     _sub.cancel();
+    _loadingSub.cancel();
     _navigation.close();
     super.dispose();
   }

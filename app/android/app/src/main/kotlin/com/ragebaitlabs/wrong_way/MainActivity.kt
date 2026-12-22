@@ -21,6 +21,10 @@ class MainActivity : FlutterFragmentActivity(), GodotHost {
     // two would compete for the same layer.
     override fun getRenderMode() = RenderMode.texture
 
+    override fun onGodotSetupCompleted() = surface.loading(0.7)
+
+    override fun onGodotMainLoopStarted() = surface.loading(0.9)
+
     override fun getActivity(): Activity = this
 
     override fun getGodot(): Godot = Godot.getInstance(applicationContext)

@@ -235,8 +235,7 @@
    "id": "exit_was_behind_you",
    "trigger": "clear",
    "when": {
-    "level": "w01_l20",
-    "revealed": true
+    "level": "w01_l20"
    },
    "priority": 80,
    "per_level": 1,

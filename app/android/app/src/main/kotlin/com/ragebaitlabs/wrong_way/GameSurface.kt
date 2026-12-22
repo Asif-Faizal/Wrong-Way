@@ -1,29 +1,44 @@
 package com.ragebaitlabs.wrong_way
 
 import android.graphics.Color
+import android.media.AudioAttributes
+import android.media.MediaPlayer
+import android.util.Log
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
+import io.flutter.FlutterInjector
 import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodChannel
+import java.io.IOException
 import org.godotengine.godot.Godot
 import org.godotengine.godot.GodotFragment
 
 /**
  * Owns the single Godot runtime of this process and the two channels to Dart.
- * The fragment is created on the first level and then only shown or hidden.
+ * The fragment is created behind Flutter during the splash, then only shown or
+ * hidden. It cannot start while invisible: Godot waits for its surface.
  */
 class GameSurface(private val activity: MainActivity) : EventChannel.StreamHandler {
     private var container: FrameLayout? = null
     private var bridge: BridgePlugin? = null
     private var sink: EventChannel.EventSink? = null
+    private var channel: MethodChannel? = null
     private val waiting = ArrayDeque<String>()
 
     fun connect(messenger: BinaryMessenger) {
         EventChannel(messenger, "wrong_way/game_events").setStreamHandler(this)
-        MethodChannel(messenger, "wrong_way/game").setMethodCallHandler { call, result ->
+        channel = MethodChannel(messenger, "wrong_way/game").apply { setMethodCallHandler { call, result ->
             when (call.method) {
+                "preload" -> {
+                    create(behind = true)
+                    result.success(null)
+                }
+                "play" -> {
+                    play(call.argument<String>("asset")!!, call.argument<Double>("volume")!!.toFloat())
+                    result.success(null)
+                }
                 "show" -> {
                     show()
                     result.success(null)
@@ -38,17 +53,41 @@ class GameSurface(private val activity: MainActivity) : EventChannel.StreamHandl
                 }
                 else -> result.notImplemented()
             }
-        }
+        } }
     }
 
     fun bridge(engine: Godot): BridgePlugin =
         bridge ?: BridgePlugin(engine, ::onRuntimeEvent).also { bridge = it }
 
     private fun show() {
-        container?.let {
-            it.visibility = View.VISIBLE
-            return
+        create(behind = false)
+        container?.run {
+            bringToFront()
+            visibility = View.VISIBLE
         }
+    }
+
+    /** Real steps of Godot's start, 0 to 1. Safe from any thread. */
+    fun loading(part: Double) = activity.runOnUiThread { channel?.invokeMethod("loading", part) }
+
+    private fun play(asset: String, volume: Float) {
+        val key = FlutterInjector.instance().flutterLoader().getLookupKeyForAsset(asset)
+        val player = MediaPlayer()
+        try {
+            player.setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME).build())
+            activity.assets.openFd(key).use { player.setDataSource(it.fileDescriptor, it.startOffset, it.length) }
+            player.setVolume(volume, volume)
+            player.setOnCompletionListener { it.release() }
+            player.prepare()
+            player.start()
+        } catch (e: IOException) {
+            player.release()
+            Log.w("wrong_way", "could not play $asset", e)
+        }
+    }
+
+    private fun create(behind: Boolean) {
+        if (container != null) return
         val frame = FrameLayout(activity).apply {
             id = View.generateViewId()
             setBackgroundColor(Color.BLACK)
@@ -56,9 +95,11 @@ class GameSurface(private val activity: MainActivity) : EventChannel.StreamHandl
         container = frame
         activity.findViewById<ViewGroup>(android.R.id.content).addView(
             frame,
+            if (behind) 0 else -1,
             ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT),
         )
         activity.supportFragmentManager.beginTransaction().replace(frame.id, GodotFragment()).commitNow()
+        loading(0.3)
     }
 
     /** Called on Godot's thread. */

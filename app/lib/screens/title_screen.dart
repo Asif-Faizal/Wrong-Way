@@ -2,13 +2,15 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../game_session.dart';
 import '../main.dart';
 import '../ui.dart';
 import '../walker.dart';
 import 'menu_screen.dart';
 import 'world_screen.dart';
 
-/// The studio's own artwork, shown as supplied. Nothing is drawn on top of it.
+/// The studio's artwork while the game runtime starts behind it. The bar in the
+/// picture is empty; its filling is drawn here and follows the real start.
 class SplashScreen extends StatefulWidget {
   const SplashScreen(this.app, {super.key});
   final App app;
@@ -18,27 +20,56 @@ class SplashScreen extends StatefulWidget {
 }
 
 class _SplashScreenState extends State<SplashScreen> {
-  static const _shown = Duration(milliseconds: 1500);
   static const _art = AssetImage('assets/ragebait-splash.png');
-  Timer? _timer;
+  static const _size = Size(1530, 2720);
+  static final _bar = RRect.fromLTRBR(415.5, 2297, 1114.5, 2314.5, const Radius.circular(8.75));
+
+  /// Long enough for the sound, and for the filled bar to be seen.
+  static const _atLeast = Duration(milliseconds: 1800), _full = Duration(milliseconds: 350);
+
+  /// A stuck runtime must not keep anyone here. The level screen reports it.
+  static const _atMost = Duration(seconds: 20);
+
+  bool _started = false, _heard = false;
+  Timer? _min, _max, _end;
+
+  GameSession get _session => widget.app.session;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    // Counts from when the picture is there, so a slow load is not a blank flash.
+    if (_started) return;
+    _started = true;
+    _session.addListener(_check);
     precacheImage(_art, context).whenComplete(() {
-      if (mounted) _timer ??= Timer(_shown, _go);
+      if (!mounted) return;
+      unawaited(_session.host.play('assets/splash.wav', widget.app.store.settings.effects));
+      _min = Timer(_atLeast, () {
+        _heard = true;
+        _check();
+      });
+      _max = Timer(_atMost, _go);
+      // After the picture is on screen, since starting Godot holds up drawing.
+      WidgetsBinding.instance.addPostFrameCallback((_) => _session.preload());
     });
   }
 
+  void _check() {
+    if (_heard && (_session.ready || _session.error != null || _session.host.unavailable != null)) {
+      _end ??= Timer(_session.ready ? _full : Duration.zero, _go);
+    }
+  }
+
   void _go() {
-    _timer?.cancel();
     if (mounted) Navigator.pushReplacement(context, cut<void>(TitleScreen(widget.app)));
   }
 
   @override
   void dispose() {
-    _timer?.cancel();
+    _session.removeListener(_check);
+    _min?.cancel();
+    _max?.cancel();
+    _end?.cancel();
     super.dispose();
   }
 
@@ -49,15 +80,47 @@ class _SplashScreenState extends State<SplashScreen> {
           onTap: _go,
           child: SizedBox.expand(
             child: LayoutBuilder(
-              builder: (context, box) => Image(
-                image: _art,
-                semanticLabel: 'ragebait labs',
+              builder: (context, box) => FittedBox(
                 fit: box.maxWidth < box.maxHeight * 0.6 ? BoxFit.cover : BoxFit.contain,
+                clipBehavior: Clip.hardEdge,
+                child: SizedBox.fromSize(
+                  size: _size,
+                  child: Stack(fit: StackFit.expand, children: [
+                    const Image(image: _art, semanticLabel: 'ragebait labs', fit: BoxFit.fill),
+                    ListenableBuilder(
+                      listenable: _session,
+                      builder: (context, _) => TweenAnimationBuilder<double>(
+                        tween: Tween(begin: 0, end: _session.loaded),
+                        duration: const Duration(milliseconds: 250),
+                        builder: (context, part, _) => Semantics(
+                          label: 'loading',
+                          value: '${(part * 100).round()}%',
+                          child: CustomPaint(painter: _Filling(_bar, part)),
+                        ),
+                      ),
+                    ),
+                  ]),
+                ),
               ),
             ),
           ),
         ),
       );
+}
+
+class _Filling extends CustomPainter {
+  const _Filling(this.bar, this.part);
+  final RRect bar;
+  final double part;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.clipRRect(bar);
+    canvas.drawRect(Rect.fromLTWH(bar.left, bar.top, bar.width * part, bar.height), Paint()..color = white);
+  }
+
+  @override
+  bool shouldRepaint(_Filling old) => old.part != part;
 }
 
 /// "wrong way", an arrow, and someone walking against it.

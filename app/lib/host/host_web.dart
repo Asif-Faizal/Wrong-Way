@@ -14,6 +14,7 @@ class WebGameHost implements GameHost {
     web.window.addEventListener('message', _onMessage.toJS);
   }
 
+  final _loading = StreamController<double>.broadcast();
   final _controller = StreamController<String>.broadcast();
   web.HTMLIFrameElement? _frame;
 
@@ -31,6 +32,30 @@ class WebGameHost implements GameHost {
     final game = _frame?.contentWindow, source = e.source;
     if (game == null || source == null || !(source as JSAny).strictEquals(game as JSAny).toDart) return;
     if (data.isA<JSString>()) _controller.add((data as JSString).toDart);
+    if (data.isA<JSNumber>()) _loading.add((data as JSNumber).toDartDouble);
+  }
+
+  @override
+  Stream<double> get loading => _loading.stream;
+
+  @override
+  Future<void> preload() async {
+    if (_frame != null) return;
+    _frame = _create();
+    await hide();
+  }
+
+  /// Browsers refuse sound until the page has been touched once.
+  @override
+  Future<void> play(String asset, double volume) async {
+    final audio = web.HTMLAudioElement()
+      ..src = 'assets/$asset'
+      ..volume = volume;
+    try {
+      await audio.play().toDart;
+    } on Object {
+      // Not allowed yet: stay silent.
+    }
   }
 
   @override

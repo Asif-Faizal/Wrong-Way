@@ -1,0 +1,72 @@
+{
+ "schema_version": 1,
+ "content_version": 1,
+ "level_id": "w03_l10",
+ "world_id": 3,
+ "code": "3-10",
+ "name": "key change",
+ "mechanics": [
+  "rewrites",
+  "conditional_exit"
+ ],
+ "objective": {
+  "type": "reach_exit"
+ },
+ "par": 19,
+ "map": [
+  "###X###",
+  "#S...S#",
+  "#.#.#.#",
+  "#..P..#",
+  "#.#.#.#",
+  "#S...S#",
+  "#######"
+ ],
+ "rewrites": [
+  {
+   "id": "a",
+   "at": [
+    [1, 1]
+   ],
+   "set": [
+    [2, 1, "#"]
+   ]
+  },
+  {
+   "id": "b",
+   "at": [
+    [5, 1]
+   ],
+   "set": [
+    [5, 2, "#"]
+   ]
+  },
+  {
+   "id": "c",
+   "at": [
+    [5, 5]
+   ],
+   "set": [
+    [4, 5, "#"]
+   ]
+  },
+  {
+   "id": "d",
+   "at": [
+    [1, 5]
+   ],
+   "set": [
+    [1, 4, "#"]
+   ]
+  },
+  {
+   "id": "flee",
+   "at": [
+    [3, 1]
+   ],
+   "exit_to": [3, 6],
+   "exit_leaves": "#",
+   "line": "nice key. wrong door."
+  }
+ ]
+}

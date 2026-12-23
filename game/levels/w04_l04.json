@@ -1,0 +1,26 @@
+{
+ "schema_version": 1,
+ "content_version": 1,
+ "level_id": "w04_l04",
+ "world_id": 4,
+ "code": "4-04",
+ "name": "both of you",
+ "mechanics": [
+  "shadow",
+  "conditional_exit",
+  "trapdoors"
+ ],
+ "objective": {
+  "type": "reach_exit"
+ },
+ "par": 20,
+ "map": [
+  "#####X#",
+  "#..T.S#",
+  "#..TT.#",
+  "#.TTT.#",
+  "#.S...#",
+  "####P##"
+ ],
+ "shadow": 3
+}

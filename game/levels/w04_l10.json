@@ -1,0 +1,29 @@
+{
+ "schema_version": 1,
+ "content_version": 1,
+ "level_id": "w04_l10",
+ "world_id": 4,
+ "code": "4-10",
+ "name": "night shift",
+ "mechanics": [
+  "shadow",
+  "invisible_path",
+  "conditional_exit"
+ ],
+ "objective": {
+  "type": "reach_exit"
+ },
+ "par": 11,
+ "map": [
+  "##X##",
+  "_HHH_",
+  "_H_S_",
+  "_HHH_",
+  "_S_H_",
+  "_HHH_",
+  "__V__",
+  "##P##"
+ ],
+ "shadow": 3,
+ "show": 1.5
+}

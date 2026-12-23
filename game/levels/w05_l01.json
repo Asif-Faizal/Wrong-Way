@@ -1,0 +1,27 @@
+{
+ "schema_version": 1,
+ "content_version": 1,
+ "level_id": "w05_l01",
+ "world_id": 5,
+ "code": "5-01",
+ "name": "spin cycle",
+ "mechanics": [
+  "reverse_controls",
+  "rotating_maze",
+  "trapdoors"
+ ],
+ "objective": {
+  "type": "reach_exit"
+ },
+ "par": 10,
+ "map": [
+  "###X###",
+  "#_..T_#",
+  "#_._._#",
+  "#TR.._#",
+  "#_T_._#",
+  "#_TR._#",
+  "###P###"
+ ],
+ "turn": 4
+}

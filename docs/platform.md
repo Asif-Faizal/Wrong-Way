@@ -14,11 +14,15 @@ Last updated 2026-12-22. "Proven" means it was run, not only written.
 
 ## Android
 
-`MainActivity` is a `FlutterFragmentActivity` that also acts as the Godot host. Flutter renders to a texture so the game view can sit above it. One Godot engine is created on the first level and then shown or hidden. Minimum Android version is 7.0 (API 24), 64-bit ARM.
+`MainActivity` is a `FlutterFragmentActivity` that also acts as the Godot host. Flutter renders to a texture so the game view can sit above it. One Godot engine is created behind Flutter during the splash, then shown or hidden. Minimum Android version is 7.0 (API 24), 64-bit ARM.
 
 Checked on the emulator on 2026-12-22 with the release build: the game starts, messages pass both ways, swipes move the character, 1-03 clears in 11 of 11 moves and the result is saved, going to the background pauses, Back pauses and then leaves, and a second level reuses the same engine. That emulator has no visible screen and very slow graphics, so how it looks and how fast it runs are unknown.
 
 Build 0.2.0, same day: installs over 0.1.0 and keeps its saved results, continues at the next level, 1-01 clears by swiping, and Back returns to the updated world map. The new mechanics were played in the browser build only.
+
+One Godot engine per process, and it dies with its activity. Android can end or rebuild the activity and keep the process: Back before Android 12, a changed system theme or font, low memory. Up to 0.3.0 the next level was then a black screen, because the new activity got the dead engine. Now `MainActivity` ends the process when it is destroyed, ignores saved fragments, and sends the app to the background on Back. The game view is also kept out of sight until Godot is ready, so an early tap shows "loading" instead of black.
+
+To check it on Android 12 or newer, with the app open: `adb shell cmd overlay enable com.android.theme.font.notoserifsource` rebuilds the activity. The app must restart and open a level.
 
 Two settings that must stay:
 

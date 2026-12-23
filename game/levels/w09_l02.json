@@ -1,0 +1,25 @@
+{
+ "schema_version": 1,
+ "content_version": 1,
+ "level_id": "w09_l02",
+ "world_id": 9,
+ "code": "9-02",
+ "name": "joint custody",
+ "mechanics": [
+  "twin"
+ ],
+ "objective": {
+  "type": "reach_exit"
+ },
+ "par": 18,
+ "map": [
+  "##X##",
+  ".....",
+  "#_Q..",
+  "._.#.",
+  ".....",
+  "#_...",
+  "##P##"
+ ],
+ "twin": "mirror"
+}

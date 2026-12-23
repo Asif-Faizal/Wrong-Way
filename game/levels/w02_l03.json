@@ -1,0 +1,24 @@
+{
+ "schema_version": 1,
+ "content_version": 1,
+ "level_id": "w02_l03",
+ "world_id": 2,
+ "code": "2-03",
+ "name": "leftovers",
+ "mechanics": [
+  "crumbling_floor",
+  "conditional_exit"
+ ],
+ "objective": {
+  "type": "reach_exit"
+ },
+ "par": 14,
+ "map": [
+  "####X##",
+  "#SCCCC#",
+  "#CCC.C#",
+  "#.#C#C#",
+  "#CCCCS#",
+  "###P###"
+ ]
+}

@@ -1,0 +1,26 @@
+{
+ "schema_version": 1,
+ "content_version": 1,
+ "level_id": "w04_l07",
+ "world_id": 4,
+ "code": "4-07",
+ "name": "three's a crowd",
+ "mechanics": [
+  "shadow",
+  "conditional_exit"
+ ],
+ "objective": {
+  "type": "reach_exit"
+ },
+ "par": 24,
+ "map": [
+  "###X###",
+  "##....#",
+  "#.S.#.#",
+  "#.###S#",
+  "#..#..#",
+  "#.#...#",
+  "#P#####"
+ ],
+ "shadow": 5
+}

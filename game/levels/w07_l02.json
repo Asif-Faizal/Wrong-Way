@@ -1,0 +1,25 @@
+{
+ "schema_version": 1,
+ "content_version": 1,
+ "level_id": "w07_l02",
+ "world_id": 7,
+ "code": "7-02",
+ "name": "no brakes",
+ "mechanics": [
+  "ice"
+ ],
+ "objective": {
+  "type": "reach_exit"
+ },
+ "par": 15,
+ "map": [
+  "###X#",
+  "II#II",
+  "IIIII",
+  "#IIII",
+  "II#.#",
+  ".#II.",
+  "I.II.",
+  "##P##"
+ ]
+}

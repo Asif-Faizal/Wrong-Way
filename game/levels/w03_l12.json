@@ -1,0 +1,69 @@
+{
+ "schema_version": 1,
+ "content_version": 1,
+ "level_id": "w03_l12",
+ "world_id": 3,
+ "code": "3-12",
+ "name": "never there",
+ "mechanics": [
+  "rewrites",
+  "fake_exit",
+  "crumbling_floor"
+ ],
+ "objective": {
+  "type": "reach_exit"
+ },
+ "par": 17,
+ "map": [
+  "#####",
+  "#CCC#",
+  "#C#C#",
+  "#CCC#",
+  "#CXC#",
+  "#...#",
+  "##P##",
+  "##.##",
+  "#####"
+ ],
+ "rewrites": [
+  {
+   "id": "one",
+   "at": [
+    [2, 5]
+   ],
+   "exit_to": [2, 0],
+   "exit_leaves": "E",
+   "line": "too easy."
+  },
+  {
+   "id": "two",
+   "at": [
+    [1, 1],
+    [2, 1],
+    [3, 1]
+   ],
+   "after": "one",
+   "exit_to": [2, 8],
+   "exit_leaves": "#"
+  },
+  {
+   "id": "three",
+   "at": [
+    [2, 7]
+   ],
+   "after": "two",
+   "exit_to": [1, 6],
+   "exit_leaves": "E"
+  },
+  {
+   "id": "four",
+   "at": [
+    [2, 6]
+   ],
+   "after": "three",
+   "exit_to": [3, 6],
+   "exit_leaves": "#",
+   "line": "last time. promise."
+  }
+ ]
+}

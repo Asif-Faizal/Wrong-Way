@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
@@ -8,6 +9,13 @@ GameHost createGameHost() => NativeGameHost();
 
 /// Talks to GameSurface.kt, which owns the GodotFragment.
 class NativeGameHost implements GameHost {
+  NativeGameHost() {
+    _commands.setMethodCallHandler((call) async {
+      if (call.method == 'loading') _loading.add((call.arguments as num).toDouble());
+    });
+  }
+
+  final _loading = StreamController<double>.broadcast();
   static const _commands = MethodChannel('wrong_way/game');
   static const _events = EventChannel('wrong_way/game_events');
 
@@ -18,6 +26,16 @@ class NativeGameHost implements GameHost {
   @override
   String? get unavailable =>
       Platform.isAndroid ? null : 'The game runtime is not hosted on this platform yet.';
+
+  @override
+  Stream<double> get loading => _loading.stream;
+
+  @override
+  Future<void> preload() => _commands.invokeMethod<void>('preload');
+
+  @override
+  Future<void> play(String asset, double volume) =>
+      _commands.invokeMethod<void>('play', {'asset': asset, 'volume': volume});
 
   @override
   Future<void> show() => _commands.invokeMethod<void>('show');

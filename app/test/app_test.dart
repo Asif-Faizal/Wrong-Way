@@ -16,12 +16,21 @@ import 'package:wrong_way/main.dart';
 class FakeHost implements GameHost {
   final sent = <Map<String, Object?>>[];
   final _out = StreamController<String>.broadcast(sync: true);
+  final parts = StreamController<double>.broadcast(sync: true);
+  final played = <String>[];
+  bool preloaded = false;
   bool visible = false;
 
   @override
   Stream<String> get events => _out.stream;
   @override
   String? unavailable;
+  @override
+  Stream<double> get loading => parts.stream;
+  @override
+  Future<void> preload() async => preloaded = true;
+  @override
+  Future<void> play(String asset, double volume) async => played.add(asset);
   @override
   Future<void> show() async => visible = true;
   @override
@@ -98,15 +107,25 @@ void main() {
 
     test('waits for the runtime, then initializes, loads and starts', () async {
       await session.play('w01_l07');
-      expect(host.visible, isTrue);
+      expect(host.preloaded, isTrue);
+      expect(host.visible, isFalse, reason: 'until it can draw it is only a black sheet over the app');
       expect(host.sent, isEmpty);
       host.ready();
+      expect(host.visible, isTrue);
       expect(host.types, ['initialize_game', 'load_level']);
       host.ready();
       expect(host.types, hasLength(2), reason: 'a second ready changes nothing');
       host.emit('level_loaded');
       expect(host.types.last, 'start_level');
       expect(host.sent.last['session'], host.session);
+    });
+
+    test('leaving before the runtime is ready keeps it out of sight', () async {
+      await session.play('w01_l07');
+      await session.leave();
+      host.ready();
+      expect(host.visible, isFalse);
+      expect(host.types, ['initialize_game']);
     });
 
     test('a repeated completion is saved once', () async {
@@ -163,6 +182,12 @@ void main() {
       expect(again.feedback.single['note'], 'hm');
       expect(await again.recordRun(cleared('r1', 1)), isFalse, reason: 'run ids are remembered');
     });
+    test('a changed level starts a new record but stays cleared', () async {
+      final store = await newStore();
+      await store.recordRun(cleared('r1', 1));
+      await store.recordRun({...cleared('r2', 17), 'content_version': 2});
+      expect(store.best('w01_l07')!['moves'], 17);
+    });
     test('corrupt or foreign data starts clean and is kept aside', () async {
       final store = await newStore({'progress': '{oops', 'settings': '{"version":99,"dpad":true}'});
       expect(store.best('w01_l07'), isNull);
@@ -171,13 +196,37 @@ void main() {
     });
   });
 
-  testWidgets('the splash moves on by itself', (tester) async {
+  testWidgets('the splash waits for the runtime and shows how far it is', (tester) async {
+    tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    final host = FakeHost();
+    final store = await newStore();
+    await tester.pumpWidget(WrongWayApp(App(readCatalog(), store, GameSession(host, store))));
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 500)));
+    await tester.pump();
+    expect(host.played, ['assets/splash.wav']);
+    expect(host.preloaded, isTrue);
+    host.parts.add(0.6);
+    await tester.pumpAndSettle();
+    expect(find.bySemanticsLabel('loading'), findsOneWidget);
+    expect(tester.getSemantics(find.bySemanticsLabel('loading')).value, '57%');
+    await tester.pump(const Duration(seconds: 5));
+    expect(find.text('tap anywhere'), findsNothing, reason: 'still loading');
+    host.visible = true;
+    host.ready();
+    expect(host.visible, isFalse, reason: 'stays out of sight until a level');
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+    expect(find.text('tap anywhere'), findsOneWidget);
+  });
+
+  testWidgets('a runtime that never starts does not trap you on the splash', (tester) async {
     tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(disableAnimations: true);
     addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
     final store = await newStore();
     await tester.pumpWidget(WrongWayApp(App(readCatalog(), store, GameSession(FakeHost(), store))));
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 500)));
-    await tester.pump(const Duration(seconds: 2));
+    await tester.pump(const Duration(seconds: 21));
     await tester.pumpAndSettle();
     expect(find.text('tap anywhere'), findsOneWidget);
   });
@@ -220,6 +269,29 @@ void main() {
     await tester.pumpAndSettle();
     final nav = (host.sent.last['payload']! as Map)['nav']! as List;
     expect([for (final n in nav) (n as Map)['id']], ['feedback', 'exit'], reason: 'nothing after the last level');
+  });
+
+  testWidgets('a finished world opens the next one', (tester) async {
+    final first = readCatalog().worlds.first.levels;
+    final (host, store) = await openMenu(tester, first.sublist(0, first.length - 1));
+    await tester.tap(find.text('levels'));
+    await tester.pumpAndSettle();
+    expect(find.text('locked. finish this one first.'), findsOneWidget);
+    await store.recordRun({'run_id': 'z', 'level_id': first.last, 'moves': 9, 'par': 9, 'seconds': 3});
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('world 02'));
+    await tester.pumpAndSettle();
+    expect(find.text('trust issues'), findsOneWidget);
+    expect(find.text('0 of 12 cleared'), findsOneWidget);
+    await tester.tap(find.bySemanticsLabel(RegExp('^2-01')));
+    await tester.pumpAndSettle();
+    host.ready();
+    expect((host.sent.last['payload']! as Map)['level_id'], 'w02_l01');
+    host.emit('navigation_requested', {'target': 'exit'});
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('back'));
+    await tester.pumpAndSettle();
+    expect(find.text('2-01 no going back'), findsOneWidget, reason: 'continue follows into the new world');
   });
 
   testWidgets('start over asks first, then keeps playtest data', (tester) async {

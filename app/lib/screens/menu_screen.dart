@@ -15,12 +15,12 @@ class MenuScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final nav = Navigator.of(context);
-    final world = app.catalog.worlds.first;
     return ListenableBuilder(
       listenable: app.store,
       builder: (context, _) {
-        final next = app.store.nextIn(world.levels);
-        final fresh = !world.levels.any(app.store.cleared);
+        final next = app.store.nextIn(app.catalog.order);
+        final world = next == null ? app.catalog.worlds.last : app.catalog.worldOf(next);
+        final fresh = !app.catalog.order.any(app.store.cleared);
         return Stack(children: [
           BarePage(title: 'wrong\nway', big: true, children: [
             const SizedBox(height: 16),

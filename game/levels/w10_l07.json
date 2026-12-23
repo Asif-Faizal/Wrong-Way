@@ -1,0 +1,28 @@
+{
+ "schema_version": 1,
+ "content_version": 1,
+ "level_id": "w10_l07",
+ "world_id": 10,
+ "code": "10-07",
+ "name": "cold feet",
+ "mechanics": [
+  "ice",
+  "conditional_exit",
+  "delayed_movement"
+ ],
+ "objective": {
+  "type": "reach_exit"
+ },
+ "par": 14,
+ "map": [
+  "#X###",
+  "I.#..",
+  ".I.I.",
+  "I._I#",
+  "_ISI_",
+  "._.II",
+  "I....",
+  "##P##"
+ ],
+ "delay": 0.5
+}

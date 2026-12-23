@@ -1,0 +1,29 @@
+{
+ "schema_version": 1,
+ "content_version": 1,
+ "level_id": "w02_l12",
+ "world_id": 2,
+ "code": "2-12",
+ "name": "trust me",
+ "mechanics": [
+  "crumbling_floor",
+  "fake_exit",
+  "reverse_controls",
+  "conditional_exit"
+ ],
+ "objective": {
+  "type": "reach_exit"
+ },
+ "par": 10,
+ "map": [
+  "###X###",
+  "#CCCCC#",
+  "#C#R#C#",
+  "#CCCSC#",
+  "#C#C#C#",
+  "#CRCCC#",
+  "###P###",
+  "###C###",
+  "###E###"
+ ]
+}

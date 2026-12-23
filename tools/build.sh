@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 # Usage: tools/build.sh sync|test|web|apk
 #   sync  copy the level catalog into the Flutter app
-#   test  Godot logic tests, Dart analysis and Flutter tests
+#   test  Godot logic tests, proof of every level, a playthrough, Dart analysis and Flutter tests
 #   web   playable browser build in build/preview
 #   apk   Android playtest build in build/wrong-way-playtest.apk
 # Needs Godot 4.8 (GODOT=path to override) with its export templates, and Flutter.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 GODOT=${GODOT:-godot}
-BUILD=${BUILD:-0.2.0-$(git rev-parse --short HEAD 2>/dev/null || echo dev)}
+BUILD=${BUILD:-0.4.1-$(git rev-parse --short HEAD 2>/dev/null || echo dev)}
 DEFINES=(--dart-define=LAB=true "--dart-define=BUILD=$BUILD")
 
 sync() { cp game/levels/catalog.json app/assets/catalog.json; }
@@ -19,8 +19,18 @@ case "${1:-}" in
 sync) sync ;;
 test)
 	import_game
-	"$GODOT" --headless --path game -s tests/run_tests.gd
-	"$GODOT" --headless --path game --fixed-fps 60 -s tests/playthrough.gd 2>&1 | grep -E "^(playthrough|FAIL)"
+	# Independent parts, side by side. Every line and any failure is shown.
+	out=$(mktemp -d)
+	pids=()
+	part() { local name=$1; shift; "$@" >"$out/$name" 2>&1 & pids+=($!); }
+	part logic "$GODOT" --headless --path game -s tests/run_tests.gd
+	for w in 1 2 3 4 5 6 7 8 9 10; do part "levels-$w" "$GODOT" --headless --path game -s tests/check_levels.gd -- $w; done
+	for w in 1 2 3 4 5 6 7 8 9 10; do part "play-$w" "$GODOT" --headless --path game --fixed-fps 60 -s tests/playthrough.gd -- $w; done
+	bad=0
+	for p in "${pids[@]}"; do wait "$p" || bad=1; done
+	cat "$out"/* | grep -E "^(playthrough|levels|FAIL|SCRIPT ERROR|[0-9]+ checks)" || true
+	rm -rf "$out"
+	[ $bad = 0 ]
 	(cd app && flutter analyze && flutter test)
 	;;
 web)

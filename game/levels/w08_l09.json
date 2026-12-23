@@ -1,0 +1,49 @@
+{
+ "schema_version": 1,
+ "content_version": 1,
+ "level_id": "w08_l09",
+ "world_id": 8,
+ "code": "8-09",
+ "name": "staff only",
+ "mechanics": [
+  "doors",
+  "rewrites"
+ ],
+ "objective": {
+  "type": "reach_exit"
+ },
+ "par": 24,
+ "map": [
+  "####X",
+  "#.##.",
+  ".#.#.",
+  "D#..D",
+  "#D.#.",
+  "._#DD",
+  "D#...",
+  "####P"
+ ],
+ "doors": [
+  [
+   [3, 5],
+   [0, 6],
+   [4, 5]
+  ],
+  [
+   [4, 3],
+   [0, 3],
+   [1, 4]
+  ]
+ ],
+ "rewrites": [
+  {
+   "id": "flee",
+   "at": [
+    [4, 1]
+   ],
+   "exit_to": [2, 7],
+   "exit_leaves": "#",
+   "line": "it used the other door."
+  }
+ ]
+}

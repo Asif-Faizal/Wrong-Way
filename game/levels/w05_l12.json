@@ -1,0 +1,57 @@
+{
+ "schema_version": 1,
+ "content_version": 1,
+ "level_id": "w05_l12",
+ "world_id": 5,
+ "code": "5-12",
+ "name": "wrong way, again",
+ "mechanics": [
+  "reverse_controls",
+  "fake_exit",
+  "rewrites",
+  "crumbling_floor"
+ ],
+ "objective": {
+  "type": "reach_exit"
+ },
+ "par": 25,
+ "map": [
+  "E##X##E",
+  ".CCRCC.",
+  ".C#.#C.",
+  ".CC.CC.",
+  "###R###",
+  "###P###",
+  "#######"
+ ],
+ "rewrites": [
+  {
+   "id": "one",
+   "at": [
+    [3, 1]
+   ],
+   "exit_to": [0, 0],
+   "exit_leaves": "E"
+  },
+  {
+   "id": "two",
+   "at": [
+    [0, 1]
+   ],
+   "after": "one",
+   "exit_to": [6, 0],
+   "exit_leaves": "E",
+   "line": "so close. twice."
+  },
+  {
+   "id": "three",
+   "at": [
+    [6, 1]
+   ],
+   "after": "two",
+   "exit_to": [3, 6],
+   "exit_leaves": "E",
+   "line": "you know where it went."
+  }
+ ]
+}

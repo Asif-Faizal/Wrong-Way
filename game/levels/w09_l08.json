@@ -1,0 +1,28 @@
+{
+ "schema_version": 1,
+ "content_version": 1,
+ "level_id": "w09_l08",
+ "world_id": 9,
+ "code": "9-08",
+ "name": "tell it about the line",
+ "mechanics": [
+  "trapdoors",
+  "conditional_exit",
+  "twin"
+ ],
+ "objective": {
+  "type": "reach_exit"
+ },
+ "par": 24,
+ "map": [
+  "X####",
+  "S.S..",
+  ".TT..",
+  "T....",
+  "T.#..",
+  ".....",
+  "Q.T..",
+  "###P#"
+ ],
+ "twin": "opposite"
+}

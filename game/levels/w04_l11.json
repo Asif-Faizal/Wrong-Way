@@ -1,0 +1,59 @@
+{
+ "schema_version": 1,
+ "content_version": 1,
+ "level_id": "w04_l11",
+ "world_id": 4,
+ "code": "4-11",
+ "name": "rush hour",
+ "mechanics": [
+  "shadow",
+  "conditional_exit",
+  "moving_walls"
+ ],
+ "objective": {
+  "type": "reach_exit"
+ },
+ "par": 12,
+ "map": [
+  "##X##",
+  "#...#",
+  ".....",
+  "#S#S#",
+  ".....",
+  "#...#",
+  "##P##"
+ ],
+ "shadow": 3,
+ "walls": [
+  {
+   "id": "a",
+   "path": [
+    [0, 2],
+    [1, 2],
+    [2, 2],
+    [3, 2],
+    [4, 2],
+    [3, 2],
+    [2, 2],
+    [1, 2]
+   ],
+   "beat": 1.0,
+   "start": 0
+  },
+  {
+   "id": "b",
+   "path": [
+    [0, 4],
+    [1, 4],
+    [2, 4],
+    [3, 4],
+    [4, 4],
+    [3, 4],
+    [2, 4],
+    [1, 4]
+   ],
+   "beat": 1.0,
+   "start": 4
+  }
+ ]
+}

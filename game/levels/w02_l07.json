@@ -1,0 +1,49 @@
+{
+ "schema_version": 1,
+ "content_version": 1,
+ "level_id": "w02_l07",
+ "world_id": 2,
+ "code": "2-07",
+ "name": "last call",
+ "mechanics": [
+  "crumbling_floor",
+  "temporary_passage"
+ ],
+ "objective": {
+  "type": "reach_exit"
+ },
+ "par": 10,
+ "map": [
+  "##X##",
+  "##.##",
+  "##.##",
+  "#CCC#",
+  "#C#C#",
+  "#CCC#",
+  "##.##",
+  "##.##",
+  "##P##"
+ ],
+ "passages": [
+  {
+   "id": "first",
+   "cells": [
+    [2, 7],
+    [2, 6]
+   ],
+   "open": 1.25,
+   "every": 4,
+   "offset": 1
+  },
+  {
+   "id": "second",
+   "cells": [
+    [2, 2],
+    [2, 1]
+   ],
+   "open": 1.25,
+   "every": 4,
+   "offset": 3
+  }
+ ]
+}

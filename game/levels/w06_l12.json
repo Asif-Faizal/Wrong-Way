@@ -1,0 +1,28 @@
+{
+ "schema_version": 1,
+ "content_version": 1,
+ "level_id": "w06_l12",
+ "world_id": 6,
+ "code": "6-12",
+ "name": "arithmetic",
+ "mechanics": [
+  "crumbling_floor",
+  "reverse_controls",
+  "conditional_exit",
+  "spikes"
+ ],
+ "objective": {
+  "type": "reach_exit"
+ },
+ "par": 24,
+ "map": [
+  "###X#",
+  "31S.3",
+  "R_##S",
+  "2.C#C",
+  ".C#RC",
+  ".C33C",
+  "1##3C",
+  "####P"
+ ]
+}

@@ -13,6 +13,10 @@ const LENGTH := {
 }
 const FALL_TIME := 0.75
 
+## Drawn as your negative: the twin.
+var negative := false
+var _warp := Vector2.INF  # where a door will put you
+
 # Arms and legs are shoulder/elbow/hand and hip/knee/foot, left then right.
 const ARMS := {
 	"down": [Vector2(13, 23), Vector2(11, 28), Vector2(9, 33), Vector2(27, 23), Vector2(29, 28), Vector2(31, 33)],
@@ -58,6 +62,7 @@ var coming: Array = []
 func place(at: Vector2) -> void:
 	_from = at
 	_to = at
+	_warp = Vector2.INF
 	_hop = 1.0
 	_facing = 0.0
 	position = at
@@ -71,12 +76,28 @@ func follow(at: Vector2) -> void:
 
 
 func hop(to: Vector2, rushing: bool) -> void:
+	if _warp != Vector2.INF:
+		place(_warp)
 	_from = position
 	_to = to
 	_hop = 0.0
 	_facing = signf(to.x - _from.x)
 	_lean = 0.22 if rushing else 0.08
 	play("walk")
+
+
+## Once the current hop has landed, carry on from somewhere else.
+func warp_after_hop(to: Vector2) -> void:
+	_warp = to
+	if _hop >= 1.0:
+		_arrive()
+
+
+func _arrive() -> void:
+	if _warp != Vector2.INF:
+		place(_warp)
+		if _then == "":
+			play("spawn")
 
 
 func bump(dir: Vector2i) -> void:
@@ -107,6 +128,7 @@ func _process(delta: float) -> void:
 		_hop = minf(1.0, _hop + delta / HOP_TIME)
 		position = _from.lerp(_to, ease(_hop, 0.6))
 		if _hop >= 1.0:
+			_arrive()
 			if _then != "":
 				play(_then)
 			elif pose == "walk":
@@ -185,23 +207,30 @@ func _draw() -> void:
 		Transform2D(angle, squash * s, 0.0, offset * s) * Transform2D(0.0, Vector2(-20, -45)))
 	var ink := Color(Palette.WHITE, fade)
 	var dark := Color(Palette.BLACK, fade)
-	for limb in 4:
-		var a := _joints[limb * 3]
-		var b := _joints[limb * 3 + 1]
-		var c := _joints[limb * 3 + 2]
-		draw_line(a, b, ink, 3.4)
-		draw_line(b, c, ink, 3.4)
-		for joint in [a, b, c]:
-			draw_circle(joint, 1.7, ink)
-	draw_rect(Rect2(13, 21, 14, 11), ink)
-	draw_rect(Rect2(15, 19, 10, 15), ink)
-	for corner in [Vector2(15, 21), Vector2(25, 21), Vector2(15, 32), Vector2(25, 32)]:
-		draw_circle(corner, 2.0, ink)
-	draw_circle(Vector2(20, 11), 8.0, ink)
+	_draw_body(ink, 1.6 if negative else 0.0)
+	if negative:  # a black figure with a white edge, and a white face
+		_draw_body(dark, 0.0)
+		dark = ink
 	_draw_face(look, dark)
 	_draw_extras(Color(Palette.SILVER, fade))
 	draw_set_transform_matrix(Transform2D.IDENTITY)
 	_draw_coming()
+
+
+func _draw_body(ink: Color, edge: float) -> void:
+	for limb in 4:
+		var a := _joints[limb * 3]
+		var b := _joints[limb * 3 + 1]
+		var c := _joints[limb * 3 + 2]
+		draw_line(a, b, ink, 3.4 + edge * 2.0)
+		draw_line(b, c, ink, 3.4 + edge * 2.0)
+		for joint in [a, b, c]:
+			draw_circle(joint, 1.7 + edge, ink)
+	draw_rect(Rect2(13, 21, 14, 11).grow(edge), ink)
+	draw_rect(Rect2(15, 19, 10, 15).grow(edge), ink)
+	for corner in [Vector2(15, 21), Vector2(25, 21), Vector2(15, 32), Vector2(25, 32)]:
+		draw_circle(corner, 2.0 + edge, ink)
+	draw_circle(Vector2(20, 11), 8.0 + edge, ink)
 
 
 ## Each delayed move is an arrow that fills up until it lands.

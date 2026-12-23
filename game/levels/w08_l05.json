@@ -1,0 +1,35 @@
+{
+ "schema_version": 1,
+ "content_version": 1,
+ "level_id": "w08_l05",
+ "world_id": 8,
+ "code": "8-05",
+ "name": "the scenic lift",
+ "mechanics": [
+  "doors",
+  "conditional_exit"
+ ],
+ "objective": {
+  "type": "reach_exit"
+ },
+ "par": 21,
+ "map": [
+  "####X",
+  "D##..",
+  ".#DD.",
+  "..#_.",
+  "#.#.S",
+  "#D#._",
+  ".#.DS",
+  "##P##"
+ ],
+ "doors": [
+  [
+   [3, 2],
+   [3, 6],
+   [0, 1],
+   [1, 5],
+   [2, 2]
+  ]
+ ]
+}

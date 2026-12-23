@@ -1,0 +1,38 @@
+{
+ "schema_version": 1,
+ "content_version": 1,
+ "level_id": "w10_l06",
+ "world_id": 10,
+ "code": "10-06",
+ "name": "it left. sorry.",
+ "mechanics": [
+  "ice",
+  "spikes",
+  "rewrites"
+ ],
+ "objective": {
+  "type": "reach_exit"
+ },
+ "par": 24,
+ "map": [
+  "X#####",
+  ".12.2#",
+  "III#.#",
+  "II#..#",
+  "1##I3#",
+  "2I1.I#",
+  "3..#.#",
+  "P#####"
+ ],
+ "rewrites": [
+  {
+   "id": "flee",
+   "at": [
+    [0, 1]
+   ],
+   "exit_to": [5, 4],
+   "exit_leaves": "#",
+   "line": "sorry."
+  }
+ ]
+}

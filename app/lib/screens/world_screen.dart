@@ -23,6 +23,9 @@ class WorldScreen extends StatelessWidget {
           final store = app.store;
           final done = world.levels.where(store.cleared).length;
           final next = store.nextIn(world.levels);
+          final worlds = app.catalog.worlds;
+          final at = worlds.indexOf(world);
+          void go(World to) => Navigator.of(context).pushReplacement(cut<void>(WorldScreen(app, to)));
           return BarePage(title: 'world ${world.code}', children: [
             Text(world.name, style: const TextStyle(fontSize: 17)),
             const SizedBox(height: 20),
@@ -39,7 +42,7 @@ class WorldScreen extends StatelessWidget {
                     name: app.catalog.levelName(id),
                     best: store.best(id),
                     next: id == next,
-                    onTap: store.isOpen(world.levels, id)
+                    onTap: store.isOpen(app.catalog.order, id)
                         ? () => openLevel(Navigator.of(context), app, world, id, mapIsOpen: true)
                         : null,
                   ),
@@ -52,9 +55,29 @@ class WorldScreen extends StatelessWidget {
               const SizedBox(height: 4),
               const Dim('the small number is your fewest moves. a line under it means par.'),
             ],
+            const SizedBox(height: 20),
+            if (at + 1 < worlds.length)
+              _WorldLink(worlds[at + 1],
+                  open: store.isOpen(app.catalog.order, worlds[at + 1].levels.first),
+                  primary: next == null,
+                  onPressed: () => go(worlds[at + 1])),
+            if (at > 0) _WorldLink(worlds[at - 1], open: true, onPressed: () => go(worlds[at - 1])),
           ]);
         },
       );
+}
+
+class _WorldLink extends StatelessWidget {
+  const _WorldLink(this.world, {required this.open, required this.onPressed, this.primary = false});
+  final World world;
+  final bool open, primary;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => BlockButton('world ${world.code}',
+      sub: open ? world.name : 'locked. finish this one first.',
+      look: primary && open ? Look.primary : Look.quiet,
+      onPressed: open ? onPressed : null);
 }
 
 class _Cell extends StatelessWidget {

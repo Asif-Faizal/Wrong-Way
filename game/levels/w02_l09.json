@@ -1,0 +1,25 @@
+{
+ "schema_version": 1,
+ "content_version": 1,
+ "level_id": "w02_l09",
+ "world_id": 2,
+ "code": "2-09",
+ "name": "wet paint",
+ "mechanics": [
+  "crumbling_floor",
+  "trapdoors",
+  "conditional_exit"
+ ],
+ "objective": {
+  "type": "reach_exit"
+ },
+ "par": 14,
+ "map": [
+  "####X#",
+  "#SCTC#",
+  "#CCT.#",
+  "#CCCC#",
+  "#C.CC#",
+  "###P##"
+ ]
+}

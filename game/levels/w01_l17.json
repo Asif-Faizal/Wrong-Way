@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "content_version": 1,
+  "content_version": 2,
   "level_id": "w01_l17",
   "world_id": 1,
   "code": "1-17",
@@ -23,5 +23,5 @@
     "#######"
   ],
   "delay": 0.5,
-  "turn": 8.0
+  "turn": 4.0
 }

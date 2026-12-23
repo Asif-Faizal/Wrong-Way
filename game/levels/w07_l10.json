@@ -1,0 +1,27 @@
+{
+ "schema_version": 1,
+ "content_version": 1,
+ "level_id": "w07_l10",
+ "world_id": 7,
+ "code": "7-10",
+ "name": "icicles",
+ "mechanics": [
+  "ice",
+  "conditional_exit",
+  "spikes"
+ ],
+ "objective": {
+  "type": "reach_exit"
+ },
+ "par": 22,
+ "map": [
+  "#X###",
+  "I.32I",
+  "I2III",
+  "3.1#1",
+  "#2222",
+  "I#2#I",
+  ".2IS1",
+  "##P##"
+ ]
+}

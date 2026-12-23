@@ -68,33 +68,13 @@ func catalog() -> Dictionary:
 
 # --- levels ---
 
-func test_every_level_loads_and_par_is_the_true_minimum() -> void:
+func test_catalog_names_match_the_level_files() -> void:
+	# tests/check_levels.gd proves that each one can be finished.
 	for entry in catalog().levels:
 		var d := LevelData.load_id(entry.id)
 		ok(d.is_valid(), "%s: %s" % [entry.id, "; ".join(d.errors)])
-		if not d.is_valid():
-			continue
 		eq(d.code, entry.code, "%s code matches catalog" % entry.id)
 		eq(d.name, entry.name, "%s name matches catalog" % entry.id)
-		var s := Solver.solve(d)
-		ok(s.solved, "%s is solvable" % entry.id)
-		eq(s.moves, d.par, "%s par" % entry.id)
-
-
-func test_solutions_replay_to_a_clear() -> void:
-	for entry in catalog().levels:
-		var d := LevelData.load_id(entry.id)
-		var sim := Sim.new(d)
-		sim.start()
-		for a in Solver.solve(d).actions:
-			if a != Vector2i.ZERO:
-				sim.request_move(a)
-			for i in Sim.MOVE_TICKS:
-				sim.tick()
-		for i in d.delay_ticks:
-			sim.tick()
-		eq(sim.state, Sim.State.COMPLETED, "%s replays" % entry.id)
-		eq(sim.moves, d.par, "%s replays at par" % entry.id)
 
 
 func test_timed_levels_stay_solvable_across_the_lab_beat_range() -> void:
@@ -222,12 +202,12 @@ func test_wall_moves_on_its_beat_and_flattens() -> void:
 
 
 func test_restart_clears_everything() -> void:
-	for id in ["w01_l07", "w01_l04", "w01_l10", "w01_l12", "w01_l16", "w01_l17", "w01_l18", "w01_l19"]:
+	for id in ["w01_l07", "w01_l04", "w01_l10", "w01_l12", "w01_l16", "w01_l17", "w01_l18", "w01_l19", "w02_l12", "w03_l12", "w04_l12"]:
 		var used := Sim.new(LevelData.load_id(id))
 		play(used, "uuulrudllddr", null, 60)
 		used.reset()
 		var fresh := Sim.new(LevelData.load_id(id))
-		for prop in ["state", "tick_count", "pos", "moves", "visits", "pressed", "shown_until", "events", "_queue", "_busy_until"]:
+		for prop in ["state", "tick_count", "pos", "moves", "visits", "pressed", "shown_until", "events", "exit", "tiles", "fired", "steps", "_queue", "_busy_until"]:
 			eq(used.get(prop), fresh.get(prop), "%s %s" % [id, prop])
 		eq(used.rules.reversed, false, "%s rules" % id)
 
@@ -388,14 +368,20 @@ func test_rush_line_and_new_lines_fire() -> void:
 	eq(said.call("w01_l15", "uuu", 40), ["that was you. half a second ago."], "delay")
 
 
-func test_last_level_is_one_move_away() -> void:
+func test_last_exit_is_behind_you_but_shut() -> void:
+	var m := Mischief.new()
+	m.begin_attempt()
 	var sim := Sim.new(LevelData.load_id("w01_l20"))
-	play(sim, "d")
-	eq(sim.state, Sim.State.COMPLETED, "the exit is behind you")
+	var log := play(sim, "d", m)
+	ok(log[0].type == "blocked" and log[0].locked, "one step away, and shut")
 
 
 func test_lines_fit_the_voice() -> void:
 	var table: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://levels/mischief.json"))
+	for entry in catalog().levels:
+		for r in LevelData.load_id(entry.id).rewrites:
+			eq(r.line, r.line.to_lower(), "lowercase")
+			ok(r.line.length() <= 46, "short enough: %s" % r.line)
 	var ids := {}
 	for e in table.events:
 		ok(not ids.has(e.id), "%s is unique" % e.id)
@@ -406,11 +392,191 @@ func test_lines_fit_the_voice() -> void:
 			ok(l.length() <= 46, "short enough: %s" % l)
 
 
-func test_world_is_complete_and_in_order() -> void:
-	var world: Dictionary = catalog().worlds[0]
-	eq(world.levels.size(), 20, "twenty levels")
-	for i in 20:
-		eq(world.levels[i], "w01_l%02d" % (i + 1), "order")
+func test_worlds_are_complete_and_in_order() -> void:
+	var sizes := [20, 12, 12, 12, 12, 12, 12, 12, 12, 12]
+	var c := catalog()
+	eq(c.worlds.size(), sizes.size(), "worlds")
+	var all := []
+	for w in sizes.size():
+		eq(c.worlds[w].levels.size(), sizes[w], "levels in world %d" % (w + 1))
+		for i in sizes[w]:
+			eq(c.worlds[w].levels[i], "w%02d_l%02d" % [w + 1, i + 1], "order")
+		all += c.worlds[w].levels
+	eq(c.levels.map(func(l): return l.id), all, "the list of levels has every world")
+
+
+# --- cracked floor, trapdoors, a maze that changes, a shadow ---
+
+func test_cracked_floor_goes_when_you_leave_it() -> void:
+	var sim := Sim.new(level(["PC.X"], ["crumbling_floor"]))
+	var log := play(sim, "rr")
+	eq(types(log), ["moved", "moved", "crumbled"], "events")
+	eq(sim.at(Vector2i(1, 0)), "_", "a gap now")
+	var m := Mischief.new()
+	m.begin_attempt()
+	sim.reset()
+	eq(sim.at(Vector2i(1, 0)), "C", "whole again after a retry")
+	log = play(sim, "rrl", m, 20)
+	eq(sim.state, Sim.State.FAILED, "falls into it")
+	eq(lines(log), ["you broke that one yourself."], "line")
+
+
+func test_trapdoor_fails_and_says_so() -> void:
+	var m := Mischief.new()
+	m.begin_attempt()
+	var sim := Sim.new(level(["PTX"], ["trapdoors"]))
+	var log := play(sim, "r", m)
+	eq(log[-1].reason, "trapdoor", "reason")
+	eq(lines(log), ["there was a line. you missed the line."], "line")
+
+
+func test_exit_moves_once_and_there_is_always_exactly_one() -> void:
+	var sim := Sim.new(level(["XP..#"], ["rewrites"], {"rewrites": [
+		{"id": "a", "at": [[2, 0]], "exit_to": [4, 0], "exit_leaves": "_", "line": "hm."},
+		{"id": "b", "at": [[2, 0]], "after": "a", "exit_to": [0, 0]}]}))
+	var m := Mischief.new()
+	m.begin_attempt()
+	var log := play(sim, "r", m)
+	eq(types(log), ["moved", "rewritten"], "one change a step, even with two waiting on the cell")
+	eq(lines(log), ["hm."], "the level's own line")
+	eq([sim.exit, sim.at(Vector2i(4, 0)), sim.at(Vector2i.ZERO)], [Vector2i(4, 0), "X", "_"], "moved")
+	play(sim, "rl")
+	eq([sim.exit, sim.at(Vector2i(4, 0))], [Vector2i.ZERO, "."], "and back")
+
+
+func test_a_change_drops_swipes_made_before_it() -> void:
+	var sim := Sim.new(level(["P..X"], ["rewrites"], {"rewrites": [{"id": "a", "at": [[1, 0]], "set": [[2, 0, "_"]]}]}))
+	sim.start()
+	for i in 2:
+		sim.request_move(Vector2i.RIGHT)
+	for i in 40:
+		sim.tick()
+	eq([sim.pos, sim.state], [Vector2i(1, 0), Sim.State.PLAYING], "stops at the edge of the new gap")
+
+
+func test_shadow_repeats_your_steps_and_catches_you_turning_back() -> void:
+	var data := level(["P....X"], ["shadow"], {"shadow": 3})
+	var sim := Sim.new(data)
+	play(sim, "rr")
+	eq(sim.shadow_cell(), null, "not here yet")
+	play(sim, "r")
+	eq(sim.shadow_cell(), Vector2i.ZERO, "arrives where you started")
+	var log := play(sim, "ll")
+	eq(log[-1].reason, "caught", "walked through each other")
+	sim.reset()
+	play(sim, "rrrrr")
+	eq(sim.state, Sim.State.COMPLETED, "going forward is safe")
+
+
+func test_bad_new_tricks_say_what_is_wrong() -> void:
+	var cases := {
+		"changes nothing": [{"id": "a", "at": [[1, 0]]}],
+		"outside the map": [{"id": "a", "at": [[9, 0]], "exit_to": [2, 0]}],
+		"cannot change (1, 0)": [{"id": "a", "at": [[1, 0]], "set": [[1, 0, "_"]]}],
+		"not above it": [{"id": "a", "after": "b", "at": [[1, 0]], "exit_to": [2, 0]}],
+		"can only set": [{"id": "a", "at": [[1, 0]], "set": [[2, 0, "X"]]}],
+	}
+	for needle in cases:
+		var d := level(["P..X"], ["rewrites"], {"rewrites": cases[needle]})
+		ok(needle in "; ".join(d.errors), "error mentions '%s': %s" % [needle, d.errors])
+	ok("2 to 8" in "; ".join(level(["PX"], ["shadow"], {"shadow": 1}).errors), "shadow range")
+	ok("appear together" in "; ".join(level(["PCX"]).errors), "cracked floor needs its mechanic")
+
+
+# --- spikes, beams, ice, doors, a twin ---
+
+func test_ice_carries_you_until_something_stops_you() -> void:
+	var sim := Sim.new(level(["PII.X", "#####"], ["ice"]))
+	var log := play(sim, "r")
+	eq([sim.pos, sim.moves, log[0].slid], [Vector2i(3, 0), 1, 2], "one move, three cells")
+	sim = Sim.new(level(["PI#X", "...."], ["ice"]))
+	play(sim, "r")
+	eq(sim.pos, Vector2i(1, 0), "a wall stops you on the ice")
+	sim = Sim.new(level(["PI_X"], ["ice"]))
+	log = play(sim, "r")
+	eq([log[-1].reason, sim.pos], ["fell", Vector2i(2, 0)], "a gap does not")
+	sim = Sim.new(level(["PIX", ".S."], ["ice", "conditional_exit"]))
+	play(sim, "r")
+	eq([sim.pos, sim.state], [Vector2i(1, 0), Sim.State.PLAYING], "a shut exit stops you")
+
+
+func test_doors_lead_round_their_ring() -> void:
+	var sim := Sim.new(level(["PDDDX"], ["doors"], {"doors": [[[1, 0], [3, 0], [2, 0]]]}))
+	var log := play(sim, "r")
+	eq([types(log), sim.pos, sim.moves], [["moved", "warped"], Vector2i(3, 0), 1], "first door")
+	play(sim, "l")
+	eq(sim.pos, Vector2i(1, 0), "the last leads to the first")
+
+
+func test_spikes_come_up_every_third_step() -> void:
+	for tile in ["1", "2", "3"]:
+		var sim := Sim.new(level(["P.", tile + "X"], ["spikes"]))
+		var log := play(sim, "d")
+		eq(log[-1].get("reason", ""), "spiked" if tile == "1" else "", "tile %s on step one" % tile)
+	var sim := Sim.new(level(["P..3X"], ["spikes"]))
+	eq(sim.spike_in("3"), 0, "out at the start")
+	var log := play(sim, "rrr")
+	eq(log[-1].get("reason", ""), "spiked", "and on step three")
+	sim.reset()
+	play(sim, "lll")
+	eq(sim.spike_in("3"), 0, "bumps are not steps")
+
+
+func test_beams_hit_whoever_is_in_them() -> void:
+	var data := level(["P.X"], ["beams"], {"beams": [{"id": "a", "cells": [[1, 0]], "on": 0.5, "every": 2, "offset": 1}]})
+	var sim := Sim.new(data)
+	sim.start()
+	sim.request_move(Vector2i.RIGHT)
+	for i in 59:
+		sim.tick()
+	eq(sim.state, Sim.State.PLAYING, "safe while it is off")
+	sim.tick()
+	eq([sim.state, sim.events[-1].reason], [Sim.State.FAILED, "zapped"], "on after one second")
+	sim.reset()
+	sim.start()
+	for i in 70:
+		sim.tick()
+	sim.request_move(Vector2i.RIGHT)
+	sim.tick()
+	eq(sim.events[-1].reason, "zapped", "walking into it counts too")
+	ok(Solver.solve(data).solved, "the solver waits its turn")
+
+
+func test_twin_moves_the_wrong_way_round() -> void:
+	var sim := Sim.new(level(["P...Q", "....X"], ["twin"], {"twin": "mirror"}))
+	play(sim, "r")
+	eq([sim.pos, sim.twin], [Vector2i(1, 0), Vector2i(3, 0)], "mirrored")
+	var log := play(sim, "r")
+	eq(log[-1].reason, "met", "both to the middle")
+	sim = Sim.new(level(["P..", "..Q", "X.."], ["twin"], {"twin": "opposite"}))
+	play(sim, "d")
+	eq(sim.twin, Vector2i(2, 0), "up when you go down")
+	sim = Sim.new(level(["P..X", "._Q."], ["twin"], {"twin": "mirror"}))
+	log = play(sim, "r")
+	eq([log[-1].reason, log[-1].cell], ["lost", Vector2i(1, 1)], "its fall is your fail")
+	sim = Sim.new(level(["P.X", "#QS"], ["twin", "conditional_exit"], {"twin": "mirror"}))
+	log = play(sim, "l")
+	eq([types(log), sim.twin], [["blocked"], Vector2i(1, 1)], "it copies steps, not bumps")
+	sim = Sim.new(level(["P..X", "SQ.."], ["twin", "conditional_exit"], {"twin": "mirror"}))
+	play(sim, "rrr")
+	eq(sim.state, Sim.State.COMPLETED, "it can press a switch for you")
+
+
+func test_bad_newer_tricks_say_what_is_wrong() -> void:
+	var cases := {
+		"leads nowhere": level(["PDX"], ["doors"]),
+		"two doors or more": level(["PDX"], ["doors"], {"doors": [[[1, 0]]]}),
+		"not a 'D'": level(["P.DX"], ["doors"], {"doors": [[[1, 0], [2, 0]]]}),
+		"used twice": level(["PDDX"], ["doors"], {"doors": [[[1, 0], [2, 0]], [[1, 0], [2, 0]]]}),
+		"off for 0.75 s": level(["P.X"], ["beams"], {"beams": [{"id": "a", "cells": [[1, 0]], "on": 1, "every": 1.5}]}),
+		"cannot cross": level(["P.X"], ["beams"], {"beams": [{"id": "a", "cells": [[2, 0]], "on": 1, "every": 3}]}),
+		"'mirror' or 'opposite'": level(["PQX"], ["twin"], {"twin": "shy"}),
+		"only one twin": level(["PQQX"], ["twin"], {"twin": "mirror"}),
+		"mechanic 'spikes'": level(["P1X"]),
+		"mechanic 'ice'": level(["PX"], ["ice"]),
+	}
+	for needle in cases:
+		ok(needle in "; ".join(cases[needle].errors), "error mentions '%s': %s" % [needle, cases[needle].errors])
 
 
 # --- bridge ---

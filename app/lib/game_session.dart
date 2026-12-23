@@ -44,6 +44,10 @@ class GameSession extends ChangeNotifier {
 
   String _session = '';
   Map<String, Object?>? _pending;
+  Timer? _late;
+
+  /// Longer than a slow phone needs. A runtime that is only late still gets in.
+  static const _patience = Duration(seconds: 40);
 
   /// Buttons pressed on the runtime's own cards: a [NavChoice.id] or 'exit'.
   Stream<String> get navigation => _navigation.stream;
@@ -67,13 +71,25 @@ class GameSession extends ChangeNotifier {
     _pending = {'level_id': levelId, 'params': params, 'nav': [for (final n in nav) n.toJson()], 'insets': _insets()};
     notifyListeners();
     if (error != null) return;
-    try {
-      await host.show();
-    } on Exception catch (e) {
-      _fail('$e');
+    if (ready) {
+      if (await _show()) _load();
       return;
     }
-    if (ready) _load();
+    // Until the runtime can draw it is only a black sheet over the app, so the
+    // screen underneath stays in view and says that it is loading.
+    _late?.cancel();
+    _late = Timer(_patience, () => _fail('The game did not start. Close the app and open it again.'));
+    await preload();
+  }
+
+  Future<bool> _show() async {
+    try {
+      await host.show();
+      return true;
+    } on Exception catch (e) {
+      _fail('$e');
+      return false;
+    }
   }
 
   /// System bars, as parts of the screen height. Godot only knows about notches.
@@ -92,8 +108,12 @@ class GameSession extends ChangeNotifier {
 
   Future<void> leave() async {
     if (host.unavailable != null) return;
-    if (ready) _send('suspend_runtime');
     _pending = null;
+    _late?.cancel();
+    // Before it is ready it is out of sight already, and hiding it would stop
+    // it from starting.
+    if (!ready) return;
+    _send('suspend_runtime');
     await host.hide();
   }
 
@@ -135,8 +155,10 @@ class GameSession extends ChangeNotifier {
         if (!ready) {
           ready = true;
           loaded = 1;
+          _late?.cancel();
+          if (_pending != null) error = null;
           _send('initialize_game', {'settings': store.settings.toJson()});
-          if (_pending == null) unawaited(host.hide());
+          unawaited(_pending == null ? host.hide() : _show());
           _load();
         }
       case 'level_loaded':
@@ -165,6 +187,7 @@ class GameSession extends ChangeNotifier {
 
   @override
   void dispose() {
+    _late?.cancel();
     _sub.cancel();
     _loadingSub.cancel();
     _navigation.close();

@@ -32,7 +32,7 @@ class GameSurface(private val activity: MainActivity) : EventChannel.StreamHandl
         channel = MethodChannel(messenger, "wrong_way/game").apply { setMethodCallHandler { call, result ->
             when (call.method) {
                 "preload" -> {
-                    create(behind = true)
+                    create()
                     result.success(null)
                 }
                 "play" -> {
@@ -60,7 +60,7 @@ class GameSurface(private val activity: MainActivity) : EventChannel.StreamHandl
         bridge ?: BridgePlugin(engine, ::onRuntimeEvent).also { bridge = it }
 
     private fun show() {
-        create(behind = false)
+        create()
         container?.run {
             bringToFront()
             visibility = View.VISIBLE
@@ -86,19 +86,27 @@ class GameSurface(private val activity: MainActivity) : EventChannel.StreamHandl
         }
     }
 
-    private fun create(behind: Boolean) {
+    /** Behind Flutter, where it can start without being seen. */
+    private fun create() {
         if (container != null) return
         val frame = FrameLayout(activity).apply {
             id = View.generateViewId()
             setBackgroundColor(Color.BLACK)
         }
-        container = frame
-        activity.findViewById<ViewGroup>(android.R.id.content).addView(
+        val root = activity.findViewById<ViewGroup>(android.R.id.content)
+        root.addView(
             frame,
-            if (behind) 0 else -1,
+            0,
             ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT),
         )
-        activity.supportFragmentManager.beginTransaction().replace(frame.id, GodotFragment()).commitNow()
+        try {
+            activity.supportFragmentManager.beginTransaction().replace(frame.id, GodotFragment()).commitNow()
+        } catch (e: IllegalStateException) {
+            // The app was on its way to the background. The next level tries again.
+            root.removeView(frame)
+            throw e
+        }
+        container = frame
         loading(0.3)
     }
 

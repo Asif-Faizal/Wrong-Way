@@ -107,15 +107,25 @@ void main() {
 
     test('waits for the runtime, then initializes, loads and starts', () async {
       await session.play('w01_l07');
-      expect(host.visible, isTrue);
+      expect(host.preloaded, isTrue);
+      expect(host.visible, isFalse, reason: 'until it can draw it is only a black sheet over the app');
       expect(host.sent, isEmpty);
       host.ready();
+      expect(host.visible, isTrue);
       expect(host.types, ['initialize_game', 'load_level']);
       host.ready();
       expect(host.types, hasLength(2), reason: 'a second ready changes nothing');
       host.emit('level_loaded');
       expect(host.types.last, 'start_level');
       expect(host.sent.last['session'], host.session);
+    });
+
+    test('leaving before the runtime is ready keeps it out of sight', () async {
+      await session.play('w01_l07');
+      await session.leave();
+      host.ready();
+      expect(host.visible, isFalse);
+      expect(host.types, ['initialize_game']);
     });
 
     test('a repeated completion is saved once', () async {

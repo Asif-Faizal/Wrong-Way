@@ -20,6 +20,10 @@ Checked on the emulator on 2026-12-22 with the release build: the game starts, m
 
 Build 0.2.0, same day: installs over 0.1.0 and keeps its saved results, continues at the next level, 1-01 clears by swiping, and Back returns to the updated world map. The new mechanics were played in the browser build only.
 
+One Godot engine per process, and it dies with its activity. Android can end or rebuild the activity and keep the process: Back before Android 12, a changed system theme or font, low memory. Up to 0.3.0 the next level was then a black screen, because the new activity got the dead engine. Now `MainActivity` ends the process when it is destroyed, ignores saved fragments, and sends the app to the background on Back. The game view is also kept out of sight until Godot is ready, so an early tap shows "loading" instead of black.
+
+To check it on Android 12 or newer, with the app open: `adb shell cmd overlay enable com.android.theme.font.notoserifsource` rebuilds the activity. The app must restart and open a level.
+
 Two settings that must stay:
 
 - Code shrinking is off in release builds. It renames the bridge class and strips the annotation Godot looks for, and messages silently stop.

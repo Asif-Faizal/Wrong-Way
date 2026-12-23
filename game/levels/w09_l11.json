@@ -1,0 +1,38 @@
+{
+ "schema_version": 1,
+ "content_version": 1,
+ "level_id": "w09_l11",
+ "world_id": 9,
+ "code": "9-11",
+ "name": "three of us",
+ "mechanics": [
+  "twin",
+  "rewrites"
+ ],
+ "objective": {
+  "type": "reach_exit"
+ },
+ "par": 26,
+ "map": [
+  "##X##",
+  "#Q...",
+  "....#",
+  "._.#.",
+  "....#",
+  "._.#.",
+  "...#_",
+  "##P##"
+ ],
+ "rewrites": [
+  {
+   "id": "flee",
+   "at": [
+    [2, 1]
+   ],
+   "exit_to": [0, 7],
+   "exit_leaves": "#",
+   "line": "it left with nobody."
+  }
+ ],
+ "twin": "opposite"
+}

@@ -31,6 +31,8 @@ static func _run(level: LevelData, pace: int, everything: bool) -> Dictionary:
 		cycle = _lcm(cycle, w.beat_ticks * w.path.size())
 	for p in level.passages:
 		cycle = _lcm(cycle, p.every_ticks)
+	for b in level.beams:
+		cycle = _lcm(cycle, b.every_ticks)
 	if level.turn_ticks > 0:
 		cycle = _lcm(cycle, level.turn_ticks * 4)
 	var lag := level.delay_ticks
@@ -41,12 +43,12 @@ static func _run(level: LevelData, pace: int, everything: bool) -> Dictionary:
 
 
 static func _first(level: LevelData, cycle: int, first_tick: int) -> Dictionary:
-	return {"p": level.start, "r": false, "s": {}, "x": level.exit, "c": {}, "f": {}, "st": [level.start] as Array[Vector2i], "ck": "", "t": maxi(0, first_tick - 1) if cycle > 1 else 0,
+	return {"p": level.start, "r": false, "s": {}, "x": level.exit, "c": {}, "f": {}, "st": [level.start] as Array[Vector2i], "ck": "", "tw": level.twin_start, "ph": 0, "t": maxi(0, first_tick - 1) if cycle > 1 else 0,
 		"m": 0, "up": null, "a": Vector2i.ZERO, "done": false, "failed": false}
 
 
 static func _key(n: Dictionary) -> Array:
-	return [n.p, n.r, n.s.keys(), n.ck, n.st, n.t]
+	return [n.p, n.r, n.s.keys(), n.ck, n.st, n.t, n.tw, n.ph]
 
 
 static func _search(level: LevelData, cycle: int, first_tick: int, pace: int) -> Dictionary:
@@ -158,11 +160,13 @@ static func _step(level: LevelData, n: Dictionary, asked: Vector2i, cycle: int, 
 	sim.tiles = n.c.duplicate()
 	sim.fired = n.f.duplicate()
 	sim.steps = n.st.duplicate()
+	sim.twin = n.tw
+	sim.moves = n.ph
 	if asked != Vector2i.ZERO:
 		sim.request_move(asked)
 	for i in pace if cycle > 1 else 1:
 		sim.tick()
-	if asked != Vector2i.ZERO and sim.moves == 0 and sim.state != Sim.State.FAILED:
+	if asked != Vector2i.ZERO and sim.moves == n.ph and sim.state != Sim.State.FAILED:
 		return {}
 	var t := (int(n.t) + pace) % cycle if cycle > 1 else 0
 	var s := {}
@@ -174,7 +178,8 @@ static func _step(level: LevelData, n: Dictionary, asked: Vector2i, cycle: int, 
 		var cells := sim.tiles.keys()
 		cells.sort()
 		ck = "%s%s" % [cells.map(func(c: Vector2i) -> String: return "%s%s" % [c, sim.tiles[c]]), level.rewrites.map(func(r: Dictionary) -> bool: return sim.fired.has(r.id))]
-	return {"p": sim.pos, "r": sim.rules.reversed, "s": s, "x": sim.exit, "c": sim.tiles, "f": sim.fired, "st": sim.steps, "ck": ck, "t": t, "m": n.m + sim.moves, "up": n, "a": asked,
+	return {"p": sim.pos, "r": sim.rules.reversed, "s": s, "x": sim.exit, "c": sim.tiles, "f": sim.fired, "st": sim.steps, "ck": ck, "tw": sim.twin, "ph": sim.moves % LevelData.SPIKE_STEPS if "spikes" in level.mechanics else 0,
+		"t": t, "m": n.m + sim.moves - int(n.ph), "up": n, "a": asked,
 		"done": sim.state == Sim.State.COMPLETED, "failed": sim.state == Sim.State.FAILED}
 
 

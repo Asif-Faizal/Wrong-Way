@@ -20,6 +20,7 @@ var _revealed := false
 var _turned_at := -1000
 var _rewritten_at := -1000
 var _broken := {}
+var _slid := false
 static var _this_world := {}  # events capped once per world, for as long as the game runs
 
 
@@ -51,6 +52,7 @@ func note_input(tick: int) -> void:
 func respond(event: Dictionary, sim: Sim) -> Dictionary:
 	match event.type:
 		"moved":
+			_slid = event.get("slid", 0) > 0
 			if _moves_since_rule >= 0:
 				_moves_since_rule += 1
 		"rule_changed":
@@ -65,6 +67,8 @@ func respond(event: Dictionary, sim: Sim) -> Dictionary:
 		"rewritten":
 			_rewritten_at = sim.tick_count
 			return _authored(event, sim)
+		"warped":
+			return _pick("warped", {"level": sim.level.id}, sim)
 		"fake_exit":
 			_revealed = true
 			return _pick("fake_exit", {"visit": event.visit, "level": sim.level.id}, sim)
@@ -77,6 +81,7 @@ func respond(event: Dictionary, sim: Sim) -> Dictionary:
 				"hidden_floor": "invisible_path" in sim.level.mechanics,
 				"delayed": sim.level.delay_ticks > 0,
 				"just_turned": sim.tick_count - _turned_at < 90,
+				"slid": _slid,
 				"broke": _broken.has(event.cell),
 				"just_rewritten": sim.tick_count - _rewritten_at < 90,
 				"fails": fails,
@@ -136,7 +141,7 @@ func _eligible(e: Dictionary, s: Dictionary) -> bool:
 	if _per_attempt.get(e.id, 0) >= e.get("per_attempt", 9999):
 		return false
 	var w: Dictionary = e.when
-	for key in ["reason", "same_spot", "rushing", "horizontal", "at_par", "revealed", "visit", "hidden_floor", "delayed", "just_turned", "broke", "just_rewritten", "level", "fails", "tricky"]:
+	for key in ["reason", "same_spot", "rushing", "horizontal", "at_par", "revealed", "visit", "hidden_floor", "delayed", "just_turned", "broke", "slid", "just_rewritten", "level", "fails", "tricky"]:
 		if w.has(key) and s.get(key) != w[key]:
 			return false
 	if w.has("min_visit") and s.visit < w.min_visit:

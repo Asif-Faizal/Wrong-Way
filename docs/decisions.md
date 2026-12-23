@@ -34,3 +34,7 @@
 | 2026-12-22 | Every new level can be finished at three swipes a second, and never leaves you stuck with no way to fail. | Hard should mean thinking, not reflexes or hunting for the pause button |
 | 2026-12-22 | An opened trapdoor stays visible until you leave the level. | The same one should only work once |
 | 2026-12-22 | The new lines in worlds 02 to 05 are drafts. | Not in the approved list |
+| 2026-12-23 | Five more worlds of 12 levels, with five new traps. The first 68 levels stay as they are. | Asif asked for more worlds, levels and traps, without a number |
+| 2026-12-23 | Spikes count steps, not seconds. | A trap to think about, next to beams, which are about timing |
+| 2026-12-23 | Losing the twin is a fail, but it does not have to reach the exit. | One objective in every level |
+| 2026-12-23 | The new lines in worlds 06 to 10 are drafts, and the World 05 ending now hints that there is more. | Not in the approved list |

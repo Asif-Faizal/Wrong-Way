@@ -22,7 +22,7 @@ JSON text both ways: `{"v": 1, "type": "...", "session": "...", "payload": {}}`.
 | `runtime_ready` | `runtime_version`, `godot`, `protocol` |
 | `level_loaded` | `level_id`, `code`, `name`, `content_version`, `par` |
 | `level_started`, `level_restarted` | `run_id`, `attempt` |
-| `level_failed` | `run_id`, `attempt`, `reason` (`fell`, `trapdoor`, `caught`, `flattened`, `shut`), `cell`, `moves`, `seconds`, `line_id` |
+| `level_failed` | `run_id`, `attempt`, `reason` (`fell`, `trapdoor`, `caught`, `flattened`, `shut`, `spiked`, `zapped`, `met`, `lost`: for `lost` the cell is the twin's), `cell`, `moves`, `seconds`, `line_id` |
 | `level_completed` | `run_id`, `level_id`, `content_version`, `moves`, `par`, `retries`, `seconds`, `line_id` |
 | `pause_state_changed` | `paused`, `reason` |
 | `mechanic_event` | `mechanic`, `event`, `tick`, sometimes `visit` or `left` |

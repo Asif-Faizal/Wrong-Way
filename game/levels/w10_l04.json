@@ -1,0 +1,28 @@
+{
+ "schema_version": 1,
+ "content_version": 1,
+ "level_id": "w10_l04",
+ "world_id": 10,
+ "code": "10-04",
+ "name": "still following",
+ "mechanics": [
+  "ice",
+  "conditional_exit",
+  "shadow"
+ ],
+ "objective": {
+  "type": "reach_exit"
+ },
+ "par": 24,
+ "map": [
+  "X####",
+  ".IS..",
+  "#..I_",
+  ".#..I",
+  "..._I",
+  ".#_IS",
+  "...I.",
+  "##P##"
+ ],
+ "shadow": 3
+}

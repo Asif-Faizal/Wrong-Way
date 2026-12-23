@@ -4,12 +4,17 @@ extends RefCounted
 
 const SCHEMA_VERSION := 1
 const TICKS_PER_SECOND := 60
-## H is hidden floor, V shows it, S is a switch, C is cracked floor, T is a trapdoor. The rest are in docs/level-format.md.
-const LEGEND := "#._PXERHVSCT"
+## H is hidden floor, V shows it, S is a switch, C is cracked floor, T is a trapdoor, I is ice, D is a door,
+## Q is where the twin starts, 1 to 3 are spikes. The rest are in docs/level-format.md.
+const LEGEND := "#._PXERHVSCTIDQ123"
+## Spikes come up on every third step.
+const SPIKE_STEPS := 3
+const NOBODY := Vector2i(-1, -1)
 const MECHANICS := [
 	"reverse_controls", "fake_exit", "moving_walls", "invisible_path",
 	"temporary_passage", "delayed_movement", "rotating_maze", "conditional_exit",
 	"crumbling_floor", "rewrites", "trapdoors", "shadow",
+	"ice", "doors", "spikes", "beams", "twin",
 ]
 
 var id := ""
@@ -37,6 +42,13 @@ var delay_ticks := 0   # each move lands this long after the swipe
 var turn_ticks := 0    # the maze turns a quarter this often, 0 is never
 var show_ticks := 0    # how long a marker shows the hidden floor
 var shadow := 0        # a shadow repeats your steps this many moves behind, 0 is none
+## Doors in a ring: walk into one, come out of the next. cell -> cell
+var doors := {}
+var door_ring := {}    # cell -> which ring it belongs to, from 0
+## Each beam: {id, cells: Array[Vector2i], on_ticks, every_ticks, offset_ticks}
+var beams: Array[Dictionary] = []
+var twin_start := NOBODY
+var twin := ""         # "mirror" swaps its left and right, "opposite" swaps everything
 var hint := ""         # shown until the first move
 var errors: PackedStringArray = []
 
@@ -114,6 +126,10 @@ func _parse(raw: Variant, params: Dictionary) -> void:
 				shadow = int(behind)
 			else:
 				errors.append("shadow must be 2 to 8 moves")
+		_parse_doors(raw.get("doors", []))
+		_parse_beams(raw.get("beams", []), params)
+		_parse_twin(raw)
+		_check_tile_use("I", "ice")
 		_check_tile_use("E", "fake_exit")
 		_check_tile_use("C", "crumbling_floor")
 		delay_ticks = _timing(raw, params, "delay", "delayed_movement", 0.1, 2.0)
@@ -160,6 +176,10 @@ func _parse_map(map: Variant) -> void:
 				exit = Vector2i(x, y)
 			elif c == "S":
 				switches.append(Vector2i(x, y))
+			elif c == "Q":
+				if twin_start != NOBODY:
+					errors.append("map can have only one twin 'Q'")
+				twin_start = Vector2i(x, y)
 		cells.append(row)
 	if starts != 1:
 		errors.append("map needs exactly one start 'P', found %d" % starts)
@@ -170,6 +190,10 @@ func _parse_map(map: Variant) -> void:
 	_check_tile_use("V", "invisible_path")
 	_check_tile_use("T", "trapdoors")
 	_check_tile_use("S", "conditional_exit")
+	_check_tile_use("D", "doors")
+	_check_tile_use("Q", "twin")
+	if ("1" in "".join(cells) or "2" in "".join(cells) or "3" in "".join(cells)) != ("spikes" in mechanics):
+		errors.append("tiles '1' to '3' and mechanic 'spikes' must appear together")
 
 
 func _check_tile_use(tile: String, mechanic: String) -> void:
@@ -245,6 +269,74 @@ func _parse_passages(raw: Variant, params: Dictionary) -> void:
 		})
 
 
+## Rings of doors. Every D tile is in exactly one, and the last leads to the first.
+func _parse_doors(raw: Variant) -> void:
+	if not raw is Array:
+		errors.append("doors must be a list")
+		return
+	for ring in raw.size():
+		var cells_: Array[Vector2i] = []
+		for c in raw[ring] if raw[ring] is Array else []:
+			if not c is Array or c.size() != 2 or not _is_num(c[0]) or not _is_num(c[1]) or at(Vector2i(int(c[0]), int(c[1]))) != "D":
+				errors.append("doors ring %d has a cell that is not a 'D': %s" % [ring + 1, c])
+				return
+			cells_.append(Vector2i(int(c[0]), int(c[1])))
+		if cells_.size() < 2:
+			errors.append("doors ring %d needs two doors or more" % (ring + 1))
+		for i in cells_.size():
+			if doors.has(cells_[i]):
+				errors.append("door %s is used twice" % cells_[i])
+			doors[cells_[i]] = cells_[(i + 1) % cells_.size()]
+			door_ring[cells_[i]] = ring
+	for y in rows:
+		for x in cols:
+			if at(Vector2i(x, y)) == "D" and not doors.has(Vector2i(x, y)):
+				errors.append("door (%d, %d) leads nowhere" % [x, y])
+
+
+func _parse_beams(raw: Variant, params: Dictionary) -> void:
+	if not raw is Array:
+		errors.append("beams must be a list")
+		return
+	if raw.is_empty() == ("beams" in mechanics):
+		errors.append("'beams' and mechanic 'beams' must appear together")
+	for b in raw:
+		if not b is Dictionary or not b.get("cells") is Array or b["cells"].is_empty():
+			errors.append("each beam needs a list of cells")
+			continue
+		var name_ := str(b.get("id", "?"))
+		var on: Variant = params.get("on", b.get("on"))
+		var every: Variant = b.get("every")
+		var offset: Variant = b.get("offset", 0.0)
+		if not _is_num(on) or not _is_num(every) or not _is_num(offset) or on < 0.25 or every < on + 0.75 or offset < 0:
+			errors.append("beam '%s' must be on for 0.25 s or more and off for 0.75 s or more" % name_)
+			continue
+		var list: Array[Vector2i] = []
+		for c in b["cells"]:
+			if not c is Array or c.size() != 2 or not _is_num(c[0]) or not _is_num(c[1]):
+				errors.append("beam '%s' has a malformed cell" % name_)
+				return
+			var cell := Vector2i(int(c[0]), int(c[1]))
+			if at(cell) in "#PXQ":
+				errors.append("beam '%s' cannot cross %s" % [name_, cell])
+			if not list.is_empty() and cell.x != list[0].x and cell.y != list[0].y:
+				errors.append("beam '%s' is not a straight line" % name_)
+			list.append(cell)
+		beams.append({
+			"id": name_, "cells": list, "on_ticks": roundi(on * TICKS_PER_SECOND),
+			"every_ticks": roundi(every * TICKS_PER_SECOND), "offset_ticks": roundi(offset * TICKS_PER_SECOND),
+		})
+
+
+func _parse_twin(raw: Dictionary) -> void:
+	if raw.has("twin") != ("twin" in mechanics):
+		errors.append("'twin' and mechanic 'twin' must appear together")
+	elif raw.has("twin"):
+		twin = str(raw["twin"])
+		if not twin in ["mirror", "opposite"]:
+			errors.append("twin must be 'mirror' or 'opposite'")
+
+
 ## A rewrite fires when the player steps on one of its `at` cells. It may not
 ## touch the cell under the player, so it can never be the thing that kills.
 func _parse_rewrites(raw: Variant) -> void:
@@ -270,8 +362,8 @@ func _parse_rewrites(raw: Variant) -> void:
 			at_cells.append(_rewrite_cell(c, name_))
 		var changes := {}
 		for c in r.get("set", []):
-			if not c is Array or c.size() != 3 or not str(c[2]) in ["#", ".", "_", "C"]:
-				errors.append("rewrite '%s' can only set '#', '.', '_' or 'C', as [x, y, tile]" % name_)
+			if not c is Array or c.size() != 3 or not str(c[2]) in ["#", ".", "_", "C", "I"]:
+				errors.append("rewrite '%s' can only set '#', '.', '_', 'C' or 'I', as [x, y, tile]" % name_)
 				continue
 			changes[_rewrite_target(c, name_, at_cells)] = str(c[2])
 		var exit_to: Variant = null
@@ -299,11 +391,13 @@ func _rewrite_cell(c: Variant, name_: String) -> Vector2i:
 
 func _rewrite_target(c: Variant, name_: String, at_cells: Array[Vector2i]) -> Vector2i:
 	var cell := _rewrite_cell(c, name_)
-	var taken := at(cell) in "SRV" or cell in at_cells
+	var taken := at(cell) in "SRVDQ123" or cell in at_cells
 	for w in walls:
 		taken = taken or cell in w.path
 	for p in passages:
 		taken = taken or cell in p.cells
+	for b in beams:
+		taken = taken or cell in b.cells
 	if taken:
 		errors.append("rewrite '%s' cannot change %s" % [name_, cell])
 	return cell

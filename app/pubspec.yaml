@@ -1,7 +1,7 @@
 name: wrong_way
 description: "Wrong Way by ragebait labs."
 publish_to: 'none'
-version: 0.3.0+4
+version: 0.4.0+5
 
 environment:
   sdk: ^3.14.4

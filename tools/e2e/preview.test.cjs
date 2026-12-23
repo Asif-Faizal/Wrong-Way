@@ -108,7 +108,7 @@ const server = http.createServer((q, r) => {
 	await press(/reverse controls/);
 	await page.waitForTimeout(400);
 	await shot('2-lab');
-	await scroll(3000);
+	await scroll(9000);
 	await press('next');
 	await press(/^launch reverse controls/);
 	await seen('level_started');
@@ -149,14 +149,14 @@ const server = http.createServer((q, r) => {
 	await page.waitForTimeout(300);
 	await shot('6-feedback');
 	await press('save · done');
-	await scroll(3000);
+	await scroll(9000);
 	await page.getByRole('button', { name: /saved feedback/ }).click();
 	await page.waitForTimeout(500);
 	await shot('7-log');
 	await press('back');
-	await scroll(3000);
+	await scroll(9000);
 	await page.getByRole('switch', { name: 'unlock every level' }).click();
-	await scroll(-3000);
+	await scroll(-9000);
 	await press('back');
 	await press(/^levels/);
 	await page.waitForTimeout(400);
@@ -211,10 +211,33 @@ const server = http.createServer((q, r) => {
 	await swipe('uuullrr'); // into the dead end and back into yourself
 	await fails('caught');
 	await shot('12-caught');
+
+	// And the later ones: ice, then the twin.
+	await tap(W / 2, H / 2); // retry, since a failed level has no pause button
+	await page.waitForTimeout(400);
+	await leave();
+	for (const w of ['05', '06']) {
+		await page.getByRole('button', { name: new RegExp('^world ' + w) }).click();
+		await page.waitForTimeout(400);
+	}
+	const slid = await count('level_completed');
+	await open(/^world 07/, /^7-01/, 'w07_l01');
+	await swipe('urrdldllu');
+	await seen('level_completed', slid + 1);
+	assert.equal((await last('level_completed')).moves, 9);
+	await page.waitForTimeout(1200);
+	await cardButton(0);
+	await page.waitForTimeout(500);
+	await page.getByRole('button', { name: /^world 08/ }).click();
+	await page.waitForTimeout(400);
+	await open(/^world 09/, /^9-01/, 'w09_l01');
+	await swipe('uu'); // the twin walks into a gap
+	await fails('lost');
+	await shot('13-lost');
 	const saved = await page.evaluate(() => JSON.stringify(Object.values(localStorage)));
 	assert.ok(saved.includes('reverse_controls') && saved.includes('w01_l07'), 'feedback and best result are saved');
 	assert.deepEqual(errors, []);
-	console.log('ok: first launch, next, map, menu, unlock, turning maze, lab, new worlds, fall, retry, background pause, clear at par, feedback saved, foreign messages ignored, no page errors');
+	console.log('ok: first launch, next, map, menu, unlock, turning maze, lab, new worlds, ice, twin, fall, retry, background pause, clear at par, feedback saved, foreign messages ignored, no page errors');
 	await browser.close();
 	server.close();
 })().catch((e) => { console.error(e); process.exit(1); });

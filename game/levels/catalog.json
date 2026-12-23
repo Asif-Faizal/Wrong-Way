@@ -195,6 +195,66 @@
     "w04_l03",
     "w04_l07"
    ]
+  },
+  {
+   "id": "spikes",
+   "name": "counting spikes",
+   "version": 1,
+   "intent": "Do you start counting, or start guessing?",
+   "tests": [
+    "w06_l01",
+    "w06_l02",
+    "w06_l07",
+    "w06_l12"
+   ]
+  },
+  {
+   "id": "beams",
+   "name": "beams",
+   "version": 1,
+   "intent": "Is waiting tense or boring?",
+   "tests": [
+    "w06_l03",
+    "w06_l04",
+    "w06_l06",
+    "w06_l09"
+   ]
+  },
+  {
+   "id": "ice",
+   "name": "ice",
+   "version": 1,
+   "intent": "Do you plan the slide, or just push?",
+   "tests": [
+    "w07_l01",
+    "w07_l02",
+    "w07_l04",
+    "w07_l12"
+   ]
+  },
+  {
+   "id": "doors",
+   "name": "wrong doors",
+   "version": 1,
+   "intent": "Do you map the doors, or give up and try them all?",
+   "tests": [
+    "w08_l01",
+    "w08_l02",
+    "w08_l05",
+    "w08_l12"
+   ]
+  },
+  {
+   "id": "twin",
+   "name": "the twin",
+   "version": 1,
+   "intent": "Do you feel responsible for it?",
+   "tests": [
+    "w09_l01",
+    "w09_l02",
+    "w09_l04",
+    "w09_l12"
+   ]
   }
  ],
  "levels": [
@@ -537,6 +597,306 @@
    "id": "w05_l12",
    "code": "5-12",
    "name": "wrong way, again"
+  },
+  {
+   "id": "w06_l01",
+   "code": "6-01",
+   "name": "every third step"
+  },
+  {
+   "id": "w06_l02",
+   "code": "6-02",
+   "name": "one, two"
+  },
+  {
+   "id": "w06_l03",
+   "code": "6-03",
+   "name": "red light"
+  },
+  {
+   "id": "w06_l04",
+   "code": "6-04",
+   "name": "metronome"
+  },
+  {
+   "id": "w06_l05",
+   "code": "6-05",
+   "name": "thin ice, no ice"
+  },
+  {
+   "id": "w06_l06",
+   "code": "6-06",
+   "name": "two hands"
+  },
+  {
+   "id": "w06_l07",
+   "code": "6-07",
+   "name": "head for figures"
+  },
+  {
+   "id": "w06_l08",
+   "code": "6-08",
+   "name": "it counts too"
+  },
+  {
+   "id": "w06_l09",
+   "code": "6-09",
+   "name": "rush hour two"
+  },
+  {
+   "id": "w06_l10",
+   "code": "6-10",
+   "name": "four, five, run"
+  },
+  {
+   "id": "w06_l11",
+   "code": "6-11",
+   "name": "maintenance"
+  },
+  {
+   "id": "w06_l12",
+   "code": "6-12",
+   "name": "arithmetic"
+  },
+  {
+   "id": "w07_l01",
+   "code": "7-01",
+   "name": "commitment"
+  },
+  {
+   "id": "w07_l02",
+   "code": "7-02",
+   "name": "no brakes"
+  },
+  {
+   "id": "w07_l03",
+   "code": "7-03",
+   "name": "edge case"
+  },
+  {
+   "id": "w07_l04",
+   "code": "7-04",
+   "name": "key and slide"
+  },
+  {
+   "id": "w07_l05",
+   "code": "7-05",
+   "name": "thaw"
+  },
+  {
+   "id": "w07_l06",
+   "code": "7-06",
+   "name": "slippery when open"
+  },
+  {
+   "id": "w07_l07",
+   "code": "7-07",
+   "name": "cold front"
+  },
+  {
+   "id": "w07_l08",
+   "code": "7-08",
+   "name": "black ice"
+  },
+  {
+   "id": "w07_l09",
+   "code": "7-09",
+   "name": "zamboni"
+  },
+  {
+   "id": "w07_l10",
+   "code": "7-10",
+   "name": "icicles"
+  },
+  {
+   "id": "w07_l11",
+   "code": "7-11",
+   "name": "snow globe"
+  },
+  {
+   "id": "w07_l12",
+   "code": "7-12",
+   "name": "stop. please stop."
+  },
+  {
+   "id": "w08_l01",
+   "code": "8-01",
+   "name": "in and out"
+  },
+  {
+   "id": "w08_l02",
+   "code": "8-02",
+   "name": "not the same door"
+  },
+  {
+   "id": "w08_l03",
+   "code": "8-03",
+   "name": "revolving"
+  },
+  {
+   "id": "w08_l04",
+   "code": "8-04",
+   "name": "one way in"
+  },
+  {
+   "id": "w08_l05",
+   "code": "8-05",
+   "name": "the scenic lift"
+  },
+  {
+   "id": "w08_l06",
+   "code": "8-06",
+   "name": "mind the gap"
+  },
+  {
+   "id": "w08_l07",
+   "code": "8-07",
+   "name": "cold storage"
+  },
+  {
+   "id": "w08_l08",
+   "code": "8-08",
+   "name": "wrong floor"
+  },
+  {
+   "id": "w08_l09",
+   "code": "8-09",
+   "name": "staff only"
+  },
+  {
+   "id": "w08_l10",
+   "code": "8-10",
+   "name": "airlock"
+  },
+  {
+   "id": "w08_l11",
+   "code": "8-11",
+   "name": "held for someone"
+  },
+  {
+   "id": "w08_l12",
+   "code": "8-12",
+   "name": "head office"
+  },
+  {
+   "id": "w09_l01",
+   "code": "9-01",
+   "name": "you two"
+  },
+  {
+   "id": "w09_l02",
+   "code": "9-02",
+   "name": "joint custody"
+  },
+  {
+   "id": "w09_l03",
+   "code": "9-03",
+   "name": "helping hands"
+  },
+  {
+   "id": "w09_l04",
+   "code": "9-04",
+   "name": "contrarian"
+  },
+  {
+   "id": "w09_l05",
+   "code": "9-05",
+   "name": "opposites attract"
+  },
+  {
+   "id": "w09_l06",
+   "code": "9-06",
+   "name": "heavy footed"
+  },
+  {
+   "id": "w09_l07",
+   "code": "9-07",
+   "name": "pairs skating"
+  },
+  {
+   "id": "w09_l08",
+   "code": "9-08",
+   "name": "tell it about the line"
+  },
+  {
+   "id": "w09_l09",
+   "code": "9-09",
+   "name": "out of step"
+  },
+  {
+   "id": "w09_l10",
+   "code": "9-10",
+   "name": "separate entrances"
+  },
+  {
+   "id": "w09_l11",
+   "code": "9-11",
+   "name": "three of us"
+  },
+  {
+   "id": "w09_l12",
+   "code": "9-12",
+   "name": "custody battle"
+  },
+  {
+   "id": "w10_l01",
+   "code": "10-01",
+   "name": "sorry"
+  },
+  {
+   "id": "w10_l02",
+   "code": "10-02",
+   "name": "sorry about the door"
+  },
+  {
+   "id": "w10_l03",
+   "code": "10-03",
+   "name": "sorry, both of you"
+  },
+  {
+   "id": "w10_l04",
+   "code": "10-04",
+   "name": "still following"
+  },
+  {
+   "id": "w10_l05",
+   "code": "10-05",
+   "name": "lost property"
+  },
+  {
+   "id": "w10_l06",
+   "code": "10-06",
+   "name": "it left. sorry."
+  },
+  {
+   "id": "w10_l07",
+   "code": "10-07",
+   "name": "cold feet"
+  },
+  {
+   "id": "w10_l08",
+   "code": "10-08",
+   "name": "not sorry"
+  },
+  {
+   "id": "w10_l09",
+   "code": "10-09",
+   "name": "spin room"
+  },
+  {
+   "id": "w10_l10",
+   "code": "10-10",
+   "name": "counting in the dark"
+  },
+  {
+   "id": "w10_l11",
+   "code": "10-11",
+   "name": "everyone is sorry"
+  },
+  {
+   "id": "w10_l12",
+   "code": "10-12",
+   "name": "the last one. promise."
   }
  ],
  "worlds": [
@@ -641,6 +1001,101 @@
     "w05_l10",
     "w05_l11",
     "w05_l12"
+   ]
+  },
+  {
+   "id": 6,
+   "code": "06",
+   "name": "more maze",
+   "levels": [
+    "w06_l01",
+    "w06_l02",
+    "w06_l03",
+    "w06_l04",
+    "w06_l05",
+    "w06_l06",
+    "w06_l07",
+    "w06_l08",
+    "w06_l09",
+    "w06_l10",
+    "w06_l11",
+    "w06_l12"
+   ]
+  },
+  {
+   "id": 7,
+   "code": "07",
+   "name": "no brakes",
+   "levels": [
+    "w07_l01",
+    "w07_l02",
+    "w07_l03",
+    "w07_l04",
+    "w07_l05",
+    "w07_l06",
+    "w07_l07",
+    "w07_l08",
+    "w07_l09",
+    "w07_l10",
+    "w07_l11",
+    "w07_l12"
+   ]
+  },
+  {
+   "id": 8,
+   "code": "08",
+   "name": "wrong door",
+   "levels": [
+    "w08_l01",
+    "w08_l02",
+    "w08_l03",
+    "w08_l04",
+    "w08_l05",
+    "w08_l06",
+    "w08_l07",
+    "w08_l08",
+    "w08_l09",
+    "w08_l10",
+    "w08_l11",
+    "w08_l12"
+   ]
+  },
+  {
+   "id": 9,
+   "code": "09",
+   "name": "the other one",
+   "levels": [
+    "w09_l01",
+    "w09_l02",
+    "w09_l03",
+    "w09_l04",
+    "w09_l05",
+    "w09_l06",
+    "w09_l07",
+    "w09_l08",
+    "w09_l09",
+    "w09_l10",
+    "w09_l11",
+    "w09_l12"
+   ]
+  },
+  {
+   "id": 10,
+   "code": "10",
+   "name": "sorry",
+   "levels": [
+    "w10_l01",
+    "w10_l02",
+    "w10_l03",
+    "w10_l04",
+    "w10_l05",
+    "w10_l06",
+    "w10_l07",
+    "w10_l08",
+    "w10_l09",
+    "w10_l10",
+    "w10_l11",
+    "w10_l12"
    ]
   }
  ]

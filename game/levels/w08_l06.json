@@ -1,0 +1,39 @@
+{
+ "schema_version": 1,
+ "content_version": 1,
+ "level_id": "w08_l06",
+ "world_id": 8,
+ "code": "8-06",
+ "name": "mind the gap",
+ "mechanics": [
+  "trapdoors",
+  "doors",
+  "conditional_exit"
+ ],
+ "objective": {
+  "type": "reach_exit"
+ },
+ "par": 24,
+ "map": [
+  "####X",
+  "..STS",
+  "...TD",
+  "TT..D",
+  ".D#TD",
+  "#TD..",
+  "...TD",
+  "P####"
+ ],
+ "doors": [
+  [
+   [1, 4],
+   [4, 2],
+   [2, 5]
+  ],
+  [
+   [4, 4],
+   [4, 3],
+   [4, 6]
+  ]
+ ]
+}

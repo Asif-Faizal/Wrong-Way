@@ -1,0 +1,28 @@
+{
+ "schema_version": 1,
+ "content_version": 1,
+ "level_id": "w10_l01",
+ "world_id": 10,
+ "code": "10-01",
+ "name": "sorry",
+ "mechanics": [
+  "crumbling_floor",
+  "ice",
+  "conditional_exit",
+  "spikes"
+ ],
+ "objective": {
+  "type": "reach_exit"
+ },
+ "par": 23,
+ "map": [
+  "#X###",
+  "3IS.C",
+  "#2#C#",
+  "I2#I1",
+  "CI#I.",
+  "#22I.",
+  "CS#2I",
+  "P####"
+ ]
+}

@@ -8,7 +8,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 GODOT=${GODOT:-godot}
-BUILD=${BUILD:-0.3.0-$(git rev-parse --short HEAD 2>/dev/null || echo dev)}
+BUILD=${BUILD:-0.4.0-$(git rev-parse --short HEAD 2>/dev/null || echo dev)}
 DEFINES=(--dart-define=LAB=true "--dart-define=BUILD=$BUILD")
 
 sync() { cp game/levels/catalog.json app/assets/catalog.json; }
@@ -24,8 +24,8 @@ test)
 	pids=()
 	part() { local name=$1; shift; "$@" >"$out/$name" 2>&1 & pids+=($!); }
 	part logic "$GODOT" --headless --path game -s tests/run_tests.gd
-	for w in 1 2 3 4 5; do part "levels-$w" "$GODOT" --headless --path game -s tests/check_levels.gd -- $w; done
-	for w in 1 2 3 4 5; do part "play-$w" "$GODOT" --headless --path game --fixed-fps 60 -s tests/playthrough.gd -- $w; done
+	for w in 1 2 3 4 5 6 7 8 9 10; do part "levels-$w" "$GODOT" --headless --path game -s tests/check_levels.gd -- $w; done
+	for w in 1 2 3 4 5 6 7 8 9 10; do part "play-$w" "$GODOT" --headless --path game --fixed-fps 60 -s tests/playthrough.gd -- $w; done
 	bad=0
 	for p in "${pids[@]}"; do wait "$p" || bad=1; done
 	cat "$out"/* | grep -E "^(playthrough|levels|FAIL|SCRIPT ERROR|[0-9]+ checks)" || true

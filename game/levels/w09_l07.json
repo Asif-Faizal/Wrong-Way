@@ -1,0 +1,28 @@
+{
+ "schema_version": 1,
+ "content_version": 1,
+ "level_id": "w09_l07",
+ "world_id": 9,
+ "code": "9-07",
+ "name": "pairs skating",
+ "mechanics": [
+  "ice",
+  "conditional_exit",
+  "twin"
+ ],
+ "objective": {
+  "type": "reach_exit"
+ },
+ "par": 20,
+ "map": [
+  "#X###",
+  ".S_#I",
+  "...QI",
+  "#.._.",
+  "#I...",
+  "I._II",
+  ".II#I",
+  "P####"
+ ],
+ "twin": "mirror"
+}

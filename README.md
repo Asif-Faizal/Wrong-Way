@@ -2,7 +2,7 @@
 
 A mobile puzzle game by ragebait labs. One rule: reach the exit. The game would rather you didn't.
 
-A Flutter app hosts a Godot 4.8 game runtime. This is a playtest build: five worlds with 68 levels, twelve mechanics, and a Mechanic Lab for rating them.
+A Flutter app hosts a Godot 4.8 game runtime. This is a playtest build: ten worlds with 128 levels, seventeen mechanics, and a Mechanic Lab for rating them.
 
 | Folder | What it is |
 |---|---|

@@ -156,6 +156,8 @@ func _draw_chip(chip: Dictionary, y: float) -> void:
 		"turn": Palette.draw_turn(self, at, 18.0, Palette.BLACK, 2.0)
 		"switch": Palette.draw_switch(self, at, 18.0, Palette.BLACK, 2.0)
 		"shadow": Palette.draw_followed(self, at, 18.0, Palette.BLACK)
+		"twins": Palette.draw_twins(self, at, 18.0, Palette.BLACK)
+		"spikes": Palette.draw_spikes(self, at, 18.0, Palette.BLACK, 1.0)
 		"exit": Palette.draw_exit_mark_in(self, at, 16.0, 2.0, Palette.BLACK)
 		"eye": Palette.draw_eye(self, at, 20.0, Palette.BLACK, 2.0)
 	draw_string(Palette.bold, Vector2(r.position.x + 40, y + 6), chip.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Palette.BLACK)

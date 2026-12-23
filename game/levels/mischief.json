@@ -389,7 +389,7 @@
    "priority": 95,
    "per_level": 1,
    "lines": [
-    "fine. we're out of maze."
+    "fine. we're out of maze. probably."
    ],
    "pose": "smug",
    "draft": true
@@ -407,6 +407,210 @@
     "not behind you this time."
    ],
    "pose": "stare",
+   "draft": true
+  },
+  {
+   "id": "spiked_fail",
+   "trigger": "fail",
+   "when": {
+    "reason": "spiked"
+   },
+   "priority": 66,
+   "per_level": 2,
+   "lines": [
+    "one, two, ouch.",
+    "it can count. can you?"
+   ],
+   "pose": "stare",
+   "draft": true
+  },
+  {
+   "id": "same_spiked_fail",
+   "trigger": "fail",
+   "when": {
+    "same_spot": true,
+    "reason": "spiked"
+   },
+   "priority": 90,
+   "per_level": 1,
+   "lines": [
+    "same three spikes."
+   ],
+   "pose": "stare",
+   "draft": true
+  },
+  {
+   "id": "zapped_fail",
+   "trigger": "fail",
+   "when": {
+    "reason": "zapped"
+   },
+   "priority": 66,
+   "per_level": 2,
+   "lines": [
+    "there was a bar. it was emptying.",
+    "it was on a schedule."
+   ],
+   "pose": "stare",
+   "draft": true
+  },
+  {
+   "id": "slid_fail",
+   "trigger": "fail",
+   "when": {
+    "reason": "fell",
+    "slid": true
+   },
+   "priority": 72,
+   "per_level": 2,
+   "lines": [
+    "ice. it does that.",
+    "you were always going to end up there."
+   ],
+   "pose": "stare",
+   "draft": true
+  },
+  {
+   "id": "lost_fail",
+   "trigger": "fail",
+   "when": {
+    "reason": "lost"
+   },
+   "priority": 66,
+   "per_level": 2,
+   "lines": [
+    "you had one twin.",
+    "it trusted you."
+   ],
+   "pose": "stare",
+   "draft": true
+  },
+  {
+   "id": "same_lost_fail",
+   "trigger": "fail",
+   "when": {
+    "same_spot": true,
+    "reason": "lost"
+   },
+   "priority": 90,
+   "per_level": 1,
+   "lines": [
+    "it is starting to notice."
+   ],
+   "pose": "stare",
+   "draft": true
+  },
+  {
+   "id": "met_fail",
+   "trigger": "fail",
+   "when": {
+    "reason": "met"
+   },
+   "priority": 66,
+   "per_level": 2,
+   "lines": [
+    "you were not supposed to meet.",
+    "awkward."
+   ],
+   "pose": "stare",
+   "draft": true
+  },
+  {
+   "id": "first_door",
+   "trigger": "warped",
+   "when": {
+    "level": "w08_l02"
+   },
+   "priority": 50,
+   "per_level": 1,
+   "lines": [
+    "not that door either."
+   ],
+   "pose": "stare",
+   "draft": true
+  },
+  {
+   "id": "first_door_head_office",
+   "trigger": "warped",
+   "when": {
+    "level": "w08_l12"
+   },
+   "priority": 50,
+   "per_level": 1,
+   "lines": [
+    "please take a number."
+   ],
+   "pose": "stare",
+   "draft": true
+  },
+  {
+   "id": "world_6_done",
+   "trigger": "clear",
+   "when": {
+    "level": "w06_l12"
+   },
+   "priority": 95,
+   "per_level": 1,
+   "lines": [
+    "you can count to three. noted."
+   ],
+   "pose": "smug",
+   "draft": true
+  },
+  {
+   "id": "world_7_done",
+   "trigger": "clear",
+   "when": {
+    "level": "w07_l12"
+   },
+   "priority": 95,
+   "per_level": 1,
+   "lines": [
+    "you may stop now."
+   ],
+   "pose": "smug",
+   "draft": true
+  },
+  {
+   "id": "world_8_done",
+   "trigger": "clear",
+   "when": {
+    "level": "w08_l12"
+   },
+   "priority": 95,
+   "per_level": 1,
+   "lines": [
+    "that was the right door. by accident."
+   ],
+   "pose": "smug",
+   "draft": true
+  },
+  {
+   "id": "world_9_done",
+   "trigger": "clear",
+   "when": {
+    "level": "w09_l12"
+   },
+   "priority": 95,
+   "per_level": 1,
+   "lines": [
+    "you both made it. weird."
+   ],
+   "pose": "smug",
+   "draft": true
+  },
+  {
+   "id": "world_10_done",
+   "trigger": "clear",
+   "when": {
+    "level": "w10_l12"
+   },
+   "priority": 95,
+   "per_level": 1,
+   "lines": [
+    "okay. that really was the last one."
+   ],
+   "pose": "smug",
    "draft": true
   }
  ]

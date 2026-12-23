@@ -1,0 +1,28 @@
+{
+ "schema_version": 1,
+ "content_version": 1,
+ "level_id": "w07_l12",
+ "world_id": 7,
+ "code": "7-12",
+ "name": "stop. please stop.",
+ "mechanics": [
+  "crumbling_floor",
+  "ice",
+  "conditional_exit"
+ ],
+ "objective": {
+  "type": "reach_exit"
+ },
+ "par": 25,
+ "map": [
+  "####X#",
+  "I_III.",
+  "IIS#I.",
+  "#IISCC",
+  "CI.#_C",
+  "II.._.",
+  "#IIIS_",
+  "II.#.I",
+  "####P#"
+ ]
+}

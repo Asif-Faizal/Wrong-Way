@@ -6,6 +6,7 @@ extends Node2D
 
 const GAP := 3.0
 const SEAM := Color("36363c")  # just visible on charcoal
+const ICE := Color("2b2b31")
 const CRACKS := [
 	[Vector2(-0.46, -0.16), Vector2(-0.18, -0.1), Vector2(-0.02, -0.26), Vector2(0.12, -0.46)],
 	[Vector2(-0.18, -0.1), Vector2(-0.08, 0.14), Vector2(-0.24, 0.46)],
@@ -168,6 +169,8 @@ func _draw() -> void:
 		for c in sim.level.passages[i].cells:
 			_at(Vector2(c))
 			_draw_passage(i)
+	for i in sim.level.beams.size():
+		_draw_beam(i)
 	for i in sim.level.walls.size():
 		_at(Vector2(sim.wall_cell(i, 1)))
 		_draw_next()
@@ -195,6 +198,11 @@ func _draw_ground(p: Vector2i) -> void:
 		"C":
 			draw_rect(r, Palette.CHARCOAL)
 			_draw_cracks()
+		"I":
+			draw_rect(r, ICE)
+			for x in [-0.22, 0.02, 0.14]:
+				var l := 0.2 if x < 0.1 else 0.1
+				draw_line(Vector2(x - l, l * 0.6) * cell, Vector2(x + l, -l * 1.4) * cell, Palette.TRAIL, 2.0)
 		"H":
 			# Hidden, it looks exactly like a gap.
 			var seen := 1.0 if trail.has(p) or sim.pos == p else _glow
@@ -231,7 +239,13 @@ func _draw_feature(p: Vector2i) -> void:
 		"S":
 			var down: bool = sim.pressed.has(p)
 			Palette.draw_switch(self, Vector2.ZERO, cell * 0.5, Palette.SILVER if down else Palette.WHITE, 2.5, down)
-		".", "P", "H":
+		"D":
+			Palette.draw_door(self, Vector2.ZERO, cell * 0.62, Palette.WHITE, 2.5, sim.level.door_ring[p])
+		"1", "2", "3":
+			# Out now, out after your next step, or not for a while.
+			var steps := sim.spike_in(sim.at(p))
+			Palette.draw_spikes(self, Vector2.ZERO, cell * 0.7, Palette.WHITE if steps == 0 else Palette.SILVER, [1.0, 0.4, 0.0][steps])
+		".", "P", "H", "Q":
 			if trail.has(p):
 				draw_circle(Vector2.ZERO, cell * 0.07, Palette.TRAIL)
 
@@ -293,6 +307,31 @@ func _draw_passage(i: int) -> void:
 		draw_line(Vector2(0, r.position.y), Vector2(0, r.end.y), Palette.BLACK, 2.0)
 	var shut := _shutters[i] > 0.5
 	_bar(r, sim.passage_left(i), Palette.BLACK if shut else Palette.WHITE, Palette.SILVER if shut else Palette.TRAIL, 0.0 if shut else cell * 0.34)
+
+
+## A line through every cell it crosses: thin while it is off, with a bar that
+## empties towards the next shot, and thick while it is on.
+func _draw_beam(i: int) -> void:
+	var cells: Array = sim.level.beams[i].cells
+	var on := sim.beam_on(i)
+	var left := sim.beam_left(i)
+	var off_for: float = left * (sim.level.beams[i].every_ticks - sim.level.beams[i].on_ticks)
+	var soon := not on and off_for < 30.0
+	var upright: bool = cells.size() > 1 and cells[0].x == cells[1].x
+	var along := Vector2(0, cell / 2.0) if upright else Vector2(cell / 2.0, 0)
+	for c in cells:
+		draw_set_transform(_mid(Vector2(c)))
+		if on:
+			draw_line(-along, along, Palette.SILVER, cell * 0.3)
+			draw_line(-along, along, Palette.WHITE, cell * 0.18)
+		else:
+			draw_line(-along, along, Palette.WHITE if soon else Palette.TRAIL, 2.0)
+	if not on:
+		for c in cells:
+			_at(Vector2(c))
+			var track := Rect2(-cell * 0.14, cell * 0.36, cell * 0.28, 4.0)
+			draw_rect(track, Palette.TRAIL)
+			draw_rect(Rect2(track.position, Vector2(track.size.x * left, 4.0)), Palette.WHITE)
 
 
 func _draw_next() -> void:

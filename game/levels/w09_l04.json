@@ -1,0 +1,25 @@
+{
+ "schema_version": 1,
+ "content_version": 1,
+ "level_id": "w09_l04",
+ "world_id": 9,
+ "code": "9-04",
+ "name": "contrarian",
+ "mechanics": [
+  "twin"
+ ],
+ "objective": {
+  "type": "reach_exit"
+ },
+ "par": 15,
+ "map": [
+  "#X###",
+  "_....",
+  ".._#.",
+  "....Q",
+  ".....",
+  ".#._.",
+  "P####"
+ ],
+ "twin": "opposite"
+}

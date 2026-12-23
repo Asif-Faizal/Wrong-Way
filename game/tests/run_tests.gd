@@ -393,7 +393,7 @@ func test_lines_fit_the_voice() -> void:
 
 
 func test_worlds_are_complete_and_in_order() -> void:
-	var sizes := [20, 12, 12, 12, 12]
+	var sizes := [20, 12, 12, 12, 12, 12, 12, 12, 12, 12]
 	var c := catalog()
 	eq(c.worlds.size(), sizes.size(), "worlds")
 	var all := []
@@ -481,6 +481,102 @@ func test_bad_new_tricks_say_what_is_wrong() -> void:
 		ok(needle in "; ".join(d.errors), "error mentions '%s': %s" % [needle, d.errors])
 	ok("2 to 8" in "; ".join(level(["PX"], ["shadow"], {"shadow": 1}).errors), "shadow range")
 	ok("appear together" in "; ".join(level(["PCX"]).errors), "cracked floor needs its mechanic")
+
+
+# --- spikes, beams, ice, doors, a twin ---
+
+func test_ice_carries_you_until_something_stops_you() -> void:
+	var sim := Sim.new(level(["PII.X", "#####"], ["ice"]))
+	var log := play(sim, "r")
+	eq([sim.pos, sim.moves, log[0].slid], [Vector2i(3, 0), 1, 2], "one move, three cells")
+	sim = Sim.new(level(["PI#X", "...."], ["ice"]))
+	play(sim, "r")
+	eq(sim.pos, Vector2i(1, 0), "a wall stops you on the ice")
+	sim = Sim.new(level(["PI_X"], ["ice"]))
+	log = play(sim, "r")
+	eq([log[-1].reason, sim.pos], ["fell", Vector2i(2, 0)], "a gap does not")
+	sim = Sim.new(level(["PIX", ".S."], ["ice", "conditional_exit"]))
+	play(sim, "r")
+	eq([sim.pos, sim.state], [Vector2i(1, 0), Sim.State.PLAYING], "a shut exit stops you")
+
+
+func test_doors_lead_round_their_ring() -> void:
+	var sim := Sim.new(level(["PDDDX"], ["doors"], {"doors": [[[1, 0], [3, 0], [2, 0]]]}))
+	var log := play(sim, "r")
+	eq([types(log), sim.pos, sim.moves], [["moved", "warped"], Vector2i(3, 0), 1], "first door")
+	play(sim, "l")
+	eq(sim.pos, Vector2i(1, 0), "the last leads to the first")
+
+
+func test_spikes_come_up_every_third_step() -> void:
+	for tile in ["1", "2", "3"]:
+		var sim := Sim.new(level(["P.", tile + "X"], ["spikes"]))
+		var log := play(sim, "d")
+		eq(log[-1].get("reason", ""), "spiked" if tile == "1" else "", "tile %s on step one" % tile)
+	var sim := Sim.new(level(["P..3X"], ["spikes"]))
+	eq(sim.spike_in("3"), 0, "out at the start")
+	var log := play(sim, "rrr")
+	eq(log[-1].get("reason", ""), "spiked", "and on step three")
+	sim.reset()
+	play(sim, "lll")
+	eq(sim.spike_in("3"), 0, "bumps are not steps")
+
+
+func test_beams_hit_whoever_is_in_them() -> void:
+	var data := level(["P.X"], ["beams"], {"beams": [{"id": "a", "cells": [[1, 0]], "on": 0.5, "every": 2, "offset": 1}]})
+	var sim := Sim.new(data)
+	sim.start()
+	sim.request_move(Vector2i.RIGHT)
+	for i in 59:
+		sim.tick()
+	eq(sim.state, Sim.State.PLAYING, "safe while it is off")
+	sim.tick()
+	eq([sim.state, sim.events[-1].reason], [Sim.State.FAILED, "zapped"], "on after one second")
+	sim.reset()
+	sim.start()
+	for i in 70:
+		sim.tick()
+	sim.request_move(Vector2i.RIGHT)
+	sim.tick()
+	eq(sim.events[-1].reason, "zapped", "walking into it counts too")
+	ok(Solver.solve(data).solved, "the solver waits its turn")
+
+
+func test_twin_moves_the_wrong_way_round() -> void:
+	var sim := Sim.new(level(["P...Q", "....X"], ["twin"], {"twin": "mirror"}))
+	play(sim, "r")
+	eq([sim.pos, sim.twin], [Vector2i(1, 0), Vector2i(3, 0)], "mirrored")
+	var log := play(sim, "r")
+	eq(log[-1].reason, "met", "both to the middle")
+	sim = Sim.new(level(["P..", "..Q", "X.."], ["twin"], {"twin": "opposite"}))
+	play(sim, "d")
+	eq(sim.twin, Vector2i(2, 0), "up when you go down")
+	sim = Sim.new(level(["P..X", "._Q."], ["twin"], {"twin": "mirror"}))
+	log = play(sim, "r")
+	eq([log[-1].reason, log[-1].cell], ["lost", Vector2i(1, 1)], "its fall is your fail")
+	sim = Sim.new(level(["P.X", "#QS"], ["twin", "conditional_exit"], {"twin": "mirror"}))
+	log = play(sim, "l")
+	eq([types(log), sim.twin], [["blocked"], Vector2i(1, 1)], "it copies steps, not bumps")
+	sim = Sim.new(level(["P..X", "SQ.."], ["twin", "conditional_exit"], {"twin": "mirror"}))
+	play(sim, "rrr")
+	eq(sim.state, Sim.State.COMPLETED, "it can press a switch for you")
+
+
+func test_bad_newer_tricks_say_what_is_wrong() -> void:
+	var cases := {
+		"leads nowhere": level(["PDX"], ["doors"]),
+		"two doors or more": level(["PDX"], ["doors"], {"doors": [[[1, 0]]]}),
+		"not a 'D'": level(["P.DX"], ["doors"], {"doors": [[[1, 0], [2, 0]]]}),
+		"used twice": level(["PDDX"], ["doors"], {"doors": [[[1, 0], [2, 0]], [[1, 0], [2, 0]]]}),
+		"off for 0.75 s": level(["P.X"], ["beams"], {"beams": [{"id": "a", "cells": [[1, 0]], "on": 1, "every": 1.5}]}),
+		"cannot cross": level(["P.X"], ["beams"], {"beams": [{"id": "a", "cells": [[2, 0]], "on": 1, "every": 3}]}),
+		"'mirror' or 'opposite'": level(["PQX"], ["twin"], {"twin": "shy"}),
+		"only one twin": level(["PQQX"], ["twin"], {"twin": "mirror"}),
+		"mechanic 'spikes'": level(["P1X"]),
+		"mechanic 'ice'": level(["PX"], ["ice"]),
+	}
+	for needle in cases:
+		ok(needle in "; ".join(cases[needle].errors), "error mentions '%s': %s" % [needle, cases[needle].errors])
 
 
 # --- bridge ---

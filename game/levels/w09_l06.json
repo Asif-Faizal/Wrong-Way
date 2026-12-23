@@ -1,0 +1,27 @@
+{
+ "schema_version": 1,
+ "content_version": 1,
+ "level_id": "w09_l06",
+ "world_id": 9,
+ "code": "9-06",
+ "name": "heavy footed",
+ "mechanics": [
+  "crumbling_floor",
+  "conditional_exit",
+  "twin"
+ ],
+ "objective": {
+  "type": "reach_exit"
+ },
+ "par": 20,
+ "map": [
+  "###X#",
+  "....C",
+  "C.#CC",
+  ".#C.#",
+  "..CQC",
+  ".C..S",
+  "###P#"
+ ],
+ "twin": "mirror"
+}

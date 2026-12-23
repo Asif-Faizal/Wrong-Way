@@ -1,0 +1,27 @@
+{
+ "schema_version": 1,
+ "content_version": 1,
+ "level_id": "w07_l06",
+ "world_id": 7,
+ "code": "7-06",
+ "name": "slippery when open",
+ "mechanics": [
+  "trapdoors",
+  "ice",
+  "conditional_exit"
+ ],
+ "objective": {
+  "type": "reach_exit"
+ },
+ "par": 20,
+ "map": [
+  "####X",
+  "IIIII",
+  "..#TI",
+  "IIII#",
+  "I#TS#",
+  ".#.II",
+  "...II",
+  "####P"
+ ]
+}

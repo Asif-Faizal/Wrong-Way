@@ -24,6 +24,8 @@ One Godot engine per process, and it dies with its activity. Android can end or 
 
 To check it on Android 12 or newer, with the app open: `adb shell cmd overlay enable com.android.theme.font.notoserifsource` rebuilds the activity. The app must restart and open a level.
 
+The game view is hidden with `GONE`, never `INVISIBLE`. Godot draws under the window, through a hole that Android only recomputes during a layout. `INVISIBLE` on the container does not cause one, so up to 0.4.1 going from a level to the world map could leave the hole open: a black screen, with the map working unseen behind it.
+
 Two settings that must stay:
 
 - Code shrinking is off in release builds. It renames the bridge class and strips the annotation Godot looks for, and messages silently stop.

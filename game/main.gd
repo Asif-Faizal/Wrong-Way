@@ -333,7 +333,7 @@ func _physics_process(delta: float) -> void:
 func _show_rules() -> void:
 	if sim.level.turn_ticks > 0:
 		var left := sim.seconds_to_turn()
-		hud.set_chip("turn", "turn", "turns in %d" % ceili(left), left <= 2.0 and sim.state == Sim.State.PLAYING)
+		hud.set_chip("turn", "turn", "turns in %d" % ceili(left), left <= minf(2.0, sim.level.turn_ticks / 120.0) and sim.state == Sim.State.PLAYING)
 	if sim.level.delay_ticks > 0:
 		hud.set_chip("delay", "clock", "moves land %s s late" % String.num(float(sim.level.delay_ticks) / LevelData.TICKS_PER_SECOND, 2))
 	if not sim.level.switches.is_empty():

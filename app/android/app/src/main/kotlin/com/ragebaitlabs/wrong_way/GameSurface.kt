@@ -44,7 +44,10 @@ class GameSurface(private val activity: MainActivity) : EventChannel.StreamHandl
                     result.success(null)
                 }
                 "hide" -> {
-                    container?.visibility = View.INVISIBLE
+                    // Never INVISIBLE. That asks for no new layout, and only a layout
+                    // tells Android to stop cutting the game's hole in the window.
+                    // Flutter would run on behind a black screen.
+                    container?.visibility = View.GONE
                     result.success(null)
                 }
                 "send" -> {

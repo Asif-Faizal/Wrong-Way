@@ -33,6 +33,7 @@ class GameScreen extends StatefulWidget {
 class _GameScreenState extends State<GameScreen> {
   late int _at = widget.start;
   late final StreamSubscription<String> _nav;
+  bool _leaving = false;
 
   GameSession get _session => widget.app.session;
 
@@ -59,12 +60,16 @@ class _GameScreenState extends State<GameScreen> {
         ],
       );
 
+  /// The runtime's card stays up until it has been hidden, so on a slow phone
+  /// "world map" can be pressed several times. Only the first press counts.
   Future<void> _go(String target) async {
+    if (_leaving) return;
     switch (target) {
       case 'next' when _at + 1 < widget.levels.length:
         _at++;
         _play();
       case 'feedback':
+        _leaving = true;
         await _session.leave();
         if (!mounted) return;
         final again = await Navigator.push<bool>(
@@ -74,14 +79,23 @@ class _GameScreenState extends State<GameScreen> {
         );
         if (!mounted) return;
         if (again ?? false) {
+          _leaving = false;
           _play();
         } else {
-          Navigator.pop(context);
+          _close();
         }
       default:
+        _leaving = true;
         await _session.leave();
-        if (mounted) Navigator.pop(context);
+        if (mounted) _close();
     }
+  }
+
+  /// Takes away this screen and never another one. With every screen gone the
+  /// app is black and nothing can be pressed.
+  void _close() {
+    final route = ModalRoute.of(context)!;
+    route.isCurrent ? Navigator.pop(context) : Navigator.removeRoute(context, route);
   }
 
   @override

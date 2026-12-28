@@ -11,6 +11,7 @@ import 'package:wrong_way/game_session.dart';
 import 'package:wrong_way/host/game_host.dart';
 import 'package:wrong_way/host/protocol.dart';
 import 'package:wrong_way/main.dart';
+import 'package:wrong_way/ui.dart';
 
 /// Stands in for the runtime: records commands, lets a test emit events.
 class FakeHost implements GameHost {
@@ -369,5 +370,39 @@ void main() {
     await tester.pumpAndSettle();
     expect(host.types.last, 'suspend_runtime');
     expect(find.text('world 01'), findsOneWidget);
+  });
+
+  testWidgets('tapping "world map" again and again leaves once', (tester) async {
+    final (host, _) = await openMenu(tester, []);
+    host.ready();
+    host.emit('level_started');
+    host.emit('pause_state_changed', {'paused': true});
+    for (var i = 0; i < 4; i++) {
+      host.emit('navigation_requested', {'target': 'exit'});
+    }
+    await tester.pumpAndSettle();
+    expect(find.text('world 01'), findsOneWidget);
+    // A tap that arrives while the level is fading out.
+    await tester.tap(find.text('1'));
+    await tester.pumpAndSettle();
+    host.emit('navigation_requested', {'target': 'exit'});
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 30));
+    host.emit('navigation_requested', {'target': 'exit'});
+    await tester.pumpAndSettle();
+    expect(find.text('world 01'), findsOneWidget);
+  });
+
+  testWidgets('a level opened twice by a double tap still leaves to the map', (tester) async {
+    final (host, _) = await openMenu(tester, ['w01_l01']);
+    host.ready();
+    final play = tester.widget<BlockButton>(find.byType(BlockButton).first).onPressed!;
+    play();
+    play();
+    await tester.pumpAndSettle();
+    host.emit('navigation_requested', {'target': 'exit'});
+    await tester.pumpAndSettle();
+    expect(find.text('world 01'), findsOneWidget);
+    expect(find.text('loading'), findsNothing);
   });
 }

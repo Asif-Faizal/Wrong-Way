@@ -57,7 +57,7 @@ godot --headless --path game -s tests/check_levels.gd -- 11       # a whole worl
 godot --headless --path game -s tests/check_levels.gd -- w11_l03  # one level
 ```
 
-It prints the true par and reports a level that cannot be finished, needs more than three swipes a second, or can leave the player stuck with no way to finish or fail. It marks a level `BEAMS NEED PERFECT TIMING` if its beams leave no time to react; do not ship a new level with that mark. Also add the world's size to `test_worlds_are_complete_and_in_order` and its number to the loops in `tools/build.sh`.
+It prints the true par and reports a level that cannot be finished, needs more than three swipes a second, or can leave the player stuck with no way to finish or fail. It also reports a level whose beams leave no time to react. Also add the world's size to `test_worlds_are_complete_and_in_order` and its number to the loops in `tools/build.sh`.
 
 `catalog.json` also holds `worlds`, each with its levels in playing order.
 

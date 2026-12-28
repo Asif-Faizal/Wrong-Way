@@ -43,3 +43,4 @@
 | 2026-12-28 | The home screen shows all ten worlds with their progress, and one big continue button at the bottom. Settings is an icon. | Asif: the home menu should feel better to use |
 | 2026-12-28 | Only someone who has not cleared a level sees the title. Everyone else goes from the splash to the home screen. | One tap less on every launch |
 | 2026-12-28 | The top left of the home screen is empty on purpose. | Room for something like lives, if they come |
+| 2026-12-28 | Lasers in 7-07, 8-10 and 10-03 fire every 3.5 s, not 2, by the same rule as 6-06. The level check now fails a level whose lasers leave no time to react. | The same fault as 6-06, not asked for by Asif |

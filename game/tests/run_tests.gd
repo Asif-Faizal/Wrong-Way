@@ -602,7 +602,8 @@ func test_back_key_does_not_quit_the_runtime() -> void:
 	eq(ProjectSettings.get_setting("application/config/quit_on_go_back"), false, "quit_on_go_back")
 
 
-func test_6_06_leaves_time_to_react() -> void:
-	# Asif could not dodge the first version. Two swipes a second, and 0.3 s
-	# clear of every beam, must be enough.
-	ok(Solver.seconds_with_care(LevelData.load_id("w06_l06"), 30, 18) > 0, "6-06 can be finished without perfect timing")
+func test_slowed_beams_leave_time_to_react() -> void:
+	# Asif could not dodge the first 6-06, and three more levels had the same
+	# fault. Two swipes a second, and 0.3 s clear of every beam, must be enough.
+	for id in ["w06_l06", "w07_l07", "w08_l10", "w10_l03"]:
+		ok(Solver.seconds_with_care(LevelData.load_id(id), 30, 18) > 0, "%s can be finished without perfect timing" % id)

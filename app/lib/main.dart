@@ -35,6 +35,6 @@ class WrongWayApp extends StatelessWidget {
         title: 'wrong way',
         debugShowCheckedModeBanner: false,
         theme: theme,
-        home: splash ? SplashScreen(app) : TitleScreen(app),
+        home: splash ? SplashScreen(app) : firstScreen(app),
       );
 }

@@ -6,7 +6,7 @@ The question: does a new player finish World 01, and want another go?
 
 About 20 to 30 minutes each. Three to five people is enough to see a pattern.
 
-1. If you have played on that phone, open **settings** and choose **start over**.
+1. If you have played on that phone, open **settings** and choose **start over**, then close the app and open it again.
 2. Hand over the phone on the title screen. Say only "it's a maze game". The first launch opens level 1-01 by itself.
 3. Do not explain anything. Note where they laugh, where they stop smiling, and where they ask you something.
 4. Afterwards ask: which level got you best? Which one felt unfair? Would you play World 02?
@@ -14,7 +14,7 @@ About 20 to 30 minutes each. Three to five people is enough to see a pattern.
 
 ## Playing it yourself
 
-- **levels** shows the world map. **unlock every level** at the bottom of the mechanic lab opens all of them.
+- A world's number on the home screen opens its map. **unlock every level** at the bottom of the mechanic lab opens all of them.
 - Every new trick has its own tests in the lab, with a timing you can change.
 - **rate this one** is on every results card.
 

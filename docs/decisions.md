@@ -39,3 +39,6 @@
 | 2026-12-23 | Losing the twin is a fail, but it does not have to reach the exit. | One objective in every level |
 | 2026-12-23 | The new lines in worlds 06 to 10 are drafts, and the World 05 ending now hints that there is more. | Not in the approved list |
 | 2026-12-28 | 2-10 turns every 2 s, not 5, so the first turn comes 2 s in. | Asif: the turn must come very early |
+| 2026-12-28 | The home screen shows all ten worlds with their progress, and one big continue button at the bottom. Settings is an icon. | Asif: the home menu should feel better to use |
+| 2026-12-28 | Only someone who has not cleared a level sees the title. Everyone else goes from the splash to the home screen. | One tap less on every launch |
+| 2026-12-28 | The top left of the home screen is empty on purpose. | Room for something like lives, if they come |

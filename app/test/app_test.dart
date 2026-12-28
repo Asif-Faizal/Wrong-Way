@@ -11,7 +11,7 @@ import 'package:wrong_way/game_session.dart';
 import 'package:wrong_way/host/game_host.dart';
 import 'package:wrong_way/host/protocol.dart';
 import 'package:wrong_way/main.dart';
-import 'package:wrong_way/ui.dart';
+import 'package:wrong_way/screens/menu_screen.dart';
 
 /// Stands in for the runtime: records commands, lets a test emit events.
 class FakeHost implements GameHost {
@@ -51,7 +51,8 @@ class FakeHost implements GameHost {
 Map<String, Object?> cleared(String run, int moves) =>
     {'run_id': run, 'level_id': 'w01_l07', 'moves': moves, 'par': 7, 'retries': 0, 'seconds': 3.2};
 
-/// Past the title, on the menu, as someone who has cleared [levels].
+/// On the menu as someone who has cleared [levels], or past the title and in the
+/// first level as someone who has cleared none.
 Future<(FakeHost, Store)> openMenu(WidgetTester tester, List<String> levels) async {
   tester.view.physicalSize = const Size(400, 1500);
   tester.view.devicePixelRatio = 1;
@@ -64,7 +65,7 @@ Future<(FakeHost, Store)> openMenu(WidgetTester tester, List<String> levels) asy
     await store.recordRun({'run_id': l, 'level_id': l, 'moves': 9, 'par': 9, 'seconds': 3});
   }
   await tester.pumpWidget(WrongWayApp(App(readCatalog(), store, GameSession(host, store)), splash: false));
-  await tester.tap(find.text('tap anywhere'));
+  if (levels.isEmpty) await tester.tap(find.text('tap anywhere'));
   await tester.pumpAndSettle();
   return (host, store);
 }
@@ -275,7 +276,7 @@ void main() {
   testWidgets('a finished world opens the next one', (tester) async {
     final first = readCatalog().worlds.first.levels;
     final (host, store) = await openMenu(tester, first.sublist(0, first.length - 1));
-    await tester.tap(find.text('levels'));
+    await tester.tap(find.bySemanticsLabel(RegExp('^world 01')));
     await tester.pumpAndSettle();
     expect(find.text('locked. finish this one first.'), findsOneWidget);
     await store.recordRun({'run_id': 'z', 'level_id': first.last, 'moves': 9, 'par': 9, 'seconds': 3});
@@ -295,10 +296,50 @@ void main() {
     expect(find.text('2-01 no going back'), findsOneWidget, reason: 'continue follows into the new world');
   });
 
+  testWidgets('home shows every world, and a locked one says why', (tester) async {
+    final (host, store) = await openMenu(tester, ['w01_l01', 'w01_l02']);
+    expect(find.text('tap anywhere'), findsNothing, reason: 'the title is for someone new');
+    expect(find.text('2 of 128 cleared'), findsOneWidget);
+    expect(find.bySemanticsLabel('world 01, the beginning, 2 of 20 cleared, you are here'), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp(r'^world \d\d, .*locked$')), findsNWidgets(9));
+    await tester.tap(find.bySemanticsLabel(RegExp('^world 03')));
+    await tester.pumpAndSettle();
+    expect(find.text('locked.\nfinish world 02 first.'), findsOneWidget);
+    expect(host.sent, isEmpty);
+    await store.saveSettings(store.settings.copyWith(unlockAll: true));
+    await tester.pumpAndSettle();
+    await tester.tap(find.bySemanticsLabel(RegExp('^world 03')));
+    await tester.pumpAndSettle();
+    expect(find.text('0 of 12 cleared'), findsOneWidget);
+    await tester.tap(find.byTooltip('back'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('locked.'), findsNothing);
+  });
+
+  testWidgets('with everything cleared, the big button opens the last world', (tester) async {
+    await openMenu(tester, readCatalog().order);
+    await tester.tap(find.text('all 128 cleared. for now.'));
+    await tester.pumpAndSettle();
+    expect(find.text('world 10'), findsOneWidget);
+  });
+
+  testWidgets('home fits small screens and large text', (tester) async {
+    await openMenu(tester, ['w01_l01']);
+    for (final (size, scale) in [(const Size(320, 480), 1.0), (const Size(360, 640), 2.0), (const Size(844, 390), 1.0), (const Size(800, 1280), 1.0)]) {
+      tester.view.physicalSize = size;
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull, reason: '$size at $scale');
+      await tester.ensureVisible(find.text('continue'));
+      expect(find.text('continue').hitTestable(), findsOneWidget, reason: '$size at $scale');
+    }
+  });
+
   testWidgets('start over asks first, then keeps playtest data', (tester) async {
     final (_, store) = await openMenu(tester, ['w01_l01']);
     await store.addFeedback({'note': 'x'});
-    await tester.tap(find.text('settings'));
+    await tester.tap(find.byTooltip('settings'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('start over'));
     await tester.pumpAndSettle();
@@ -396,7 +437,7 @@ void main() {
   testWidgets('a level opened twice by a double tap still leaves to the map', (tester) async {
     final (host, _) = await openMenu(tester, ['w01_l01']);
     host.ready();
-    final play = tester.widget<BlockButton>(find.byType(BlockButton).first).onPressed!;
+    final play = tester.widget<PlayButton>(find.byType(PlayButton)).onPressed;
     play();
     play();
     await tester.pumpAndSettle();

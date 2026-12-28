@@ -53,6 +53,8 @@ class _GameScreenState extends State<GameScreen> {
   void _play() => _session.play(
         widget.levels[_at],
         params: widget.params,
+        help: widget.mechanic == null,
+        canSkip: widget.levels[_at] != widget.app.catalog.order.last,
         nav: [
           if (_at + 1 < widget.levels.length) const NavChoice('next', 'next', primary: true),
           if (labEnabled) const NavChoice('feedback', 'rate this one'),

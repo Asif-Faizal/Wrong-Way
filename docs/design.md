@@ -81,6 +81,23 @@ Most of these maps came from a search over random mazes that keeps the ones with
 
 Twenty levels in `catalog.json` order. Each mechanic gets an introduction, then a twist, then a combination. A level opens when the one before it is cleared. 1-01 says "swipe up." and nothing else is explained. 1-20 has its exit right behind the start, shut until both switches at the far end are pressed.
 
+## Help and favours
+
+`Help` offers help in a level after 3 fails, 90 seconds or three times par in moves. Then "ask a favour" is on the fail card and the pause card. A level where nothing can kill you says once that help is under pause.
+
+| Help | Favours | What it does |
+|---|---|---|
+| A nudge | Free, one per level | One true line from `levels/nudges.json`, about what goes wrong most |
+| Some of the way | 1 | A new attempt with the first third of the route marked |
+| All of the way | 2, or 1 after the first third | A new attempt with the whole route marked |
+| Skip | 3 | The next level opens. This one stays uncleared |
+
+The next three cells are numbered on the board. Leaving the route hides the numbers until the next attempt. They say where, not when. A paid route stays until the level is cleared. Hints are interface, so they never lie.
+
+Flutter keeps the balance (`Store`): 3 to start, 1 for every 4 levels cleared the first time, 9 at most. Godot asks, Flutter decides. A level cleared with a marked route counts, but gets no par line until it is cleared at par without one. There is no help in the Mechanic Lab.
+
+`levels/routes.json` holds a route for every level, solved at a human pace and clear of beams. It can take a few moves more than par. Solving takes up to a minute for one level, so it is done with `tools/build.sh routes`, never on the phone.
+
 ## Progress
 
 Flutter keeps the best result per level, saved once per run. The Mechanic Lab can unlock every level for testers. **Start over** in settings forgets progress but keeps playtest data, for handing the phone to someone new.

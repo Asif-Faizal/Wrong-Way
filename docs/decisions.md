@@ -44,3 +44,7 @@
 | 2026-12-28 | Only someone who has not cleared a level sees the title. Everyone else goes from the splash to the home screen. | One tap less on every launch |
 | 2026-12-28 | The top left of the home screen is empty on purpose. | Room for something like lives, if they come |
 | 2026-12-28 | Lasers in 7-07, 8-10 and 10-03 fire every 3.5 s, not 2, by the same rule as 6-06. The level check now fails a level whose lasers leave no time to react. | The same fault as 6-06, not asked for by Asif |
+| 2026-12-28 | Hints and skips are paid with favours, which are earned by playing. No lives in normal play: failing is how you learn here. Lives come later, in an optional replay of a finished world. | Asif approved the plan |
+| 2026-12-28 | A hint always starts a new attempt. | In 26 levels at least 30% of the positions you can reach are already lost |
+| 2026-12-28 | A paid route is kept when you leave the level, and is gone once it is cleared. | Nobody should pay twice for the same thing |
+| 2026-12-28 | The nudges and "well done us." are drafts. | Not in the approved list |

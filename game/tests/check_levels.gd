@@ -4,6 +4,7 @@ extends SceneTree
 ## it loads, it can be finished, its par is the true minimum, the solution
 ## replays, and from world 02 on it can be finished at three swipes a second
 ## and nobody can get stuck without either an exit or a way to fail.
+## Its saved route, which hints show, must win at a human pace.
 ## Beams must also leave time to react, see Solver.seconds_with_care.
 ## Prints one line per level, handy while designing.
 
@@ -45,6 +46,8 @@ func _check(id: String, world: int) -> void:
 		return
 	if s.moves != d.par:
 		_bad(id, "par is %d, should be %d" % [d.par, s.moves])
+	if not Solver.follows(d, Help.saved_route(id)):
+		_bad(id, "its hint does not lead to the exit, run tools/build.sh routes")
 	if not _replays(d, s.actions, Sim.MOVE_TICKS):
 		_bad(id, "the solution does not replay")
 	var note := ""

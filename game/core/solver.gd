@@ -33,16 +33,87 @@ static func explore(level: LevelData, pace := HUMAN_TICKS) -> Dictionary:
 ## The quickest finish at this pace, in seconds, for someone who stays out of a
 ## beam for `margin` ticks before and after it is on. -1 if there is none.
 static func seconds_with_care(level: LevelData, pace := CALM_TICKS, margin := BEAM_MARGIN) -> float:
-	var beams := level.beams.duplicate(true)
-	for b in level.beams:
-		b.on_ticks += 2 * margin
-		b.offset_ticks = posmod(b.offset_ticks - margin, b.every_ticks)
+	var beams := _widen_beams(level, margin)
 	var seconds: float = explore(level, pace).seconds
 	level.beams = beams
 	return seconds
 
 
-static func _run(level: LevelData, pace: int, everything: bool) -> Dictionary:
+## Makes every beam longer at both ends. Returns the beams as they were.
+static func _widen_beams(level: LevelData, margin := BEAM_MARGIN) -> Array[Dictionary]:
+	var beams := level.beams.duplicate(true)
+	for b in level.beams:
+		b.on_ticks += 2 * margin
+		b.offset_ticks = posmod(b.offset_ticks - margin, b.every_ticks)
+	return beams
+
+
+## The way through for a hint: every cell to go to, in order, for someone who
+## plays at a human pace. A slide counts as the cell it ends on, a door as the
+## door you walk into. Empty if there is no such way.
+static func route(level: LevelData) -> Array[Vector2i]:
+	var pace := HUMAN_TICKS if level.beams.is_empty() else CALM_TICKS
+	var beams := _widen_beams(level)
+	var solution := solve(level, pace)
+	level.beams = beams
+	var cells: Array[Vector2i] = []
+	if not solution.solved:
+		return cells
+	var sim := Sim.new(level)
+	sim.start()
+	for a in solution.actions:
+		if a != Vector2i.ZERO:
+			sim.request_move(a)
+		for i in pace:
+			sim.tick()
+	for i in level.delay_ticks:
+		sim.tick()
+	for e in sim.events:
+		if e.type == "moved":
+			cells.append(e.to)
+	return cells if sim.state == Sim.State.COMPLETED else ([] as Array[Vector2i])
+
+
+## Whether going to exactly these cells, waiting wherever that helps, finishes
+## the level at a human pace. Far quicker than solving it.
+static func follows(level: LevelData, cells: Array[Vector2i]) -> bool:
+	var pace := HUMAN_TICKS if level.beams.is_empty() else CALM_TICKS
+	var beams := _widen_beams(level)
+	var lag := level.delay_ticks
+	level.delay_ticks = 0
+	var cycle := _cycle(level)
+	var here := [_first(level, cycle, lag)]
+	var won := false
+	for i in cells.size():
+		var target: Vector2i = level.doors.get(cells[i], cells[i])
+		var seen := {}
+		var next := {}
+		while not here.is_empty():
+			var n: Dictionary = here.pop_back()
+			var key := _key(n)
+			if seen.has(key):
+				continue
+			seen[key] = true
+			if cycle > 1:
+				var waited := _step(level, n, Vector2i.ZERO, cycle, pace)
+				if not waited.is_empty() and not waited.failed:
+					here.append(waited)
+			for dir in Rules.DIRS.values():
+				var moved := _step(level, n, dir, cycle, pace)
+				if not moved.is_empty() and not moved.failed and moved.p == target:
+					next[_key(moved)] = moved
+					won = moved.done
+		here = next.values()
+		if here.is_empty():
+			won = false
+			break
+	level.delay_ticks = lag
+	level.beams = beams
+	return won
+
+
+## Ticks after which everything timed is back where it started.
+static func _cycle(level: LevelData) -> int:
 	var cycle := 1
 	for w in level.walls:
 		cycle = _lcm(cycle, w.beat_ticks * w.path.size())
@@ -52,6 +123,11 @@ static func _run(level: LevelData, pace: int, everything: bool) -> Dictionary:
 		cycle = _lcm(cycle, b.every_ticks)
 	if level.turn_ticks > 0:
 		cycle = _lcm(cycle, level.turn_ticks * 4)
+	return cycle
+
+
+static func _run(level: LevelData, pace: int, everything: bool) -> Dictionary:
+	var cycle := _cycle(level)
 	var lag := level.delay_ticks
 	level.delay_ticks = 0
 	var result := _explore(level, cycle, lag, pace) if everything else _search(level, cycle, lag, pace)

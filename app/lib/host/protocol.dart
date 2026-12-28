@@ -7,12 +7,13 @@ const protocolVersion = 1;
 const commandTypes = {
   'initialize_game', 'load_level', 'start_level', 'pause_game', 'resume_game',
   'restart_level', 'update_game_settings', 'set_debug_options', 'suspend_runtime',
+  'update_help',
 };
 
 const eventTypes = {
   'runtime_ready', 'level_loaded', 'level_started', 'level_completed', 'level_failed',
   'level_restarted', 'pause_state_changed', 'mechanic_event', 'playtest_metrics',
-  'runtime_error', 'navigation_requested',
+  'runtime_error', 'navigation_requested', 'help_requested',
 };
 
 class GameEvent {

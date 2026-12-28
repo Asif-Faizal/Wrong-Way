@@ -42,6 +42,7 @@ class WorldScreen extends StatelessWidget {
                     name: app.catalog.levelName(id),
                     best: store.best(id),
                     next: id == next,
+                    skipped: store.skipped(id),
                     onTap: store.isOpen(app.catalog.order, id)
                         ? () => openLevel(Navigator.of(context), app, world, id, mapIsOpen: true)
                         : null,
@@ -53,8 +54,11 @@ class WorldScreen extends StatelessWidget {
                 style: const TextStyle(fontWeight: FontWeight.w700)),
             if (done > 0) ...[
               const SizedBox(height: 4),
-              const Dim('the small number is your fewest moves. a line under it means par.'),
+              const Dim('the small number is your fewest moves. a line under it means par, without a marked route.'),
             ],
+            const SizedBox(height: 4),
+            Text('${store.favours} favour${store.favours == 1 ? '' : 's'} left. ask when you are stuck.',
+                style: const TextStyle(color: silver, fontSize: 14, height: 1.4)),
             const SizedBox(height: 20),
             if (at + 1 < worlds.length)
               _WorldLink(worlds[at + 1],
@@ -81,22 +85,22 @@ class _WorldLink extends StatelessWidget {
 }
 
 class _Cell extends StatelessWidget {
-  const _Cell({required this.number, required this.name, required this.best, required this.next, this.onTap});
+  const _Cell({required this.number, required this.name, required this.best, required this.next, required this.skipped, this.onTap});
   final String number, name;
   final Map<String, Object?>? best;
-  final bool next;
+  final bool next, skipped;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final cleared = best != null;
-    final atPar = cleared && (best!['moves']! as num) <= (best!['par'] as num? ?? 0);
+    final atPar = cleared && best!['helped'] != true && (best!['moves']! as num) <= (best!['par'] as num? ?? 0);
     final ink = cleared ? black : (onTap == null ? silver : white);
     return Semantics(
       button: true,
       enabled: onTap != null,
       excludeSemantics: true,
-      label: '$name, ${cleared ? 'cleared in ${best!['moves']} moves${atPar ? ', par' : ''}' : onTap == null ? 'locked' : next ? 'next' : 'not cleared'}',
+      label: '$name, ${cleared ? 'cleared in ${best!['moves']} moves${atPar ? ', par' : ''}' : onTap == null ? 'locked' : skipped ? 'skipped' : next ? 'next' : 'not cleared'}',
       onTap: onTap,
       child: Material(
         color: cleared ? white : (onTap == null ? charcoal : black),
@@ -104,7 +108,9 @@ class _Cell extends StatelessWidget {
         child: InkWell(
           onTap: onTap,
           child: Stack(alignment: Alignment.center, children: [
-            Text(number, style: display(26).copyWith(color: ink)),
+            Text(number, style: display(26).copyWith(color: skipped ? silver : ink)),
+            if (skipped)
+              const Positioned(bottom: 7, child: Text('skipped', style: TextStyle(color: silver, fontSize: 12, height: 1.15))),
             if (cleared)
               Positioned(
                 bottom: 7,

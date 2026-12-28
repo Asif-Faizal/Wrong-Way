@@ -3,7 +3,7 @@ extends Node2D
 ## every gameplay decision is made by Sim.
 
 const SWIPE := 24.0
-const RUNTIME_VERSION := "0.4.0"
+const RUNTIME_VERSION := "0.5.0"
 const BORED_AFTER := 8.0
 const SIT_AFTER := 20.0
 const DEFAULT_NAV := [{"id": "exit", "label": "leave", "primary": false}]
@@ -16,6 +16,7 @@ var twin := Walker.new()    # does what you do, the wrong way round
 var hud := Hud.new()
 var sim: Sim
 var mischief: Mischief
+var help: Help
 
 var session := ""
 var nav: Array = DEFAULT_NAV
@@ -28,6 +29,10 @@ var _run := 1
 var _attempt := 1
 var _fails := 0
 var _bonks := 0
+var _walked := 0  # moves in every attempt of this run
+var _offered := false
+var _asked := false  # waiting for the app to answer
+var _under := {}     # the card that was up before the help card
 var _lines: Array[String] = []
 var _exit_moves := 0
 var _played := 0.0
@@ -103,6 +108,8 @@ func _on_message(text: String) -> void:
 				_restart()
 		"update_game_settings":
 			_apply_settings(c.payload)
+		"update_help":
+			_help_answered(c.payload)
 		"set_debug_options":
 			debug_overlay = OS.is_debug_build() and c.payload.get("overlay", false) == true
 		"suspend_runtime":
@@ -144,6 +151,9 @@ func _load(new_session: String, payload: Dictionary) -> void:
 		covered[side] = clampf(part, 0.0, 0.2) if part is float or part is int else 0.0
 	sim = Sim.new(data)
 	mischief = Mischief.new()
+	help = Help.new(data)
+	help.update(payload.get("help"))
+	_asked = false
 	_run = 1
 	_new_run()
 	board.setup(sim)
@@ -165,6 +175,8 @@ func _unload() -> void:
 		return
 	_send_metrics()
 	sim = null
+	help = null
+	board.marks.clear()
 	board.sim = null
 	board.visible = false
 	walker.visible = false
@@ -185,6 +197,8 @@ func _new_run() -> void:
 	_attempt = 1
 	_fails = 0
 	_bonks = 0
+	_walked = 0
+	_offered = false
 	_played = 0.0
 	_lines.clear()
 	_outcome_sent = false
@@ -193,7 +207,10 @@ func _new_run() -> void:
 func _begin_attempt() -> void:
 	sim.reset()
 	mischief.begin_attempt()
+	mischief.helped = help.marks != ""
+	help.begin_attempt()
 	board.clear()
+	board.marks = help.ahead()
 	hud.card = {}
 	hud.chips.clear()
 	_show_rules()
@@ -229,6 +246,7 @@ func _restart() -> void:
 		_send_metrics()  # the finished run, before its numbers are cleared
 		_run += 1
 		_new_run()
+		help.marks = ""  # cleared, so the next run is their own again
 	else:
 		_attempt += 1
 	_begin_attempt()
@@ -246,6 +264,7 @@ func _pause(reason: String) -> void:
 	hud.card = {"title": "paused", "body": "%s %s" % [sim.level.code, sim.level.name], "buttons": [
 		{"id": "resume", "label": "resume", "primary": true},
 		{"id": "restart", "label": "restart"},
+	] + _help_button() + [
 		{"id": "exit", "label": _exit_label()},
 	]}
 	hud.layout()
@@ -287,6 +306,16 @@ func _press(id: String) -> void:
 			_resume()
 		"restart", "retry":
 			_restart()
+		"help":
+			_open_help()
+		"help_back":
+			hud.card = _under
+			hud.layout()
+		"help_nudge":
+			help.ask_nudge()
+			_show_help()
+		"help_some", "help_all", "help_skip":
+			_ask(id.trim_prefix("help_"))
 		_:
 			_send_metrics()
 			_send("navigation_requested", {"target": id})
@@ -324,6 +353,7 @@ func _physics_process(delta: float) -> void:
 	_show_rules()
 	if sim.state == Sim.State.PLAYING:
 		_check_idle()
+		_check_stuck()
 	if debug_overlay:
 		hud.debug_text = "tick %d  pos %s  reversed %s" % [sim.tick_count, sim.pos, sim.rules.reversed]
 		hud.queue_redraw()
@@ -364,6 +394,82 @@ func _check_idle() -> void:
 		walker.play("bored")
 
 
+# --- help -------------------------------------------------------------------
+
+func _help_offered() -> bool:
+	return help.offered(_fails, _played, _walked)
+
+
+func _help_button() -> Array:
+	return [{"id": "help", "label": "ask a favour"}] if _help_offered() else []
+
+
+## Some levels cannot be failed, so nobody would see the button on the fail
+## card. Says once where it is.
+func _check_stuck() -> void:
+	if _offered or not _help_offered() or hud.line != "":
+		return
+	_offered = true
+	if help.marks == "" and _fails == 0:
+		hud.line = "stuck? help is under pause."
+		hud.pause_pulse = 2.4
+		hud.queue_redraw()
+
+
+func _open_help() -> void:
+	_under = hud.card
+	_show_help()
+
+
+func _show_help(note := "") -> void:
+	var buttons := []
+	if help.nudge == "":
+		buttons.append({"id": "help_nudge", "label": "a nudge · free"})
+	for o in help.options:
+		buttons.append({"id": "help_" + o.id, "label": "%s · %s" % [Help.NAMES[o.id], _count(o.cost)], "dim": o.cost > help.favours})
+	buttons.append({"id": "help_back", "label": "never mind" if help.nudge == "" else "back"})
+	hud.card = {"title": "favours", "body": "you have %d" % help.favours, "line": note if note != "" else help.nudge, "buttons": buttons}
+	hud.layout()
+
+
+static func _count(favours: float) -> String:
+	return "%d favour%s" % [favours, "" if favours == 1 else "s"]
+
+
+## The app keeps the balance, so it decides. One question at a time.
+func _ask(id: String) -> void:
+	for o in help.options:
+		if o.id == id and o.cost > help.favours:
+			_show_help("%s short. clear levels to earn more." % _count(o.cost - help.favours))
+			return
+	if not _asked:
+		_asked = true
+		_send("help_requested", {"id": id})
+
+
+func _help_answered(answer: Dictionary) -> void:
+	if help == null:
+		return
+	help.update(answer)
+	if answer.get("earned", 0) > 0:
+		for c in [_next_card, hud.card]:
+			if c.get("title") == "cleared":
+				c["note"] = "+%s" % _count(answer.earned)
+		hud.layout()
+	if not _asked:
+		return
+	_asked = false
+	match answer.get("granted"):
+		"some", "all":
+			help.used.append(answer.granted)
+			_restart()
+		"skip":
+			help.used.append("skip")
+			_press("next")
+		_:
+			_show_help()
+
+
 ## Turns one Sim event into motion, sound, a line and, if useful, a message.
 func _show(e: Dictionary) -> void:
 	var reply := mischief.respond(e, sim)
@@ -372,6 +478,9 @@ func _show(e: Dictionary) -> void:
 			board.trail[e.from] = true
 			for c in e.path.slice(0, -1):
 				board.trail[c] = true
+			_walked += 1
+			help.moved(e.to)
+			board.marks = help.ahead()
 			hud.moves = sim.moves
 			hud.line = ""
 			hud.queue_redraw()
@@ -486,6 +595,8 @@ func _say(reply: Dictionary, about_lock := false) -> void:
 
 func _show_fail(e: Dictionary, reply: Dictionary) -> void:
 	_fails += 1
+	help.failed(e, sim, mischief.slid(), mischief.broke(e.cell))
+	board.marks.clear()
 	_drop_touch()
 	if e.reason == "trapdoor":
 		board.open_trapdoor(e.cell)
@@ -511,7 +622,7 @@ func _show_fail(e: Dictionary, reply: Dictionary) -> void:
 			twin.play_after_hop("flat")
 		_sound("spike" if e.reason == "spiked" else "zap" if e.reason == "zapped" else "thud")
 	_buzz(60)
-	_next_card = {"title": "lost the twin" if e.reason == "lost" else e.reason, "body": "tap anywhere to retry", "tap_anywhere": true}
+	_next_card = {"title": "lost the twin" if e.reason == "lost" else e.reason, "body": "tap anywhere to retry", "tap_anywhere": true, "buttons": _help_button()}
 	_card_in = card_in
 	_send("level_failed", {
 		"run_id": _run_id(), "attempt": _attempt, "reason": e.reason, "cell": [e.cell.x, e.cell.y],
@@ -536,7 +647,7 @@ func _show_clear(reply: Dictionary) -> void:
 	_outcome_sent = true
 	_send("level_completed", {
 		"run_id": _run_id(), "level_id": sim.level.id, "content_version": sim.level.content_version,
-		"moves": sim.moves, "par": sim.level.par, "retries": retries,
+		"moves": sim.moves, "par": sim.level.par, "retries": retries, "helped": help.marks != "",
 		"seconds": snappedf(sim.seconds(), 0.01), "line_id": reply.get("id", ""),
 	})
 
@@ -552,6 +663,7 @@ func _send_metrics() -> void:
 	_send("playtest_metrics", {
 		"run_id": _run_id(), "level_id": sim.level.id, "attempts": _attempt, "fails": _fails,
 		"bonks": _bonks, "seconds_played": snappedf(_played, 0.1), "lines": _lines.duplicate(),
+		"help_offered": _help_offered(), "help_used": help.used.duplicate(),
 	})
 
 

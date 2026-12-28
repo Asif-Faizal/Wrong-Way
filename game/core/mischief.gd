@@ -8,6 +8,7 @@ const RUSH_TICKS := 9  # 150 ms at 60 ticks a second
 
 var table: Dictionary
 var fails := 0
+var helped := false  # this attempt has a marked route
 
 var _per_level := {}
 var _per_attempt := {}
@@ -92,7 +93,7 @@ func respond(event: Dictionary, sim: Sim) -> Dictionary:
 			_last_fail = event
 			return _pick("fail", signals, sim)
 		"completed":
-			return _pick("clear", {"at_par": sim.moves <= sim.level.par, "fails": fails, "revealed": _revealed, "level": sim.level.id, "tricky": not sim.level.mechanics.is_empty()}, sim)
+			return _pick("clear", {"helped": helped, "at_par": not helped and sim.moves <= sim.level.par, "fails": fails, "revealed": _revealed, "level": sim.level.id, "tricky": not sim.level.mechanics.is_empty()}, sim)
 		"idle":
 			return _pick("idle", {}, sim)
 	return {}
@@ -141,7 +142,7 @@ func _eligible(e: Dictionary, s: Dictionary) -> bool:
 	if _per_attempt.get(e.id, 0) >= e.get("per_attempt", 9999):
 		return false
 	var w: Dictionary = e.when
-	for key in ["reason", "same_spot", "rushing", "horizontal", "at_par", "revealed", "visit", "hidden_floor", "delayed", "just_turned", "broke", "slid", "just_rewritten", "level", "fails", "tricky"]:
+	for key in ["reason", "same_spot", "rushing", "horizontal", "at_par", "revealed", "visit", "hidden_floor", "delayed", "just_turned", "broke", "slid", "just_rewritten", "level", "fails", "tricky", "helped"]:
 		if w.has(key) and s.get(key) != w[key]:
 			return false
 	if w.has("min_visit") and s.visit < w.min_visit:
@@ -171,3 +172,13 @@ static func _exit_distance(sim: Sim) -> int:
 
 func is_rushing() -> bool:
 	return _rushing
+
+
+## Whether the last move ended in a slide.
+func slid() -> bool:
+	return _slid
+
+
+## Whether this cell was cracked floor until they stepped off it.
+func broke(cell: Vector2i) -> bool:
+	return _broken.has(cell)

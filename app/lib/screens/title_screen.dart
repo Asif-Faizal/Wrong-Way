@@ -61,7 +61,7 @@ class _SplashScreenState extends State<SplashScreen> {
   }
 
   void _go() {
-    if (mounted) Navigator.pushReplacement(context, cut<void>(TitleScreen(widget.app)));
+    if (mounted) Navigator.pushReplacement(context, cut<void>(firstScreen(widget.app)));
   }
 
   @override
@@ -122,6 +122,10 @@ class _Filling extends CustomPainter {
   @override
   bool shouldRepaint(_Filling old) => old.part != part;
 }
+
+/// The title is for someone new. Anyone who has cleared a level goes home, where
+/// the way back into the game is one tap.
+Widget firstScreen(App app) => app.catalog.order.any(app.store.cleared) ? MenuScreen(app) : TitleScreen(app);
 
 /// "wrong way", an arrow, and someone walking against it.
 class TitleScreen extends StatelessWidget {

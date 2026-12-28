@@ -158,7 +158,7 @@ const server = http.createServer((q, r) => {
 	await page.getByRole('switch', { name: 'unlock every level' }).click();
 	await scroll(-9000);
 	await press('back');
-	await press(/^levels/);
+	await press(/^world 01/);
 	await page.waitForTimeout(400);
 	await shot('8-map-unlocked');
 	await page.getByRole('button', { name: /^1-16/ }).click();

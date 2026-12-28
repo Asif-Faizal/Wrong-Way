@@ -1,6 +1,6 @@
 {
  "schema_version": 1,
- "content_version": 1,
+ "content_version": 2,
  "level_id": "w02_l10",
  "world_id": 2,
  "code": "2-10",
@@ -23,5 +23,5 @@
   "#CS#.C#",
   "#P#####"
  ],
- "turn": 5
+ "turn": 2
 }

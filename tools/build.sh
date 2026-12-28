@@ -8,7 +8,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 GODOT=${GODOT:-godot}
-BUILD=${BUILD:-0.4.2-$(git rev-parse --short HEAD 2>/dev/null || echo dev)}
+BUILD=${BUILD:-0.4.3-$(git rev-parse --short HEAD 2>/dev/null || echo dev)}
 DEFINES=(--dart-define=LAB=true "--dart-define=BUILD=$BUILD")
 
 sync() { cp game/levels/catalog.json app/assets/catalog.json; }
@@ -54,7 +54,9 @@ apk)
 	[ "${ANDROID_ABI:-arm64-v8a}" = x86_64 ] && target=android-x64 || target=android-arm64
 	rm -rf "$assets" && mkdir -p "$assets" build
 	"$GODOT" --headless --path game --export-pack Android ../build/game.zip
-	unzip -q build/game.zip -d "$assets"
+	# -DD: the export dates every file the same, and Gradle then misses an edit
+	# that keeps a file's size, such as "turn": 5 to 2.
+	unzip -q -DD build/game.zip -d "$assets"
 	(cd app && flutter build apk --release --target-platform "$target" "${DEFINES[@]}")
 	cp app/build/app/outputs/flutter-apk/app-release.apk build/wrong-way-playtest.apk
 	;;

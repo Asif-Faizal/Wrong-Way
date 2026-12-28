@@ -4,6 +4,8 @@ extends SceneTree
 ## it loads, it can be finished, its par is the true minimum, the solution
 ## replays, and from world 02 on it can be finished at three swipes a second
 ## and nobody can get stuck without either an exit or a way to fail.
+## It also marks levels whose beams leave no time to react. That is a note and
+## not a failure, because some older levels are like that.
 ## Prints one line per level, handy while designing.
 
 var _failed := 0
@@ -52,6 +54,8 @@ func _check(id: String, world: int) -> void:
 		if walk.seconds < 0:
 			_bad(id, "too fast for people")
 		note = ", at least %.1f s by hand, %d states" % [walk.seconds, walk.states]
+		if not d.beams.is_empty() and Solver.seconds_with_care(d) < 0:
+			note += ", BEAMS NEED PERFECT TIMING"
 		if not walk.traps.is_empty():
 			_bad(id, "stuck in %d ways, such as at %s" % [walk.traps.size(), walk.traps[0][0]])
 	print("ok %s %s: par %d%s" % [id, d.name, s.moves, note])

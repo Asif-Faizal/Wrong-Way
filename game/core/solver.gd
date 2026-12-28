@@ -9,6 +9,11 @@ extends RefCounted
 const WAIT_TICKS := Sim.MOVE_TICKS
 ## Three swipes a second. A level that needs more than this is a reflex test.
 const HUMAN_TICKS := 20
+## A person also reacts late and keeps clear of a beam that is about to fire.
+## The solver has perfect timing, so beam levels are walked again at this pace
+## with every beam this much longer at both ends.
+const CALM_TICKS := 24
+const BEAM_MARGIN := 12
 
 
 ## Returns {solved, moves, actions, seconds}. Actions are swipes, one every
@@ -21,8 +26,20 @@ static func solve(level: LevelData, pace := WAIT_TICKS) -> Dictionary:
 ## states}: the quickest finish (-1 if there is none), and the states from which
 ## the level can neither be finished nor failed, so they would have to find the
 ## pause button.
-static func explore(level: LevelData) -> Dictionary:
-	return _run(level, HUMAN_TICKS, true)
+static func explore(level: LevelData, pace := HUMAN_TICKS) -> Dictionary:
+	return _run(level, pace, true)
+
+
+## The quickest finish at this pace, in seconds, for someone who stays out of a
+## beam for `margin` ticks before and after it is on. -1 if there is none.
+static func seconds_with_care(level: LevelData, pace := CALM_TICKS, margin := BEAM_MARGIN) -> float:
+	var beams := level.beams.duplicate(true)
+	for b in level.beams:
+		b.on_ticks += 2 * margin
+		b.offset_ticks = posmod(b.offset_ticks - margin, b.every_ticks)
+	var seconds: float = explore(level, pace).seconds
+	level.beams = beams
+	return seconds
 
 
 static func _run(level: LevelData, pace: int, everything: bool) -> Dictionary:

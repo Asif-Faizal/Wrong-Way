@@ -600,3 +600,9 @@ func test_protocol_round_trip_uses_whole_numbers() -> void:
 
 func test_back_key_does_not_quit_the_runtime() -> void:
 	eq(ProjectSettings.get_setting("application/config/quit_on_go_back"), false, "quit_on_go_back")
+
+
+func test_6_06_leaves_time_to_react() -> void:
+	# Asif could not dodge the first version. Two swipes a second, and 0.3 s
+	# clear of every beam, must be enough.
+	ok(Solver.seconds_with_care(LevelData.load_id("w06_l06"), 30, 18) > 0, "6-06 can be finished without perfect timing")

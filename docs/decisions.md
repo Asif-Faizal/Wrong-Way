@@ -39,3 +39,4 @@
 | 2026-12-23 | Losing the twin is a fail, but it does not have to reach the exit. | One objective in every level |
 | 2026-12-23 | The new lines in worlds 06 to 10 are drafts, and the World 05 ending now hints that there is more. | Not in the approved list |
 | 2026-12-28 | 2-10 turns every 2 s, not 5, so the first turn comes 2 s in. | Asif: the turn must come very early |
+| 2026-12-28 | Every laser in 6-06 fires every 5 s, not 3, and the two side lasers fire together. It must work at two swipes a second, staying 0.3 s clear of each shot. | Asif could not dodge them. Our check assumed perfect timing |

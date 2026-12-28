@@ -1,0 +1,36 @@
+{
+ "schema_version": 1,
+ "content_version": 1,
+ "level_id": "w08_l02",
+ "world_id": 8,
+ "code": "8-02",
+ "name": "not the same door",
+ "mechanics": [
+  "doors"
+ ],
+ "objective": {
+  "type": "reach_exit"
+ },
+ "par": 15,
+ "map": [
+  "####X",
+  "D#D..",
+  ".#_DD",
+  "....#",
+  "####D",
+  "...D.",
+  "P####"
+ ],
+ "doors": [
+  [
+   [3, 5],
+   [4, 4],
+   [0, 1]
+  ],
+  [
+   [2, 1],
+   [4, 2],
+   [3, 2]
+  ]
+ ]
+}

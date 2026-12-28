@@ -1,0 +1,39 @@
+{
+ "schema_version": 1,
+ "content_version": 1,
+ "level_id": "w10_l02",
+ "world_id": 10,
+ "code": "10-02",
+ "name": "sorry about the door",
+ "mechanics": [
+  "doors",
+  "conditional_exit",
+  "spikes"
+ ],
+ "objective": {
+  "type": "reach_exit"
+ },
+ "par": 23,
+ "map": [
+  "##X##",
+  "#D.2D",
+  "D#D_.",
+  ".131#",
+  "#.#D#",
+  "3.#.#",
+  "D#S33",
+  "###P#"
+ ],
+ "doors": [
+  [
+   [0, 2],
+   [4, 1],
+   [2, 2]
+  ],
+  [
+   [3, 4],
+   [1, 1],
+   [0, 6]
+  ]
+ ]
+}

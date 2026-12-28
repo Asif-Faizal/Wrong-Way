@@ -1,0 +1,38 @@
+{
+ "schema_version": 1,
+ "content_version": 1,
+ "level_id": "w09_l10",
+ "world_id": 9,
+ "code": "9-10",
+ "name": "separate entrances",
+ "mechanics": [
+  "doors",
+  "conditional_exit",
+  "twin"
+ ],
+ "objective": {
+  "type": "reach_exit"
+ },
+ "par": 24,
+ "map": [
+  "X####",
+  "._D.D",
+  "S#._#",
+  ".#...",
+  ".__#.",
+  "._..D",
+  "Q..D#",
+  "#P###"
+ ],
+ "doors": [
+  [
+   [4, 5],
+   [2, 1]
+  ],
+  [
+   [4, 1],
+   [3, 6]
+  ]
+ ],
+ "twin": "mirror"
+}

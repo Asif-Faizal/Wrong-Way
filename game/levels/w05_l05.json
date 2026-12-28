@@ -1,0 +1,28 @@
+{
+ "schema_version": 1,
+ "content_version": 1,
+ "level_id": "w05_l05",
+ "world_id": 5,
+ "code": "5-05",
+ "name": "blackout",
+ "mechanics": [
+  "invisible_path",
+  "crumbling_floor",
+  "reverse_controls"
+ ],
+ "objective": {
+  "type": "reach_exit"
+ },
+ "par": 11,
+ "map": [
+  "##X##",
+  "__RH_",
+  "_CHH_",
+  "_H___",
+  "_HHR_",
+  "_C_H_",
+  "__VH_",
+  "##P##"
+ ],
+ "show": 1.25
+}

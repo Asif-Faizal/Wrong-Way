@@ -1,0 +1,28 @@
+{
+ "schema_version": 1,
+ "content_version": 1,
+ "level_id": "w10_l10",
+ "world_id": 10,
+ "code": "10-10",
+ "name": "counting in the dark",
+ "mechanics": [
+  "invisible_path",
+  "spikes"
+ ],
+ "objective": {
+  "type": "reach_exit"
+ },
+ "par": 17,
+ "map": [
+  "#X###",
+  "H3H3H",
+  "32_2H",
+  "_H3H3",
+  "1_H3H",
+  "HH3__",
+  "H_1HH",
+  "##V##",
+  "##P##"
+ ],
+ "show": 1.5
+}

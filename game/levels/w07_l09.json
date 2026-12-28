@@ -1,0 +1,37 @@
+{
+ "schema_version": 1,
+ "content_version": 1,
+ "level_id": "w07_l09",
+ "world_id": 7,
+ "code": "7-09",
+ "name": "zamboni",
+ "mechanics": [
+  "ice",
+  "rewrites"
+ ],
+ "objective": {
+  "type": "reach_exit"
+ },
+ "par": 24,
+ "map": [
+  "#X####",
+  "I.#II#",
+  "IIIII#",
+  "I._.##",
+  "_.#II#",
+  ".IIII#",
+  "II_I.#",
+  "P#####"
+ ],
+ "rewrites": [
+  {
+   "id": "flee",
+   "at": [
+    [1, 1]
+   ],
+   "exit_to": [5, 2],
+   "exit_leaves": "#",
+   "line": "it brought skates."
+  }
+ ]
+}

@@ -1,0 +1,27 @@
+{
+ "schema_version": 1,
+ "content_version": 1,
+ "level_id": "w02_l10",
+ "world_id": 2,
+ "code": "2-10",
+ "name": "merry-go-round",
+ "mechanics": [
+  "crumbling_floor",
+  "conditional_exit",
+  "rotating_maze"
+ ],
+ "objective": {
+  "type": "reach_exit"
+ },
+ "par": 13,
+ "map": [
+  "##X####",
+  "#.CCCC#",
+  "#C#CCS#",
+  "#CC#C##",
+  "#CCCCC#",
+  "#CS#.C#",
+  "#P#####"
+ ],
+ "turn": 5
+}

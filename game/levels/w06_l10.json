@@ -1,0 +1,36 @@
+{
+ "schema_version": 1,
+ "content_version": 1,
+ "level_id": "w06_l10",
+ "world_id": 6,
+ "code": "6-10",
+ "name": "four, five, run",
+ "mechanics": [
+  "spikes",
+  "rewrites"
+ ],
+ "objective": {
+  "type": "reach_exit"
+ },
+ "par": 24,
+ "map": [
+  "#X####",
+  "1.#..#",
+  ".#.12#",
+  "2#1#.#",
+  "333#.#",
+  ".3..2#",
+  "P#####"
+ ],
+ "rewrites": [
+  {
+   "id": "flee",
+   "at": [
+    [1, 1]
+   ],
+   "exit_to": [5, 1],
+   "exit_leaves": "#",
+   "line": "it can count as well."
+  }
+ ]
+}

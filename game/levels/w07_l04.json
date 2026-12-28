@@ -1,0 +1,26 @@
+{
+ "schema_version": 1,
+ "content_version": 1,
+ "level_id": "w07_l04",
+ "world_id": 7,
+ "code": "7-04",
+ "name": "key and slide",
+ "mechanics": [
+  "ice",
+  "conditional_exit"
+ ],
+ "objective": {
+  "type": "reach_exit"
+ },
+ "par": 21,
+ "map": [
+  "##X##",
+  "_.III",
+  "I.S#I",
+  "IIII.",
+  "#._I_",
+  "IIIIS",
+  "II.I#",
+  "###P#"
+ ]
+}

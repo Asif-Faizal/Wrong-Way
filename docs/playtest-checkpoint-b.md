@@ -27,7 +27,7 @@ About 20 to 30 minutes each. Three to five people is enough to see a pattern.
 | 1-15, 1-17 | Late moves | Tense, or just slow? Try 0.25 s in the lab |
 | 1-16, 1-17 | Turning maze | Can they still find their way after a turn? |
 | 1-18, 1-19 | Locked exit | Do they see why it is shut? |
-| 1-20 | The last joke | How long until they turn around? |
+| 1-20 | Everything at once | The exit starts right behind you, shut. Is the way back fair with a turn every 4 seconds? |
 
 ## Decide after playing
 
@@ -46,4 +46,3 @@ About 20 to 30 minutes each. Three to five people is enough to see a pattern.
 
 - Sounds are generated placeholders, and there is no music.
 - Progress and ratings stay on the device or browser used.
-- 1-20 can be finished in one move. That is the joke.

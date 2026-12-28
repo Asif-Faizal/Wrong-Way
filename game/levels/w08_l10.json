@@ -1,0 +1,64 @@
+{
+ "schema_version": 1,
+ "content_version": 1,
+ "level_id": "w08_l10",
+ "world_id": 8,
+ "code": "8-10",
+ "name": "airlock",
+ "mechanics": [
+  "doors",
+  "conditional_exit",
+  "beams"
+ ],
+ "objective": {
+  "type": "reach_exit"
+ },
+ "par": 15,
+ "map": [
+  "##X##",
+  "#_.##",
+  ".SDD.",
+  "##D#.",
+  "D#D#.",
+  "...#D",
+  "#P###"
+ ],
+ "beams": [
+  {
+   "id": "a",
+   "cells": [
+    [0, 5],
+    [1, 5],
+    [2, 5]
+   ],
+   "on": 0.6,
+   "every": 2,
+   "offset": 0.5
+  },
+  {
+   "id": "b",
+   "cells": [
+    [2, 1],
+    [2, 2],
+    [2, 3],
+    [2, 4],
+    [2, 5]
+   ],
+   "on": 0.6,
+   "every": 2,
+   "offset": 1.5
+  }
+ ],
+ "doors": [
+  [
+   [3, 2],
+   [2, 2],
+   [2, 3]
+  ],
+  [
+   [0, 4],
+   [2, 4],
+   [4, 5]
+  ]
+ ]
+}

@@ -1,0 +1,57 @@
+{
+ "schema_version": 1,
+ "content_version": 1,
+ "level_id": "w05_l06",
+ "world_id": 5,
+ "code": "5-06",
+ "name": "time zones",
+ "mechanics": [
+  "delayed_movement",
+  "temporary_passage",
+  "trapdoors"
+ ],
+ "objective": {
+  "type": "reach_exit"
+ },
+ "par": 7,
+ "map": [
+  "##X##",
+  "##.##",
+  "##.##",
+  "#T.##",
+  "##.##",
+  "##.T#",
+  "##.##",
+  "##P##"
+ ],
+ "delay": 0.5,
+ "passages": [
+  {
+   "id": "a",
+   "cells": [
+    [2, 6]
+   ],
+   "open": 1.25,
+   "every": 3,
+   "offset": 1
+  },
+  {
+   "id": "b",
+   "cells": [
+    [2, 4]
+   ],
+   "open": 1.25,
+   "every": 3,
+   "offset": 2.25
+  },
+  {
+   "id": "c",
+   "cells": [
+    [2, 2]
+   ],
+   "open": 1.25,
+   "every": 3,
+   "offset": 0.5
+  }
+ ]
+}

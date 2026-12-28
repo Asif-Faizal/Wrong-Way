@@ -1,0 +1,27 @@
+{
+ "schema_version": 1,
+ "content_version": 1,
+ "level_id": "w02_l06",
+ "world_id": 2,
+ "code": "2-06",
+ "name": "memory foam",
+ "mechanics": [
+  "crumbling_floor",
+  "invisible_path"
+ ],
+ "objective": {
+  "type": "reach_exit"
+ },
+ "par": 11,
+ "map": [
+  "##X##",
+  "_CH__",
+  "__HH_",
+  "_C_H_",
+  "_HHC_",
+  "_H___",
+  "_HV__",
+  "##P##"
+ ],
+ "show": 1.5
+}

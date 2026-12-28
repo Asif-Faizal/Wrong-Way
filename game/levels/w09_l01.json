@@ -1,0 +1,26 @@
+{
+ "schema_version": 1,
+ "content_version": 1,
+ "level_id": "w09_l01",
+ "world_id": 9,
+ "code": "9-01",
+ "name": "you two",
+ "mechanics": [
+  "twin"
+ ],
+ "objective": {
+  "type": "reach_exit"
+ },
+ "par": 11,
+ "map": [
+  "X###",
+  ".._.",
+  ".#..",
+  ".._.",
+  "#...",
+  "..Q.",
+  "#P##"
+ ],
+ "hint": "keep it alive.",
+ "twin": "mirror"
+}

@@ -21,5 +21,20 @@
 | 2026-12-22 | The plan's "under par" line became "first try at par". | Par is the true minimum, so nobody can beat it |
 | 2026-12-22 | A first launch skips the menu and opens 1-01. | To test at Checkpoint B |
 | 2026-12-22 | No music setting. | There is no music yet |
-| 2026-12-22 | The studio splash uses the supplied picture as it is, with nothing drawn on top. | Brand guide |
+| 2026-12-22 | The studio splash uses the supplied picture. Only the sparkle mark and the painted-in progress were removed; the logo and wordmark are untouched. | Asif |
+| 2026-12-22 | The splash bar follows the real start of Godot, which now happens there instead of at the first level. The splash stays at least 1.8 s and at most 20 s; a tap skips it. | Asif asked for a working loading bar |
+| 2026-12-22 | The splash has a sound, played by each platform itself, at the effects volume. Browsers stay silent until the page has been touched. | Asif |
+| 2026-12-22 | World 01's other levels and the draft lines stay as they are. | Asif played them at Checkpoint B |
 | 2026-12-22 | Nine new lines are drafts, marked in `mischief.json`. | Not in the approved list |
+| 2026-12-22 | The maze turns every 4 s, not 8 (1-16, 1-17, 1-20). | Asif: 8 s came too late |
+| 2026-12-22 | 1-20 rebuilt: 17 moves instead of 1, with a shut exit, two switches, swapped controls and the turning maze. | Asif: too easy |
+| 2026-12-22 | A changed level (`content_version`) starts a new best result but stays cleared. | Old results do not compare |
+| 2026-12-22 | World 01 stays as it is. New worlds get new kinds of mischief and traps. | Asif |
+| 2026-12-22 | Four new worlds of 12 levels. | Asif did not give a number |
+| 2026-12-22 | Every new level can be finished at three swipes a second, and never leaves you stuck with no way to fail. | Hard should mean thinking, not reflexes or hunting for the pause button |
+| 2026-12-22 | An opened trapdoor stays visible until you leave the level. | The same one should only work once |
+| 2026-12-22 | The new lines in worlds 02 to 05 are drafts. | Not in the approved list |
+| 2026-12-23 | Five more worlds of 12 levels, with five new traps. The first 68 levels stay as they are. | Asif asked for more worlds, levels and traps, without a number |
+| 2026-12-23 | Spikes count steps, not seconds. | A trap to think about, next to beams, which are about timing |
+| 2026-12-23 | Losing the twin is a fail, but it does not have to reach the exit. | One objective in every level |
+| 2026-12-23 | The new lines in worlds 06 to 10 are drafts, and the World 05 ending now hints that there is more. | Not in the approved list |

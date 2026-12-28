@@ -9,7 +9,7 @@ JSON text both ways: `{"v": 1, "type": "...", "session": "...", "payload": {}}`.
 | Command | Payload |
 |---|---|
 | `initialize_game` | `settings` |
-| `load_level` | `level_id`, `params` (lab values: `beat`, `show`, `open`, `delay`, `turn`), `nav` (buttons for the results card: `id`, `label`, `primary`) |
+| `load_level` | `level_id`, `params` (lab values: `beat`, `show`, `open`, `delay`, `turn`), `nav` (buttons for the results card: `id`, `label`, `primary`), `insets` (`top`, `bottom`: system bars as parts of the screen height) |
 | `start_level`, `pause_game`, `resume_game`, `restart_level` | none |
 | `update_game_settings` | any of `dpad`, `haptics`, `effects` (0 to 1), `reduce_motion` |
 | `set_debug_options` | `overlay` (debug builds only) |
@@ -22,7 +22,7 @@ JSON text both ways: `{"v": 1, "type": "...", "session": "...", "payload": {}}`.
 | `runtime_ready` | `runtime_version`, `godot`, `protocol` |
 | `level_loaded` | `level_id`, `code`, `name`, `content_version`, `par` |
 | `level_started`, `level_restarted` | `run_id`, `attempt` |
-| `level_failed` | `run_id`, `attempt`, `reason` (`fell`, `flattened`, `shut`), `cell`, `moves`, `seconds`, `line_id` |
+| `level_failed` | `run_id`, `attempt`, `reason` (`fell`, `trapdoor`, `caught`, `flattened`, `shut`, `spiked`, `zapped`, `met`, `lost`: for `lost` the cell is the twin's), `cell`, `moves`, `seconds`, `line_id` |
 | `level_completed` | `run_id`, `level_id`, `content_version`, `moves`, `par`, `retries`, `seconds`, `line_id` |
 | `pause_state_changed` | `paused`, `reason` |
 | `mechanic_event` | `mechanic`, `event`, `tick`, sometimes `visit` or `left` |

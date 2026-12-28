@@ -1,0 +1,57 @@
+{
+ "schema_version": 1,
+ "content_version": 1,
+ "level_id": "w06_l09",
+ "world_id": 6,
+ "code": "6-09",
+ "name": "rush hour two",
+ "mechanics": [
+  "beams",
+  "moving_walls"
+ ],
+ "objective": {
+  "type": "reach_exit"
+ },
+ "par": 6,
+ "map": [
+  "##X##",
+  "##.##",
+  ".....",
+  "#...#",
+  ".....",
+  "#...#",
+  "##P##"
+ ],
+ "walls": [
+  {
+   "id": "w",
+   "path": [
+    [0, 2],
+    [1, 2],
+    [2, 2],
+    [3, 2],
+    [4, 2],
+    [3, 2],
+    [2, 2],
+    [1, 2]
+   ],
+   "beat": 0.75,
+   "start": 0
+  }
+ ],
+ "beams": [
+  {
+   "id": "a",
+   "cells": [
+    [0, 4],
+    [1, 4],
+    [2, 4],
+    [3, 4],
+    [4, 4]
+   ],
+   "on": 0.75,
+   "every": 2,
+   "offset": 0
+  }
+ ]
+}

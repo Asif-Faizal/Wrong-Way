@@ -1,0 +1,35 @@
+{
+ "schema_version": 1,
+ "content_version": 1,
+ "level_id": "w03_l01",
+ "world_id": 3,
+ "code": "3-01",
+ "name": "almost",
+ "mechanics": [
+  "rewrites"
+ ],
+ "objective": {
+  "type": "reach_exit"
+ },
+ "par": 9,
+ "map": [
+  "#X#",
+  "#.#",
+  "#.#",
+  "#.#",
+  "#.#",
+  "#P#",
+  "###"
+ ],
+ "rewrites": [
+  {
+   "id": "flee",
+   "at": [
+    [1, 1]
+   ],
+   "exit_to": [1, 6],
+   "exit_leaves": "#",
+   "line": "it saw you."
+  }
+ ]
+}

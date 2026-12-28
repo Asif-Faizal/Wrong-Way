@@ -49,12 +49,21 @@ const server = http.createServer((q, r) => {
 	// Cards sit at the bottom; buttons are counted from the last one up.
 	const k = Math.min(W / 390, H / 844);
 	const cardButton = (fromLast) => tap(W / 2, H - (134 + 62 * fromLast) * k);
+	// The lab list is longer than the screen, and only builds what is near it.
+	const scroll = async (by) => {
+		await page.mouse.move(W / 2, H / 2);
+		await page.mouse.wheel(0, by);
+		await page.waitForTimeout(500);
+	};
 	const press = (name) => page.getByRole('button', { name }).first().click();
 
 	await page.goto(`http://localhost:${server.address().port}/`);
 	const tapAnywhere = page.getByRole('button', { name: 'tap anywhere to start' });
 	await page.waitForTimeout(1500);
 	await shot('0-splash');
+	await page.waitForFunction(() => document.querySelector('iframe[title="Wrong Way level"]'), null, { timeout: 20000 });
+	assert.equal(await page.evaluate(() => document.querySelector('iframe').style.visibility), 'hidden', 'the runtime starts out of sight');
+	await seen('runtime_ready');
 	await tapAnywhere.waitFor({ timeout: 20000 }).catch(async (e) => {
 		await shot('0-stuck');
 		console.error(errors, await page.evaluate(() => document.querySelector('flutter-view')?.innerHTML.slice(0, 3000)));
@@ -99,6 +108,7 @@ const server = http.createServer((q, r) => {
 	await press(/reverse controls/);
 	await page.waitForTimeout(400);
 	await shot('2-lab');
+	await scroll(9000);
 	await press('next');
 	await press(/^launch reverse controls/);
 	await seen('level_started');
@@ -139,11 +149,14 @@ const server = http.createServer((q, r) => {
 	await page.waitForTimeout(300);
 	await shot('6-feedback');
 	await press('save · done');
+	await scroll(9000);
 	await page.getByRole('button', { name: /saved feedback/ }).click();
 	await page.waitForTimeout(500);
 	await shot('7-log');
 	await press('back');
+	await scroll(9000);
 	await page.getByRole('switch', { name: 'unlock every level' }).click();
+	await scroll(-9000);
 	await press('back');
 	await press(/^levels/);
 	await page.waitForTimeout(400);
@@ -153,10 +166,78 @@ const server = http.createServer((q, r) => {
 	await page.waitForFunction(() => window.log.some((m) => m.payload?.event === 'turned'), null, { timeout: 60000 });
 	await page.waitForTimeout(150);
 	await shot('9-turning');
+
+	// On to the new worlds: cracked floor, then the shadow.
+	const leave = async () => {
+		const paused = await count('pause_state_changed');
+		await tap(W - 35 * k, 36 * k);
+		await seen('pause_state_changed', paused + 1);
+		await page.waitForTimeout(300);
+		await cardButton(0);
+		await page.waitForTimeout(500);
+	};
+	const open = async (world, level, id) => {
+		await page.getByRole('button', { name: world }).click();
+		await page.waitForTimeout(400);
+		const started = await count('level_started');
+		await page.getByRole('button', { name: level }).click();
+		await seen('level_started', started + 1);
+		assert.equal((await last('level_loaded')).level_id, id);
+		await page.waitForTimeout(400);
+	};
+	const fails = async (reason) => {
+		await page.waitForFunction((r) => window.log.some((m) => m.type === 'level_failed' && m.payload.reason === r), reason, { timeout: 30000 });
+		await page.waitForTimeout(900);
+	};
+	await leave();
+	await open(/^world 02/, /^2-01/, 'w02_l01');
+	await page.evaluate(() => { window.log = window.log.filter((m) => m.type !== 'level_failed'); });
+	await swipe('uuurl'); // onto the sign, then back over the floor that is gone
+	await fails('fell');
+	await shot('10-cracked');
+	await tap(W / 2, H / 2);
+	await page.waitForTimeout(400);
+	const cleared = await count('level_completed');
+	await swipe('uuulluu');
+	await seen('level_completed', cleared + 1);
+	assert.deepEqual([(await last('level_completed')).level_id, (await last('level_completed')).moves], ['w02_l01', 7]);
+	await page.waitForTimeout(1200);
+	await cardButton(0);
+	await page.waitForTimeout(500);
+	await shot('11-world-02');
+	await page.getByRole('button', { name: /^world 03/ }).click();
+	await page.waitForTimeout(400);
+	await open(/^world 04/, /^4-01/, 'w04_l01');
+	await swipe('uuullrr'); // into the dead end and back into yourself
+	await fails('caught');
+	await shot('12-caught');
+
+	// And the later ones: ice, then the twin.
+	await tap(W / 2, H / 2); // retry, since a failed level has no pause button
+	await page.waitForTimeout(400);
+	await leave();
+	for (const w of ['05', '06']) {
+		await page.getByRole('button', { name: new RegExp('^world ' + w) }).click();
+		await page.waitForTimeout(400);
+	}
+	const slid = await count('level_completed');
+	await open(/^world 07/, /^7-01/, 'w07_l01');
+	await swipe('urrdldllu');
+	await seen('level_completed', slid + 1);
+	assert.equal((await last('level_completed')).moves, 9);
+	await page.waitForTimeout(1200);
+	await cardButton(0);
+	await page.waitForTimeout(500);
+	await page.getByRole('button', { name: /^world 08/ }).click();
+	await page.waitForTimeout(400);
+	await open(/^world 09/, /^9-01/, 'w09_l01');
+	await swipe('uu'); // the twin walks into a gap
+	await fails('lost');
+	await shot('13-lost');
 	const saved = await page.evaluate(() => JSON.stringify(Object.values(localStorage)));
 	assert.ok(saved.includes('reverse_controls') && saved.includes('w01_l07'), 'feedback and best result are saved');
 	assert.deepEqual(errors, []);
-	console.log('ok: first launch, next, map, menu, unlock, turning maze, lab, fall, retry, background pause, clear at par, feedback saved, foreign messages ignored, no page errors');
+	console.log('ok: first launch, next, map, menu, unlock, turning maze, lab, new worlds, ice, twin, fall, retry, background pause, clear at par, feedback saved, foreign messages ignored, no page errors');
 	await browser.close();
 	server.close();
 })().catch((e) => { console.error(e); process.exit(1); });

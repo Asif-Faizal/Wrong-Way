@@ -1,0 +1,26 @@
+{
+ "schema_version": 1,
+ "content_version": 1,
+ "level_id": "w04_l08",
+ "world_id": 4,
+ "code": "4-08",
+ "name": "mind the floor",
+ "mechanics": [
+  "shadow",
+  "conditional_exit",
+  "trapdoors"
+ ],
+ "objective": {
+  "type": "reach_exit"
+ },
+ "par": 23,
+ "map": [
+  "#####X#",
+  "#T.T.S#",
+  "#...T.#",
+  "#STT..#",
+  "#.....#",
+  "#####P#"
+ ],
+ "shadow": 3
+}

@@ -1,0 +1,25 @@
+{
+ "schema_version": 1,
+ "content_version": 1,
+ "level_id": "w06_l07",
+ "world_id": 6,
+ "code": "6-07",
+ "name": "head for figures",
+ "mechanics": [
+  "conditional_exit",
+  "spikes"
+ ],
+ "objective": {
+  "type": "reach_exit"
+ },
+ "par": 23,
+ "map": [
+  "###X",
+  "#_#.",
+  "._#.",
+  "2#2.",
+  "2.2S",
+  "S#._",
+  "##P#"
+ ]
+}

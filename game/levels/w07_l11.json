@@ -1,0 +1,26 @@
+{
+ "schema_version": 1,
+ "content_version": 1,
+ "level_id": "w07_l11",
+ "world_id": 7,
+ "code": "7-11",
+ "name": "snow globe",
+ "mechanics": [
+  "ice",
+  "rotating_maze"
+ ],
+ "objective": {
+  "type": "reach_exit"
+ },
+ "par": 12,
+ "map": [
+  "#X###",
+  "II.II",
+  ".II_.",
+  ".._I.",
+  "II_I.",
+  "_I.II",
+  "##P##"
+ ],
+ "turn": 5
+}

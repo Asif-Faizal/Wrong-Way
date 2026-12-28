@@ -1,6 +1,6 @@
 # How the game works
 
-Scope now: Stages 0 and 1, and World 01, up to Checkpoint B (milestones 5 to 7). The full plan is the "Wrong Way development plan".
+Scope now: Stages 0 and 1 with World 01, and nine more worlds that Asif asked for after playing it. The full plan is the "Wrong Way development plan".
 
 ## Fairness contract
 
@@ -15,7 +15,7 @@ swipe -> lag -> swap -> turn -> collision -> move -> tile effect -> mischief -> 
 `game/core/` holds all of this and touches no nodes:
 
 - `Sim` is the only authority on a run. It advances 60 fixed ticks a second, whatever the frame rate. Same inputs on the same ticks give the same result.
-- Inside one tick: walls move, passages open or shut, the maze turns, then at most one queued action lands.
+- Inside one tick: walls move, passages open or shut, beams switch, the maze turns, then at most one queued action lands.
 - Everything timed (walls, passages, turns) is worked out from the tick count alone, so nothing drifts and the solver can jump in time.
 - A move takes 8 ticks. Two more inputs can wait in the queue. Bumping into a wall costs no move.
 - `Rules` changes what an input means, always in the same order: left and right swap first, then the turned maze decides which way that is. Directions are what the player sees on the screen. Up and down are never reversed.
@@ -42,10 +42,44 @@ READY -> PLAYING <-> PAUSED
 | Delayed Movement | A swipe lands later. Arrows over the character show what is on its way. | Queue empty | Planning too late |
 | Rotating Maze | The whole maze turns a quarter clockwise every few seconds. Signs stay upright. No move lands while it turns. | Upright | Moving the way that was right before |
 | Conditional Exit | The exit is shut until every switch is pressed. Walking into it is a bump, not a fail. | Shut, switches up | It cannot |
+| Cracked Floor | A cracked tile becomes a gap when you step off it. | Whole | Going back |
+| Trapdoors | Looks like floor except for one thin line down the middle. Once opened it stays visibly open for later attempts. | Shut again, but shown | Not looking |
+| Runaway Exit | Stepping on certain cells changes the maze: the exit walks away, walls appear, floor goes. Never the cell you stand on. Swipes made before the change are dropped, unless moves land late in that level. Chip after the first change. | As it was | Trusting what was there |
+| Shadow | Repeats your steps a few moves behind. It moves only when you do. Chip always shown. | Not arrived | Turning back into it |
+| Spikes | Come up on every third step, not on a clock. Tall is out now, short is out after your next step, dots are safe for two. Bumps do not count. | Step 0 | Miscounting |
+| Beams | A line that switches on for part of every few seconds. A bar shows the time left, and the line brightens just before. | Clock at 0 | Standing in it, or walking in |
+| Ice | You keep sliding until other floor, a wall or a shut exit. One move, however far. | | Sliding into something |
+| Doors | Walk into one, come out of the next in its ring. The mark says which doors belong together, not where each one goes. | | They cannot |
+| Twin | Moves when you do, with left and right swapped, or with everything opposite. Bumps are not copied. It presses switches, slides and uses doors. Chip always shown. | At its start | Losing it, or meeting it |
+
+## Worlds 02 to 05
+
+Twelve levels each, harder than World 01 from the start. A world opens when the one before it is finished.
+
+| World | New trick | The idea |
+|---|---|---|
+| 02 trust issues | Cracked floor, trapdoors | The floor is not on your side |
+| 03 it moves | Runaway exit, changing walls | The exit is not on your side |
+| 04 it follows | Shadow | You are not on your side |
+| 05 no. | None, everything mixed | |
+
+## Worlds 06 to 10
+
+Twelve levels each.
+
+| World | New trick | The idea |
+|---|---|---|
+| 06 more maze | Spikes, beams | Count, and wait |
+| 07 no brakes | Ice | You only choose the direction |
+| 08 wrong door | Doors in rings | The way in is not the way out |
+| 09 the other one | Twin | Two characters, one swipe |
+| 10 sorry | None, everything mixed | |
+
+Most of these maps came from a search over random mazes that keeps the ones with the longest forced route and the fewest ways through. `check_levels.gd` then proves each with the real rules, like every other level.
 
 ## World 01
 
-Twenty levels in `catalog.json` order. Each mechanic gets an introduction, then a twist, then a combination. A level opens when the one before it is cleared. 1-01 says "swipe up." and nothing else is explained. 1-20 has its exit right behind the start.
+Twenty levels in `catalog.json` order. Each mechanic gets an introduction, then a twist, then a combination. A level opens when the one before it is cleared. 1-01 says "swipe up." and nothing else is explained. 1-20 has its exit right behind the start, shut until both switches at the far end are pressed.
 
 ## Progress
 

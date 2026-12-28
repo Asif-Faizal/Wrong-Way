@@ -1,0 +1,25 @@
+{
+ "schema_version": 1,
+ "content_version": 1,
+ "level_id": "w02_l04",
+ "world_id": 2,
+ "code": "2-04",
+ "name": "fresh carpet",
+ "mechanics": [
+  "trapdoors"
+ ],
+ "objective": {
+  "type": "reach_exit"
+ },
+ "par": 10,
+ "map": [
+  "##X##",
+  ".T...",
+  "..T..",
+  "T..T.",
+  ".T...",
+  "...T.",
+  "##P##"
+ ],
+ "hint": "look at the floor."
+}

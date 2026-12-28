@@ -1,0 +1,44 @@
+{
+ "schema_version": 1,
+ "content_version": 1,
+ "level_id": "w05_l03",
+ "world_id": 5,
+ "code": "5-03",
+ "name": "pick one",
+ "mechanics": [
+  "rewrites",
+  "fake_exit",
+  "crumbling_floor"
+ ],
+ "objective": {
+  "type": "reach_exit"
+ },
+ "par": 17,
+ "map": [
+  "E##X##E",
+  ".CCCCC.",
+  ".CCCCC.",
+  "##C.C##",
+  "###P###"
+ ],
+ "rewrites": [
+  {
+   "id": "one",
+   "at": [
+    [3, 1]
+   ],
+   "exit_to": [6, 0],
+   "exit_leaves": "E"
+  },
+  {
+   "id": "two",
+   "at": [
+    [6, 1]
+   ],
+   "after": "one",
+   "exit_to": [0, 0],
+   "exit_leaves": "E",
+   "line": "not that one either."
+  }
+ ]
+}

@@ -1,0 +1,40 @@
+{
+ "schema_version": 1,
+ "content_version": 1,
+ "level_id": "w04_l12",
+ "world_id": 4,
+ "code": "4-12",
+ "name": "old friends",
+ "mechanics": [
+  "shadow",
+  "conditional_exit",
+  "rewrites",
+  "fake_exit"
+ ],
+ "objective": {
+  "type": "reach_exit"
+ },
+ "par": 33,
+ "map": [
+  "##X####",
+  "##S.#.#",
+  "##.#..#",
+  "#...#.#",
+  "##.##S#",
+  "##.#S.#",
+  "#....##",
+  "#P#####"
+ ],
+ "shadow": 3,
+ "rewrites": [
+  {
+   "id": "flee",
+   "at": [
+    [2, 1]
+   ],
+   "exit_to": [4, 7],
+   "exit_leaves": "E",
+   "line": "it knows a shortcut."
+  }
+ ]
+}

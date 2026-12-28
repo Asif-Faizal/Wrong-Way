@@ -1,0 +1,26 @@
+{
+ "schema_version": 1,
+ "content_version": 1,
+ "level_id": "w09_l03",
+ "world_id": 9,
+ "code": "9-03",
+ "name": "helping hands",
+ "mechanics": [
+  "conditional_exit",
+  "twin"
+ ],
+ "objective": {
+  "type": "reach_exit"
+ },
+ "par": 20,
+ "map": [
+  "###X#",
+  "_....",
+  ".....",
+  "QSS#.",
+  "#.._.",
+  "...##",
+  "#P###"
+ ],
+ "twin": "mirror"
+}

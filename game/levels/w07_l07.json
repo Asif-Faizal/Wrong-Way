@@ -1,0 +1,54 @@
+{
+ "schema_version": 1,
+ "content_version": 1,
+ "level_id": "w07_l07",
+ "world_id": 7,
+ "code": "7-07",
+ "name": "cold front",
+ "mechanics": [
+  "ice",
+  "conditional_exit",
+  "beams"
+ ],
+ "objective": {
+  "type": "reach_exit"
+ },
+ "par": 14,
+ "map": [
+  "###X#",
+  "I...I",
+  "I._II",
+  "._II.",
+  "II.I_",
+  "IISII",
+  "###P#"
+ ],
+ "beams": [
+  {
+   "id": "a",
+   "cells": [
+    [0, 3],
+    [1, 3],
+    [2, 3],
+    [3, 3],
+    [4, 3]
+   ],
+   "on": 0.6,
+   "every": 2,
+   "offset": 0.5
+  },
+  {
+   "id": "b",
+   "cells": [
+    [0, 4],
+    [1, 4],
+    [2, 4],
+    [3, 4],
+    [4, 4]
+   ],
+   "on": 0.6,
+   "every": 2,
+   "offset": 1.5
+  }
+ ]
+}

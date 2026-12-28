@@ -1,0 +1,38 @@
+{
+ "schema_version": 1,
+ "content_version": 1,
+ "level_id": "w08_l04",
+ "world_id": 8,
+ "code": "8-04",
+ "name": "one way in",
+ "mechanics": [
+  "crumbling_floor",
+  "doors",
+  "conditional_exit"
+ ],
+ "objective": {
+  "type": "reach_exit"
+ },
+ "par": 17,
+ "map": [
+  "X####",
+  "DS#C#",
+  ".CCDD",
+  "CCD##",
+  ".DC#C",
+  "#CC#D",
+  "#P###"
+ ],
+ "doors": [
+  [
+   [1, 4],
+   [4, 5],
+   [3, 2]
+  ],
+  [
+   [4, 2],
+   [0, 1],
+   [2, 3]
+  ]
+ ]
+}

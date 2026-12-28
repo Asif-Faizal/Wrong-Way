@@ -30,6 +30,7 @@ $GODOT_HEAD_INCLUDE
 	window.wrongWayBridge = {
 		hosted: window.parent !== window,
 		send: (text) => window.parent.postMessage(text, target),
+		loading: (part) => window.parent !== window && window.parent.postMessage(part, target),
 		attach: (fn) => { receive = fn; waiting.splice(0).forEach((t) => fn(t)); },
 	};
 }
@@ -41,7 +42,7 @@ $GODOT_HEAD_INCLUDE
 	const load = document.getElementById('load');
 	const bar = document.querySelector('#bar i');
 	engine.startGame({
-		onProgress: (now, total) => { if (total > 0) bar.style.width = (100 * now / total) + '%'; },
+		onProgress: (now, total) => { if (total > 0) { bar.style.width = (100 * now / total) + '%'; wrongWayBridge.loading(now / total); } },
 	}).then(() => { load.remove(); document.getElementById('canvas').focus(); }, (err) => {
 		document.getElementById('msg').textContent = 'the game could not start: ' + (err.message || err);
 	});

@@ -1,0 +1,25 @@
+{
+ "schema_version": 1,
+ "content_version": 1,
+ "level_id": "w07_l03",
+ "world_id": 7,
+ "code": "7-03",
+ "name": "edge case",
+ "mechanics": [
+  "ice"
+ ],
+ "objective": {
+  "type": "reach_exit"
+ },
+ "par": 16,
+ "map": [
+  "###X#",
+  "II#II",
+  ".II_I",
+  "II.II",
+  "#I#II",
+  ".I..#",
+  "II#II",
+  "####P"
+ ]
+}

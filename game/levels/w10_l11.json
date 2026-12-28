@@ -1,0 +1,29 @@
+{
+ "schema_version": 1,
+ "content_version": 1,
+ "level_id": "w10_l11",
+ "world_id": 10,
+ "code": "10-11",
+ "name": "everyone is sorry",
+ "mechanics": [
+  "crumbling_floor",
+  "conditional_exit",
+  "twin",
+  "spikes"
+ ],
+ "objective": {
+  "type": "reach_exit"
+ },
+ "par": 26,
+ "map": [
+  "##X##",
+  ".CCQ.",
+  "_C.C2",
+  ".S_.C",
+  ".C#.C",
+  "1.S2.",
+  "CCC..",
+  "#P###"
+ ],
+ "twin": "mirror"
+}

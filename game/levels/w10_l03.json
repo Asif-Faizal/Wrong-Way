@@ -1,0 +1,40 @@
+{
+ "schema_version": 1,
+ "content_version": 1,
+ "level_id": "w10_l03",
+ "world_id": 10,
+ "code": "10-03",
+ "name": "sorry, both of you",
+ "mechanics": [
+  "conditional_exit",
+  "twin",
+  "beams"
+ ],
+ "objective": {
+  "type": "reach_exit"
+ },
+ "par": 14,
+ "map": [
+  "####X",
+  "..._.",
+  "...#S",
+  "Q....",
+  "..#..",
+  "_#...",
+  "####P"
+ ],
+ "beams": [
+  {
+   "id": "a",
+   "cells": [
+    [0, 2],
+    [1, 2],
+    [2, 2]
+   ],
+   "on": 0.6,
+   "every": 2,
+   "offset": 0.5
+  }
+ ],
+ "twin": "opposite"
+}

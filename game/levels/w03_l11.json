@@ -1,0 +1,38 @@
+{
+ "schema_version": 1,
+ "content_version": 1,
+ "level_id": "w03_l11",
+ "world_id": 3,
+ "code": "3-11",
+ "name": "blind date",
+ "mechanics": [
+  "rewrites",
+  "invisible_path"
+ ],
+ "objective": {
+  "type": "reach_exit"
+ },
+ "par": 11,
+ "map": [
+  "#X###",
+  "_HH__",
+  "__H__",
+  "_HHH_",
+  "_H_HV",
+  "_H___",
+  "_V___",
+  "#P###"
+ ],
+ "show": 2,
+ "rewrites": [
+  {
+   "id": "one",
+   "at": [
+    [2, 2]
+   ],
+   "exit_to": [4, 5],
+   "exit_leaves": "#",
+   "line": "you learned the wrong half."
+  }
+ ]
+}

@@ -12,6 +12,16 @@ abstract interface class GameHost {
   /// Null when the runtime can run here, otherwise the reason it cannot.
   String? get unavailable;
 
+  /// How much of the runtime has started, 0 to 1. 1 only means it is about to
+  /// say `runtime_ready`.
+  Stream<double> get loading;
+
+  /// Starts the runtime out of sight, so the first level opens at once.
+  Future<void> preload();
+
+  /// Plays one of the app's own sound files. Silent where that is not allowed.
+  Future<void> play(String asset, double volume);
+
   Future<void> show();
   Future<void> hide();
   void send(String text);

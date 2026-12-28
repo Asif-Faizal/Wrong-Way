@@ -63,6 +63,11 @@ class Catalog {
   final List<World> worlds;
   final Map<String, String> _names;
 
+  /// Every level of every world, in the order they are played.
+  late final List<String> order = [for (final w in worlds) ...w.levels];
+
+  World worldOf(String levelId) => worlds.firstWhere((w) => w.levels.contains(levelId));
+
   String levelName(String id) => _names[id] ?? id;
 
   static Future<Catalog> load() async => Catalog.fromJson(

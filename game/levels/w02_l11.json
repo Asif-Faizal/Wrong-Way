@@ -1,0 +1,26 @@
+{
+ "schema_version": 1,
+ "content_version": 1,
+ "level_id": "w02_l11",
+ "world_id": 2,
+ "code": "2-11",
+ "name": "three keys",
+ "mechanics": [
+  "crumbling_floor",
+  "conditional_exit"
+ ],
+ "objective": {
+  "type": "reach_exit"
+ },
+ "par": 21,
+ "map": [
+  "###X###",
+  "#CCCCC#",
+  "#CC#C##",
+  "##CS#S#",
+  "##SCC.#",
+  "#CCCCC#",
+  "#CCCCC#",
+  "#P#####"
+ ]
+}

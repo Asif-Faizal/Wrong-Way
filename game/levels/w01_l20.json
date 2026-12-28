@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "content_version": 1,
+  "content_version": 2,
   "level_id": "w01_l20",
   "world_id": 1,
   "code": "1-20",
@@ -8,45 +8,21 @@
   "mechanics": [
     "reverse_controls",
     "fake_exit",
-    "moving_walls"
+    "rotating_maze",
+    "conditional_exit"
   ],
   "objective": {
     "type": "reach_exit"
   },
-  "par": 1,
+  "par": 17,
   "map": [
-    "##E##",
-    "##.##",
-    "#...#",
-    "#.#.#",
-    "#.R.#",
-    "##.##",
-    "##P##",
-    "##X##"
+    "#######",
+    "#S.E.S#",
+    "#_.#._#",
+    "#..R..#",
+    "#_#.#_#",
+    "##_P_##",
+    "###X###"
   ],
-  "walls": [
-    {
-      "id": "guard",
-      "path": [
-        [
-          1,
-          2
-        ],
-        [
-          2,
-          2
-        ],
-        [
-          3,
-          2
-        ],
-        [
-          2,
-          2
-        ]
-      ],
-      "beat": 1.5,
-      "start": 0
-    }
-  ]
+  "turn": 4.0
 }

@@ -1,0 +1,52 @@
+{
+ "schema_version": 1,
+ "content_version": 1,
+ "level_id": "w03_l06",
+ "world_id": 3,
+ "code": "3-06",
+ "name": "as advertised",
+ "mechanics": [
+  "rewrites",
+  "fake_exit"
+ ],
+ "objective": {
+  "type": "reach_exit"
+ },
+ "par": 12,
+ "map": [
+  "E##X##E",
+  ".......",
+  "###.###",
+  "###.###",
+  "###P###"
+ ],
+ "rewrites": [
+  {
+   "id": "one",
+   "at": [
+    [3, 1]
+   ],
+   "exit_to": [6, 0],
+   "exit_leaves": "E"
+  },
+  {
+   "id": "two",
+   "at": [
+    [5, 1]
+   ],
+   "after": "one",
+   "exit_to": [0, 0],
+   "exit_leaves": "E"
+  },
+  {
+   "id": "three",
+   "at": [
+    [1, 1]
+   ],
+   "after": "two",
+   "exit_to": [3, 0],
+   "exit_leaves": "E",
+   "line": "you had it the first time."
+  }
+ ]
+}

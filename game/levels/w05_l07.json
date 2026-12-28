@@ -1,0 +1,27 @@
+{
+ "schema_version": 1,
+ "content_version": 1,
+ "level_id": "w05_l07",
+ "world_id": 5,
+ "code": "5-07",
+ "name": "vertigo",
+ "mechanics": [
+  "crumbling_floor",
+  "conditional_exit",
+  "rotating_maze"
+ ],
+ "objective": {
+  "type": "reach_exit"
+ },
+ "par": 20,
+ "map": [
+  "#X#####",
+  "#C##C.#",
+  "#C.CCC#",
+  "#CCCCC#",
+  "#C##CC#",
+  "#S.CCS#",
+  "###P###"
+ ],
+ "turn": 5
+}

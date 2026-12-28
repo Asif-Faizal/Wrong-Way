@@ -116,8 +116,11 @@ class Store extends ChangeNotifier {
     _runs.add(runId);
     if (_runs.length > _rememberedRuns) _runs.removeAt(0);
     final old = _best[levelId];
-    if (old == null || moves < (old['moves']! as num)) {
-      _best[levelId] = {'moves': moves, 'par': result['par'], 'seconds': result['seconds']};
+    // A changed layout starts a new record. Results from before versions were
+    // saved count as version 1.
+    final version = result['content_version'] ?? 1;
+    if (old == null || version != (old['content_version'] ?? 1) || moves < (old['moves']! as num)) {
+      _best[levelId] = {'moves': moves, 'par': result['par'], 'seconds': result['seconds'], 'content_version': version};
     }
     await _write(_progressKey, {'best': _best, 'runs': _runs});
     return true;

@@ -1,0 +1,27 @@
+{
+ "schema_version": 1,
+ "content_version": 1,
+ "level_id": "w09_l05",
+ "world_id": 9,
+ "code": "9-05",
+ "name": "opposites attract",
+ "mechanics": [
+  "conditional_exit",
+  "twin"
+ ],
+ "objective": {
+  "type": "reach_exit"
+ },
+ "par": 22,
+ "map": [
+  "#X###",
+  "#...Q",
+  "S.#..",
+  "S_.#_",
+  "...#.",
+  ".#...",
+  "...#.",
+  "##P##"
+ ],
+ "twin": "opposite"
+}

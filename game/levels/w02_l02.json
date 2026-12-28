@@ -1,0 +1,24 @@
+{
+ "schema_version": 1,
+ "content_version": 1,
+ "level_id": "w02_l02",
+ "world_id": 2,
+ "code": "2-02",
+ "name": "hairline",
+ "mechanics": [
+  "crumbling_floor",
+  "conditional_exit"
+ ],
+ "objective": {
+  "type": "reach_exit"
+ },
+ "par": 15,
+ "map": [
+  "#X####",
+  "#C#CS#",
+  "#C#CC#",
+  "#CCC.#",
+  "#CCCC#",
+  "#P####"
+ ]
+}

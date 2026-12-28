@@ -32,7 +32,7 @@ var _clock := 0.0
 
 func board_area() -> Rect2:
 	var top := inset_top + 74.0 + 38.0 * maxi(1, chip_rows)
-	var bottom := inset_bottom + (250.0 if dpad else 104.0)
+	var bottom := inset_bottom + (296.0 if dpad else 104.0)
 	return Rect2(LEFT, top, size.x - LEFT * 2.0, maxf(120.0, size.y - top - bottom))
 
 
@@ -155,6 +155,10 @@ func _draw_chip(chip: Dictionary, y: float) -> void:
 		"clock": Palette.draw_clock(self, at, 18.0, Palette.BLACK, 2.0)
 		"turn": Palette.draw_turn(self, at, 18.0, Palette.BLACK, 2.0)
 		"switch": Palette.draw_switch(self, at, 18.0, Palette.BLACK, 2.0)
+		"shadow": Palette.draw_followed(self, at, 18.0, Palette.BLACK)
+		"twins": Palette.draw_twins(self, at, 18.0, Palette.BLACK)
+		"spikes": Palette.draw_spikes(self, at, 18.0, Palette.BLACK, 1.0)
+		"exit": Palette.draw_exit_mark_in(self, at, 16.0, 2.0, Palette.BLACK)
 		"eye": Palette.draw_eye(self, at, 20.0, Palette.BLACK, 2.0)
 	draw_string(Palette.bold, Vector2(r.position.x + 40, y + 6), chip.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Palette.BLACK)
 	var pulse: float = _clock if chip.urgent else _pulses.get(chip.id, 0.0)

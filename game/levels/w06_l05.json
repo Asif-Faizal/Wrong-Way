@@ -1,0 +1,25 @@
+{
+ "schema_version": 1,
+ "content_version": 1,
+ "level_id": "w06_l05",
+ "world_id": 6,
+ "code": "6-05",
+ "name": "thin ice, no ice",
+ "mechanics": [
+  "crumbling_floor",
+  "spikes"
+ ],
+ "objective": {
+  "type": "reach_exit"
+ },
+ "par": 18,
+ "map": [
+  "#X###",
+  ".3##.",
+  "2#2#2",
+  "1#CCC",
+  "2CC#2",
+  "2C1..",
+  "#P###"
+ ]
+}

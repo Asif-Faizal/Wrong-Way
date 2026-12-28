@@ -1,0 +1,28 @@
+{
+ "schema_version": 1,
+ "content_version": 1,
+ "level_id": "w05_l10",
+ "world_id": 5,
+ "code": "5-10",
+ "name": "all at once",
+ "mechanics": [
+  "delayed_movement",
+  "rotating_maze",
+  "reverse_controls"
+ ],
+ "objective": {
+  "type": "reach_exit"
+ },
+ "par": 13,
+ "map": [
+  "###X###",
+  "#.R._##",
+  "#.###_#",
+  "#...R.#",
+  "#_#_#.#",
+  "#_.P..#",
+  "#######"
+ ],
+ "delay": 0.5,
+ "turn": 6
+}

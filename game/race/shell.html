@@ -148,7 +148,8 @@ $GODOT_HEAD_INCLUDE
 		$('fewer').disabled = !m.players.some((p) => p.bot);
 		$('more').disabled = m.players.length >= 6;
 		$('after').hidden = !m.results;
-		if (m.results) results(m.results, me.name);
+		$('qr').hidden = !!m.results;
+		if (m.results) { results(m.results, me.name); $('after').append($('ready')); } // again, in reach of a thumb
 	}
 
 	function results(list, me) {

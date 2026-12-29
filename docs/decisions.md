@@ -42,3 +42,7 @@
 | 2026-12-28 | The home screen shows all ten worlds with their progress, and one big continue button at the bottom. Settings is an icon. | Asif: the home menu should feel better to use |
 | 2026-12-28 | Only someone who has not cleared a level sees the title. Everyone else goes from the splash to the home screen. | One tap less on every launch |
 | 2026-12-28 | The top left of the home screen is empty on purpose. | Room for something like lives, if they come |
+| 2026-12-29 | Multiplayer is a race up a scrolling track, with thrown powers. No voting. | Asif |
+| 2026-12-29 | One swipe is one tile in multiplayer too. | Asif: one control for both |
+| 2026-12-29 | Race tracks are always random. A fall costs 2 s, then 5 s of blinking when no power can touch you. | Asif |
+| 2026-12-29 | The rough race runs in the phone's browser, from a program on a computer on the same Wi-Fi. | Nothing to install or host before we know it is fun |

@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
-# Usage: tools/build.sh sync|test|web|apk
+# Usage: tools/build.sh sync|test|web|apk|race
 #   sync  copy the level catalog into the Flutter app
 #   test  Godot logic tests, proof of every level, a playthrough, Dart analysis and Flutter tests
 #   web   playable browser build in build/preview
 #   apk   Android playtest build in build/wrong-way-playtest.apk
+#   race  the rough multiplayer race: one server program per computer in build/race
 # Needs Godot 4.8 (GODOT=path to override) with its export templates, and Flutter.
+# The race needs Go instead of Flutter.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 GODOT=${GODOT:-godot}
@@ -60,8 +62,21 @@ apk)
 	(cd app && flutter build apk --release --target-platform "$target" "${DEFINES[@]}")
 	cp app/build/app/outputs/flutter-apk/app-release.apk build/wrong-way-playtest.apk
 	;;
+race)
+	import_game
+	web=server/web
+	find "$web" -type f ! -name .gitignore -delete
+	"$GODOT" --headless --path game --export-release Race "../$web/index.html"
+	rm -f "$web"/index.png "$web"/index.apple-touch-icon.png "$web"/index.icon.png
+	gzip -9 "$web"/index.wasm "$web"/index.pck "$web"/index.js
+	mkdir -p build/race
+	for to in ${RACE_FOR:-darwin/arm64 darwin/amd64 windows/amd64 linux/amd64}; do
+		ext=; [ "${to%/*}" = windows ] && ext=.exe
+		(cd server && CGO_ENABLED=0 GOOS=${to%/*} GOARCH=${to#*/} go build -trimpath -ldflags="-s -w" -o "../build/race/wrong-way-race-${to%/*}-${to#*/}$ext" .)
+	done
+	;;
 *)
-	sed -n '2,8p' "$0"
+	sed -n '2,10p' "$0"
 	exit 1
 	;;
 esac

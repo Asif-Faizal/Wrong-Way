@@ -15,6 +15,8 @@ const FALL_TIME := 0.75
 
 ## Drawn as your negative: the twin.
 var negative := false
+## Races: something to tell people apart. 0 nothing, 1 hat, 2 belt, 3 bow, 4 cape, 5 crown.
+var outfit := 0
 var _warp := Vector2.INF  # where a door will put you
 
 # Arms and legs are shoulder/elbow/hand and hip/knee/foot, left then right.
@@ -212,6 +214,7 @@ func _draw() -> void:
 		_draw_body(dark, 0.0)
 		dark = ink
 	_draw_face(look, dark)
+	_draw_outfit(ink, Color(Palette.BLACK, fade))
 	_draw_extras(Color(Palette.SILVER, fade))
 	draw_set_transform_matrix(Transform2D.IDENTITY)
 	_draw_coming()
@@ -231,6 +234,22 @@ func _draw_body(ink: Color, edge: float) -> void:
 	for corner in [Vector2(15, 21), Vector2(25, 21), Vector2(15, 32), Vector2(25, 32)]:
 		draw_circle(corner, 2.0 + edge, ink)
 	draw_circle(Vector2(20, 11), 8.0 + edge, ink)
+
+
+func _draw_outfit(ink: Color, dark: Color) -> void:
+	match outfit:
+		1:
+			draw_rect(Rect2(11, 2, 18, 2.5), ink)
+			draw_rect(Rect2(14.5, -6, 11, 8), ink)
+		2:
+			draw_rect(Rect2(12, 26, 16, 3.5), dark)
+		3:
+			draw_colored_polygon([Vector2(20, 21), Vector2(13.5, 17.5), Vector2(13.5, 24.5)], dark)
+			draw_colored_polygon([Vector2(20, 21), Vector2(26.5, 17.5), Vector2(26.5, 24.5)], dark)
+		4:
+			draw_colored_polygon([Vector2(14, 20), Vector2(26, 20), Vector2(33, 39), Vector2(7, 39)], Color(Palette.SILVER, ink.a * 0.75))
+		5:
+			draw_colored_polygon([Vector2(13, 3), Vector2(13, -5), Vector2(16.5, -1), Vector2(20, -6), Vector2(23.5, -1), Vector2(27, -5), Vector2(27, 3)], ink)
 
 
 ## Each delayed move is an arrow that fills up until it lands.

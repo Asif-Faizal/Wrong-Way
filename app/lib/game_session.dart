@@ -127,6 +127,7 @@ class GameSession extends ChangeNotifier {
     playing = false;
     _session = _newSession();
     _helpIn = null;
+    raceOpen = false;
     _pending = {...room, 'insets': _insets()};
     _pendingRace = true;
     notifyListeners();
@@ -137,8 +138,17 @@ class GameSession extends ChangeNotifier {
   /// What the runtime wants for a player: `invite`, `share`, `add_friend`, `block` or `report`.
   Stream<Map<String, Object?>> get raceActions => _raceActions.stream;
 
-  void raceNote(String text) => _send('race_note', {'text': text});
-  void raceFriends(List<Map<String, Object?>> friends) => _send('race_friends', {'friends': friends});
+  /// The runtime has the room open. Before that it refuses to hear about it.
+  bool raceOpen = false;
+
+  void raceNote(String text) {
+    if (raceOpen) _send('race_note', {'text': text});
+  }
+
+  void raceFriends(List<Map<String, Object?>> friends) {
+    if (raceOpen) _send('race_friends', {'friends': friends});
+  }
+
   void raceBack() => _send('race_back');
 
   void pause() => _send('pause_game');
@@ -146,6 +156,7 @@ class GameSession extends ChangeNotifier {
   void restart() => _send('restart_level');
 
   Future<void> leave() async {
+    raceOpen = false;
     if (host.unavailable != null) return;
     _pending = null;
     _late?.cancel();
@@ -233,6 +244,8 @@ class GameSession extends ChangeNotifier {
           final granted = store.buyHelp(level, id, canSkip: _canSkip);
           _send('update_help', {..._help(level), if (granted) 'granted': id});
         }
+      case 'race_opened':
+        raceOpen = true;
       case 'race_action':
         _raceActions.add(e.payload);
       case 'navigation_requested':

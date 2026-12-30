@@ -395,7 +395,7 @@ func _land(i: int, c: Vector2i) -> void:
 			walkers[i].place(view.feet(c))
 
 
-func _folded(row: String, left: bool) -> String:
+static func _folded(row: String, left: bool) -> String:
 	var a := row.substr(0, 4)
 	var b := row.substr(4)
 	return a.replace("D", "S") + b if left else a + b.replace("D", "S")

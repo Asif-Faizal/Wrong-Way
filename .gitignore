@@ -1,2 +1,4 @@
 build/
 .kotlin/
+server/deploy/.env
+server/deploy/backups/

@@ -700,3 +700,30 @@ func test_a_route_that_does_not_win_is_noticed() -> void:
 	ok(Solver.follows(open, [Vector2i(1, 1), Vector2i(1, 0)] as Array[Vector2i]), "straight up")
 	ok(not Solver.follows(open, [Vector2i(1, 1)] as Array[Vector2i]), "stops short")
 	eq(Solver.route(open), [Vector2i(1, 1), Vector2i(1, 0)] as Array[Vector2i], "found")
+
+
+func test_receipts_put_your_own_first() -> void:
+	var r := RaceGame.new()
+	r.room = {"you": 0, "players": [{"id": "a"}]}
+	var line := func(seat: int, id: String, hits: Dictionary) -> Dictionary:
+		return {"seat": seat, "id": id, "name": id, "bot": false, "hits": hits, "missed": 1, "own_goal": 0, "falls": 0}
+	var told: Array = r._tell_all({"lines": [line.call(1, "b", {"0": 2, "2": 5}), line.call(0, "a", {}), line.call(2, "c", {"9": 1})]})
+	eq(told, ["b hit you twice.", "you missed once.", "you never fell. suspicious.", "b hit c 5 times."], "receipts")
+	for n: Node in [r.view, r.hud, r.panel, r.link, r]:
+		n.free()
+
+
+func test_a_folded_door_is_a_sign_on_its_own_side_only() -> void:
+	eq(RaceGame._folded("DDD###DDD", true), "SSS###DDD", "left")
+	eq(RaceGame._folded("DDD###DDD", false), "DDD###SSS", "right")
+
+
+func test_a_card_answers_where_its_buttons_are_drawn() -> void:
+	var p := RacePanel.new()
+	p.show_card({"title": "t", "rows": [{"id": "r", "left": "x"}], "buttons": [{"id": "a", "label": "a", "half": true}, {"id": "b", "label": "b", "half": true}, {"id": "c", "label": "c"}]})
+	var found := {}
+	for y in range(0, 844, 10):
+		for x in range(0, 390, 10):
+			found[p.hit(Vector2(x, y))] = true
+	eq(found.size(), 5, "every part and the outside: %s" % [found.keys()])
+	p.free()

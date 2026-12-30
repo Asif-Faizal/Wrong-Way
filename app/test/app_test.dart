@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wrong_way/data/catalog.dart';
@@ -11,7 +13,10 @@ import 'package:wrong_way/game_session.dart';
 import 'package:wrong_way/host/game_host.dart';
 import 'package:wrong_way/host/protocol.dart';
 import 'package:wrong_way/main.dart';
+import 'package:wrong_way/online/api.dart';
+import 'package:wrong_way/screens/friends_screen.dart';
 import 'package:wrong_way/screens/menu_screen.dart';
+import 'package:wrong_way/ui.dart';
 
 /// Stands in for the runtime: records commands, lets a test emit events.
 class FakeHost implements GameHost {
@@ -560,6 +565,124 @@ void main() {
       host.emit('level_completed', run('w01_l04', 8));
       expect(host.types.last, 'update_help');
       expect((host.sent.last['payload']! as Map)['earned'], 1);
+    });
+  });
+
+  group('with friends', () {
+    test('an invite is a code in a link, and nothing else is', () {
+      for (final good in ['https://x.test/r/KRTVB', 'http://1.2.3.4:8080/r/krtvb', 'wrongway://r/KRTVB', 'https://x.test/play/?room=KRTVB']) {
+        expect(codeIn(Uri.parse(good)), 'KRTVB', reason: good);
+      }
+      for (final bad in ['/', 'https://x.test/r/', 'https://x.test/r/KRTV', 'https://x.test/r/AEIOU', 'https://x.test/privacy']) {
+        expect(codeIn(Uri.parse(bad)), null, reason: bad);
+      }
+    });
+
+    /// A server with one friend request, as the real one answers.
+    Future<(FakeHost, Store, List<String>)> open(WidgetTester tester, {String? join}) async {
+      tester.view.physicalSize = const Size(400, 1500);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+      final asked = <String>[];
+      var friends = false;
+      final client = MockClient((r) async {
+        asked.add('${r.method} ${r.url.path}');
+        http.Response out(Object o, [int code = 200]) => http.Response(jsonEncode(o), code);
+        final signedIn = r.headers['Authorization'] == 'Bearer secret';
+        switch ('${r.method} ${r.url.path}') {
+          case 'POST /v1/guest':
+            final name = (jsonDecode(r.body) as Map)['name'];
+            return name == 'x' ? out({'error': 'name', 'say': 'two letters at least.'}, 400) : out({'player': {'id': 'me', 'name': name}, 'token': 'secret'});
+          case 'GET /v1/friends' when signedIn:
+            return out({
+              'me': {'id': 'me', 'name': 'asif', 'friend_code': 'BCDFGHJK'},
+              'friends': [if (friends) {'id': 's', 'name': 'sam', 'played': 11, 'beat_them': 7, 'beat_you': 4, 'online': true, 'room': ''}],
+              'requests': [if (!friends) {'id': 's', 'name': 'sam'}],
+              'sent': <Object>[], 'blocked': <Object>[], 'invites': <Object>[],
+            });
+          case 'POST /v1/friend-requests/s/accept' when signedIn:
+            friends = true;
+            return out({});
+          case 'POST /v1/rooms' || 'GET /v1/rooms/KRTVB' when signedIn:
+            return out({'code': 'KRTVB', 'url': 'ws://x', 'ticket': 't', 'link': 'l'});
+        }
+        return out({'error': 'sign_in', 'say': 'who are you again?'}, 401);
+      });
+      final host = FakeHost();
+      final store = await newStore();
+      await store.saveOnline({'server': 'http://server.test'});
+      final app = App(readCatalog(), store, GameSession(host, store), online: Online(store, client: client));
+      await tester.pumpWidget(MaterialApp(theme: theme, home: MenuScreen(app)));
+      await tester.pumpAndSettle();
+      expect(asked, isEmpty, reason: 'nothing goes out before somebody asks for friends');
+      if (join == null) {
+        await tester.tap(find.text('with friends'));
+      } else {
+        app.link.value = Uri.parse(join);
+        openInvite(tester.state<NavigatorState>(find.byType(Navigator)), app);
+      }
+      await tester.pumpAndSettle();
+      return (host, store, asked);
+    }
+
+    Future<void> signUp(WidgetTester tester, String name, String button) async {
+      await tester.enterText(find.byType(TextField), name);
+      await tester.tap(find.text(button));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('a name is enough, and a bad one is explained', (tester) async {
+      final (_, store, _) = await open(tester);
+      await signUp(tester, 'x', 'that is me');
+      expect(find.text('two letters at least.'), findsOneWidget);
+      await signUp(tester, 'asif', 'that is me');
+      expect(find.text('create a room'), findsOneWidget);
+      expect(store.online['tokens'], {'http://server.test': 'secret'});
+
+      await tester.tap(find.text('yes'));
+      await tester.pumpAndSettle();
+      expect(find.text('online · you 7, sam 4'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('an invite asks for a name and goes straight in', (tester) async {
+      final (host, _, _) = await open(tester, join: 'https://server.test/r/KRTVB');
+      host.ready();
+      await signUp(tester, 'asif', 'join KRTVB');
+      expect(host.types.last, 'open_race');
+      expect((host.sent.last['payload']! as Map)['ticket'], 't');
+
+      host.emit('race_opened');
+      await tester.binding.handlePopRoute();
+      expect(host.types.last, 'race_back');
+      host.emit('race_action', {'action': 'share', 'text': 'i won'});
+      await tester.pump();
+      expect(host.shared, ['i won']);
+      host.emit('navigation_requested', {'target': 'exit'});
+      await tester.pumpAndSettle();
+      expect(host.types.last, 'suspend_runtime');
+      expect(find.text('create a room'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    test('a token goes only to the server it came from', () async {
+      final store = await newStore();
+      final seen = <String?>[];
+      final online = Online(store, client: MockClient((r) async {
+        seen.add(r.headers['Authorization']);
+        return http.Response('{"token": "one"}', 200);
+      }));
+      await online.setServer('one.test:8080/');
+      expect(online.server, 'http://one.test:8080');
+      await online.signUp('asif');
+      await online.setServer('two.test');
+      expect(online.known, false);
+      await online.newRoom();
+      expect(seen.last, null);
+      await online.setServer('one.test:8080');
+      expect(online.known, true);
     });
   });
 }

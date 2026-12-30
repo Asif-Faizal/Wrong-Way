@@ -9,7 +9,7 @@ A Flutter app hosts a Godot 4.8 game runtime. This is a playtest build: ten worl
 | `app/` | Flutter app: title, menu, world map, settings, Mechanic Lab, saved progress and feedback |
 | `app/android/.../GameSurface.kt` | Hosts Godot on Android and carries messages |
 | `game/` | Godot project: board, rules, mischief, character, levels |
-| `server/` | Go server for the [rough multiplayer race](docs/race.md) |
+| `server/` | Go server for [playing with friends](docs/multiplayer.md) |
 | `tools/` | Build script, browser end-to-end test, sound generator |
 | `docs/` | Design, message contract, level format, platform status, decisions, [playtest guide](docs/playtest-checkpoint-b.md) |
 

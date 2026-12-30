@@ -58,7 +58,7 @@ class _RoomScreenState extends State<RoomScreen> {
       ];
 
   void _tellFriends() {
-    if (_session.ready && !_leaving) _session.raceFriends(_friends());
+    _session.raceFriends(_friends());
   }
 
   Future<void> _act(Map<String, Object?> a) async {
@@ -72,9 +72,9 @@ class _RoomScreenState extends State<RoomScreen> {
         'report' => await _online.report(id).then((_) => 'told us. thank you.'),
         _ => '',
       };
-      if (note != '' && !_leaving) _session.raceNote(note);
+      if (note != '') _session.raceNote(note);
     } on Refused catch (e) {
-      if (!_leaving) _session.raceNote(e.say);
+      _session.raceNote(e.say);
     }
   }
 
@@ -92,7 +92,7 @@ class _RoomScreenState extends State<RoomScreen> {
         canPop: false,
         onPopInvokedWithResult: (didPop, _) {
           if (didPop) return;
-          _session.ready && _session.error == null ? _session.raceBack() : _leave();
+          _session.raceOpen && _session.error == null ? _session.raceBack() : _leave();
         },
         child: Scaffold(
           body: ListenableBuilder(

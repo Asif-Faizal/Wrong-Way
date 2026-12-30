@@ -52,3 +52,7 @@
 | 2026-12-29 | One swipe is one tile in multiplayer too. | Asif: one control for both |
 | 2026-12-29 | Race tracks are always random. A fall costs 2 s, then 5 s of blinking when no power can touch you. | Asif |
 | 2026-12-29 | The rough race runs in the phone's browser, from a program on a computer on the same Wi-Fi. | Nothing to install or host before we know it is fun |
+| 2026-12-30 | The full service: accounts without a password, friends, rooms, lobby, results. | Asif, after the rough race |
+| 2026-12-30 | The server runs on Asif's own computer for now, as one program with its database inside. | Asif. It can move to a rented server with the same data |
+| 2026-12-30 | The game holds the socket to a room, the app does everything else. | No per-frame traffic between the two |
+| 2026-12-30 | Friends' invites are only seen while the game is open. | Push messages need a Firebase account |

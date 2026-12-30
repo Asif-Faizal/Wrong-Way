@@ -13,11 +13,11 @@ import 'ui.dart';
 
 /// The three long-lived objects every screen needs.
 class App {
-  App(this.catalog, this.store, this.session);
+  App(this.catalog, this.store, this.session, {Online? online}) : online = online ?? Online(store);
   final Catalog catalog;
   final Store store;
   final GameSession session;
-  late final Online online = Online(store);
+  final Online online;
 
   /// An invite that has not been looked at yet.
   final link = ValueNotifier<Uri?>(null);

@@ -1,5 +1,5 @@
 extends SceneTree
-## godot --path game -s tests/skins_sheet.gd -- out.png
+## godot --path game --fixed-fps 60 -s tests/skins_sheet.gd -- out.png
 ## A picture of every skin on the character, as the game draws it. Needs a screen
 ## (or xvfb-run and --rendering-driver opengl3).
 

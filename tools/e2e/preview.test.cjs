@@ -195,13 +195,36 @@ const server = http.createServer((q, r) => {
 	await swipe('uuurl'); // onto the sign, then back over the floor that is gone
 	await fails('fell');
 	await shot('10-cracked');
-	await tap(W / 2, H / 2);
-	await page.waitForTimeout(400);
+
+	// Three fails bring help: a nudge for free, then part of the route.
+	for (let i = 1; i < 3; i++) {
+		await tap(W / 2, H / 4);
+		await page.waitForTimeout(500);
+		const failed = await count('level_failed');
+		await swipe('uuurl');
+		await seen('level_failed', failed + 1);
+		await page.waitForTimeout(1000);
+	}
+	await shot('10a-help-offered');
+	await cardButton(0);
+	await page.waitForTimeout(300);
+	await cardButton(4); // nudge, some, all, skip, never mind
+	await page.waitForTimeout(300);
+	await shot('10b-nudge');
+	assert.equal(await count('help_requested'), 0, 'a nudge is free');
+	const again = await count('level_restarted');
+	await cardButton(3); // some of the way, now that the nudge is gone
+	await seen('help_requested');
+	assert.equal((await last('help_requested')).id, 'some');
+	await seen('level_restarted', again + 1);
+	await page.waitForTimeout(500);
+	await shot('10c-marks');
 	const cleared = await count('level_completed');
 	await swipe('uuulluu');
 	await seen('level_completed', cleared + 1);
-	assert.deepEqual([(await last('level_completed')).level_id, (await last('level_completed')).moves], ['w02_l01', 7]);
+	assert.deepEqual([(await last('level_completed')).level_id, (await last('level_completed')).moves, (await last('level_completed')).helped], ['w02_l01', 7, true]);
 	await page.waitForTimeout(1200);
+	await shot('10d-cleared-with-help');
 	await cardButton(0);
 	await page.waitForTimeout(500);
 	await shot('11-world-02');
@@ -237,7 +260,7 @@ const server = http.createServer((q, r) => {
 	const saved = await page.evaluate(() => JSON.stringify(Object.values(localStorage)));
 	assert.ok(saved.includes('reverse_controls') && saved.includes('w01_l07'), 'feedback and best result are saved');
 	assert.deepEqual(errors, []);
-	console.log('ok: first launch, next, map, menu, unlock, turning maze, lab, new worlds, ice, twin, fall, retry, background pause, clear at par, feedback saved, foreign messages ignored, no page errors');
+	console.log('ok: first launch, next, map, menu, unlock, turning maze, lab, new worlds, ice, twin, help, fall, retry, background pause, clear at par, feedback saved, foreign messages ignored, no page errors');
 	await browser.close();
 	server.close();
 })().catch((e) => { console.error(e); process.exit(1); });

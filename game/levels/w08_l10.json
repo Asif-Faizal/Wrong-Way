@@ -1,6 +1,6 @@
 {
  "schema_version": 1,
- "content_version": 1,
+ "content_version": 2,
  "level_id": "w08_l10",
  "world_id": 8,
  "code": "8-10",
@@ -32,7 +32,7 @@
     [2, 5]
    ],
    "on": 0.6,
-   "every": 2,
+   "every": 3.5,
    "offset": 0.5
   },
   {
@@ -45,8 +45,8 @@
     [2, 5]
    ],
    "on": 0.6,
-   "every": 2,
-   "offset": 1.5
+   "every": 3.5,
+   "offset": 2.25
   }
  ],
  "doors": [

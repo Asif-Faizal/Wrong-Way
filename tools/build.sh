@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Usage: tools/build.sh sync|test|web|apk|race
+# Usage: tools/build.sh sync|routes|test|web|apk|race
 #   sync  copy the level catalog into the Flutter app
+#   routes  solve changed levels again for the hints, into game/levels/routes.json
 #   test  Godot logic tests, proof of every level, a playthrough, Dart analysis and Flutter tests
 #   web   playable browser build in build/preview
 #   apk   Android playtest build in build/wrong-way-playtest.apk
@@ -10,7 +11,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 GODOT=${GODOT:-godot}
-BUILD=${BUILD:-0.4.4-$(git rev-parse --short HEAD 2>/dev/null || echo dev)}
+BUILD=${BUILD:-0.5.0-$(git rev-parse --short HEAD 2>/dev/null || echo dev)}
 DEFINES=(--dart-define=LAB=true "--dart-define=BUILD=$BUILD")
 
 sync() { cp game/levels/catalog.json app/assets/catalog.json; }
@@ -19,6 +20,17 @@ import_game() { "$GODOT" --headless --path game --import >/dev/null 2>&1; }
 
 case "${1:-}" in
 sync) sync ;;
+routes)
+	import_game
+	# One world per core at most: a few levels take a minute.
+	out=$(mktemp -d)
+	for w in 1 2 3 4 5 6 7 8 9 10; do echo $w; done | xargs -P "$(nproc 2>/dev/null || sysctl -n hw.ncpu)" -I{} \
+		sh -c '"$0" --headless --path game -s tests/make_routes.gd -- {} >"$1/{}" 2>&1' "$GODOT" "$out" || bad=1
+	cat "$out"/* | grep -E "^(FAIL|SCRIPT ERROR)" || true
+	[ -z "${bad:-}" ]
+	{ echo '{'; cat "$out"/* | sed -nE 's/^ROUTE ([^ ]+) (.*)$/ "\1": \2,/p' | sort | sed '$s/,$//'; echo '}'; } >game/levels/routes.json
+	rm -rf "$out"
+	;;
 test)
 	import_game
 	# Independent parts, side by side. Every line and any failure is shown.
@@ -76,7 +88,7 @@ race)
 	done
 	;;
 *)
-	sed -n '2,10p' "$0"
+	sed -n '2,11p' "$0"
 	exit 1
 	;;
 esac

@@ -18,9 +18,10 @@ var chip_rows := 1
 var exit_locked := false
 var line := ""
 var icon_pulse := 0.0
+var pause_pulse := 0.0
 var dpad := false
 var debug_text := ""
-## {} or {title, body, line, buttons: [{id, label, primary}], tap_anywhere}
+## {} or {title, body, line, note, buttons: [{id, label, primary, dim}], tap_anywhere}
 var card := {}
 var show_play := false
 
@@ -91,8 +92,9 @@ func layout() -> void:
 
 func _process(delta: float) -> void:
 	_clock += delta
-	var moving := icon_pulse > 0.0
+	var moving := icon_pulse > 0.0 or pause_pulse > 0.0
 	icon_pulse = maxf(0.0, icon_pulse - delta)
+	pause_pulse = maxf(0.0, pause_pulse - delta)
 	for id in _pulses.keys():
 		moving = true
 		_pulses[id] -= delta
@@ -103,7 +105,7 @@ func _process(delta: float) -> void:
 
 
 func _card_rect() -> Rect2:
-	var h: float = 100.0 + card.get("buttons", []).size() * 62.0 + (44.0 if card.get("line", "") != "" else 0.0)
+	var h: float = 100.0 + card.get("buttons", []).size() * 62.0 + (44.0 if card.get("line", "") != "" else 0.0) + (30.0 if card.has("note") else 0.0)
 	h += 12.0 if not card.get("buttons", []).is_empty() else 0.0
 	var w := minf(size.x - 56.0, 340.0)
 	return Rect2((size.x - w) / 2.0, size.y - inset_bottom - h - 88.0, w, h)
@@ -130,6 +132,8 @@ func _draw_play() -> void:
 	if card.is_empty():
 		var p := Rect2(size.x - LEFT - 38, y - 19, 38, 38)
 		draw_rect(p, Palette.SILVER, false, 1.5)
+		if pause_pulse > 0.0 and fmod(pause_pulse, 0.4) < 0.25:
+			draw_rect(p.grow(5.0), Palette.WHITE, false, 2.5)
 		draw_rect(Rect2(p.get_center() + Vector2(-6, -6), Vector2(4, 12)), Palette.WHITE)
 		draw_rect(Rect2(p.get_center() + Vector2(2, -6), Vector2(4, 12)), Palette.WHITE)
 	for i in chips.size():
@@ -188,14 +192,17 @@ func _draw_card() -> void:
 	var said: String = card.get("line", "")
 	if said != "":
 		Palette.draw_centered(self, Palette.display, Vector2(mid, r.position.y + 108), said, _fit(Palette.display, said, 19, r.size.x - 24.0), Palette.WHITE)
+	if card.has("note"):
+		Palette.draw_centered(self, Palette.bold, Vector2(mid, r.position.y + (142 if said != "" else 100)), card.note, 17, Palette.WHITE)
 	for b in _buttons:
 		var primary: bool = b.get("primary", false)
 		if primary:
 			draw_rect(b.rect, Palette.SILVER if _held == b.id else Palette.WHITE)
 		else:
 			draw_rect(b.rect, Palette.CHARCOAL if _held == b.id else Palette.BLACK)
-			draw_rect(b.rect, Palette.SILVER, false, 1.5)
-		Palette.draw_centered(self, Palette.bold, b.rect.get_center(), b.label, 18, Palette.BLACK if primary else Palette.WHITE)
+			draw_rect(b.rect, Palette.TRAIL if b.get("dim", false) else Palette.SILVER, false, 1.5)
+		var ink := Palette.BLACK if primary else Palette.SILVER if b.get("dim", false) else Palette.WHITE
+		Palette.draw_centered(self, Palette.bold, b.rect.get_center(), b.label, _fit(Palette.bold, b.label, 18, b.rect.size.x - 16.0), ink)
 
 
 ## Largest size up to `wanted` at which the text fits the width.

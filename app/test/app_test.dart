@@ -446,4 +446,112 @@ void main() {
     expect(find.text('world 01'), findsOneWidget);
     expect(find.text('loading'), findsNothing);
   });
+
+  group('favours', () {
+    Map<String, Object?> run(String level, int moves, {bool helped = false}) =>
+        {'run_id': '$level-$moves-$helped', 'level_id': level, 'moves': moves, 'par': 7, 'seconds': 3, 'helped': helped};
+
+    test('one for every four levels cleared the first time, nine at most', () async {
+      final store = await newStore();
+      expect(store.favours, 3);
+      final order = readCatalog().order;
+      for (final l in order.take(3)) {
+        await store.recordRun(run(l, 9));
+      }
+      await store.recordRun(run(order.first, 8));
+      expect(store.favours, 3, reason: 'a level counts once');
+      await store.recordRun(run(order[3], 9));
+      expect(store.favours, 4);
+      for (final l in order.skip(4)) {
+        await store.recordRun(run(l, 9));
+      }
+      expect(store.favours, 9);
+    });
+
+    test('progress from before favours counts, and the balance is saved', () async {
+      final old = jsonEncode({'version': 1, 'best': {for (final l in readCatalog().order.take(9)) l: {'moves': 9, 'par': 9}}, 'runs': <String>[]});
+      final store = await newStore({'progress': old});
+      expect(store.favours, 5);
+      expect(store.buyHelp('w01_l10', 'some'), isTrue);
+      final again = await Store.open();
+      expect((again.favours, again.marksIn('w01_l10')), (4, 'some'));
+    });
+
+    test('costs are taken once, and never more than there is', () async {
+      final store = await newStore();
+      expect(store.helpFor('w02_l01'), {'some': 1, 'all': 2, 'skip': 3});
+      expect(store.buyHelp('w02_l01', 'some'), isTrue);
+      expect(store.buyHelp('w02_l01', 'some'), isFalse, reason: 'already there');
+      expect(store.helpFor('w02_l01'), {'all': 1, 'skip': 3}, reason: 'only the difference');
+      expect(store.buyHelp('w02_l01', 'skip'), isFalse, reason: 'two left');
+      expect(store.buyHelp('w02_l01', 'all'), isTrue);
+      expect((store.favours, store.marksIn('w02_l01')), (1, 'all'));
+      expect(store.buyHelp('w02_l01', 'nonsense'), isFalse);
+      expect(store.favours, 1);
+    });
+
+    test('a helped clear counts, but par has to be earned without the route', () async {
+      final store = await newStore();
+      store.buyHelp('w01_l07', 'all');
+      await store.recordRun(run('w01_l07', 7, helped: true));
+      expect(store.cleared('w01_l07'), isTrue);
+      expect(store.best('w01_l07')!['helped'], isTrue);
+      expect(store.marksIn('w01_l07'), '', reason: 'the next go is their own');
+      await store.recordRun(run('w01_l07', 7));
+      expect(store.best('w01_l07')!['helped'], isNull);
+      await store.recordRun(run('w01_l07', 7, helped: true)..['run_id'] = 'later');
+      expect(store.best('w01_l07')!['helped'], isNull);
+    });
+
+    test('a skipped level opens the next, stays uncleared, and comes back last', () async {
+      final store = await newStore();
+      final levels = readCatalog().worlds.first.levels;
+      expect(store.buyHelp(levels[0], 'skip'), isTrue);
+      expect(store.isOpen(levels, levels[1]), isTrue);
+      expect(store.cleared(levels[0]), isFalse);
+      expect(store.nextIn(levels), levels[1]);
+      for (final l in levels.skip(1)) {
+        await store.recordRun(run(l, 9));
+      }
+      expect(store.nextIn(levels), levels[0]);
+      await store.recordRun(run(levels[0], 9));
+      expect((store.skipped(levels[0]), store.nextIn(levels)), (false, null));
+      await store.resetProgress();
+      expect((store.favours, store.cleared(levels[0])), (3, false));
+    });
+
+    testWidgets('the app answers every request, and a skip goes on to the next level', (tester) async {
+      final (host, store) = await openMenu(tester, ['w01_l01']);
+      await tester.tap(find.text('continue'));
+      await tester.pumpAndSettle();
+      host.ready();
+      Map<Object?, Object?> payload() => host.sent.last['payload']! as Map;
+      expect((payload()['help'] as Map)['favours'], 3);
+      host.emit('help_requested', {'id': 'some'});
+      expect(host.types.last, 'update_help');
+      expect((payload()['granted'], payload()['favours'], payload()['marks']), ('some', 2, 'some'));
+      host.emit('help_requested', {'id': 'skip'});
+      expect((payload().containsKey('granted'), payload()['favours']), (false, 2));
+      store.favours = 3;
+      host.emit('help_requested', {'id': 'skip'});
+      expect(payload()['granted'], 'skip');
+      host.emit('navigation_requested', {'target': 'next'});
+      await tester.pump();
+      expect(payload()['level_id'], 'w01_l03');
+      host.emit('navigation_requested', {'target': 'exit'});
+      await tester.pumpAndSettle();
+      expect(find.text('0 favours left. ask when you are stuck.'), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('^1-02.*skipped')), findsOneWidget);
+    });
+
+    testWidgets('a fourth clear says so on the results card', (tester) async {
+      final (host, _) = await openMenu(tester, ['w01_l01', 'w01_l02', 'w01_l03']);
+      await tester.tap(find.text('continue'));
+      await tester.pumpAndSettle();
+      host.ready();
+      host.emit('level_completed', run('w01_l04', 8));
+      expect(host.types.last, 'update_help');
+      expect((host.sent.last['payload']! as Map)['earned'], 1);
+    });
+  });
 }

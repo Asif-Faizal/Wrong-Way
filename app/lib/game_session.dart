@@ -43,6 +43,10 @@ class GameSession extends ChangeNotifier {
   Map<String, Object?>? lastMetrics;
 
   String _session = '';
+
+  /// The level that is open if help is on offer in it, and whether it can be skipped.
+  String? _helpIn;
+  bool _canSkip = false;
   Map<String, Object?>? _pending;
   Timer? _late;
 
@@ -63,12 +67,17 @@ class GameSession extends ChangeNotifier {
     }
   }
 
-  Future<void> play(String levelId, {List<NavChoice> nav = const [], Map<String, Object?> params = const {}}) async {
+  Future<void> play(String levelId, {List<NavChoice> nav = const [], Map<String, Object?> params = const {}, bool help = false, bool canSkip = false}) async {
     error = host.unavailable;
     playing = false;
     lastMetrics = null;
     _session = '${DateTime.now().millisecondsSinceEpoch.toRadixString(36)}${Random().nextInt(1 << 20).toRadixString(36)}';
-    _pending = {'level_id': levelId, 'params': params, 'nav': [for (final n in nav) n.toJson()], 'insets': _insets()};
+    _helpIn = help ? levelId : null;
+    _canSkip = canSkip;
+    _pending = {
+      'level_id': levelId, 'params': params, 'nav': [for (final n in nav) n.toJson()], 'insets': _insets(),
+      if (help) 'help': _help(levelId),
+    };
     notifyListeners();
     if (error != null) return;
     if (ready) {
@@ -121,6 +130,12 @@ class GameSession extends ChangeNotifier {
     if (ready) _send('update_game_settings', store.settings.toJson());
   }
 
+  Map<String, Object?> _help(String levelId) => {
+        'favours': store.favours,
+        'marks': store.marksIn(levelId),
+        'options': [for (final o in store.helpFor(levelId, canSkip: _canSkip).entries) {'id': o.key, 'cost': o.value}],
+      };
+
   void _load() {
     final level = _pending;
     if (level == null) return;
@@ -166,7 +181,9 @@ class GameSession extends ChangeNotifier {
       case 'level_completed':
         playing = false;
         lastResult = e.payload;
+        final before = store.favours;
         store.recordRun(e.payload);
+        if (_helpIn case final level?) _send('update_help', {..._help(level), 'earned': store.favours - before});
       case 'level_failed':
         playing = false;
         lastResult = e.payload;
@@ -179,6 +196,13 @@ class GameSession extends ChangeNotifier {
         playing = true;
       case 'runtime_error':
         error = '${e.payload['code']}: ${e.payload['message']}';
+      case 'help_requested':
+        // Always answered, granted or not: the runtime waits for it.
+        if (_helpIn case final level?) {
+          final id = '${e.payload['id']}';
+          final granted = store.buyHelp(level, id, canSkip: _canSkip);
+          _send('update_help', {..._help(level), if (granted) 'granted': id});
+        }
       case 'navigation_requested':
         _navigation.add('${e.payload['target']}');
     }

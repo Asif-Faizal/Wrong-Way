@@ -98,6 +98,10 @@ Flutter keeps the balance (`Store`): 3 to start, 1 for every 4 levels cleared th
 
 `levels/routes.json` holds a route for every level, solved at a human pace and clear of beams. It can take a few moves more than par. Solving takes up to a minute for one level, so it is done with `tools/build.sh routes`, never on the phone.
 
+## Dressing up
+
+Looks only: no outfit changes a rule, and nothing worn reaches past its own tile, so it never hides a trap. The pet stands beside the character and does not jump after them into a gap. The shadow wears the same clothes in grey. The twin wears nothing, because it has to be the other one at a glance. How to add things: [skins](skins.md).
+
 ## Progress
 
 Flutter keeps the best result per level, saved once per run. The Mechanic Lab can unlock every level for testers. **Start over** in settings forgets progress but keeps playtest data, for handing the phone to someone new.

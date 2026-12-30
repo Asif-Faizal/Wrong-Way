@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Usage: tools/build.sh sync|routes|test|web|apk|server
-#   sync  copy the level catalog into the Flutter app
+#   sync  copy the level catalog and the skins into the Flutter app
 #   routes  solve changed levels again for the hints, into game/levels/routes.json
 #   test  Godot logic tests, proof of every level, a playthrough, Dart analysis and Flutter tests
 #   web   playable browser build in build/preview
@@ -12,14 +12,14 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 GODOT=${GODOT:-godot}
-BUILD=${BUILD:-0.6.0-$(git rev-parse --short HEAD 2>/dev/null || echo dev)}
+BUILD=${BUILD:-0.7.0-$(git rev-parse --short HEAD 2>/dev/null || echo dev)}
 DEFINES=(--dart-define=LAB=true "--dart-define=BUILD=$BUILD" "--dart-define=SERVER=${SERVER:-}")
 # Links to this address open the app.
 host=${SERVER:-} host=${host#*://}
 [ -z "${SERVER:-}" ] || export INVITE_HOST=${host%%[:/]*}
 POSTGRES=18.3.0
 
-sync() { cp game/levels/catalog.json app/assets/catalog.json; }
+sync() { cp game/levels/catalog.json app/assets/catalog.json; cp game/skins/skins.json app/assets/skins.json; }
 
 import_game() { "$GODOT" --headless --path game --import >/dev/null 2>&1; }
 

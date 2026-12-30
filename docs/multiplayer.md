@@ -53,6 +53,8 @@ One program does everything until it is too small. Then run some with `ROLE=api`
 
 The app asks the API for a room and gets an address and a signed ticket. The game opens the socket with them. Phones send swipes and throws, never positions. The rules exist once, in Go. The phone only guesses its own next step and is corrected.
 
+A phone says what its player wears when it joins (`look`). The server passes it on without knowing what it means, and each phone leaves out what it does not know. Somebody who wears nothing gets one of the five plain outfits, so four white figures can still be told apart.
+
 The levels never use the network. No request is made before somebody opens "with friends".
 
 ## Rules that are guesses

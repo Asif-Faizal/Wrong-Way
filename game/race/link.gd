@@ -13,6 +13,7 @@ const SILENCE := 8.0
 const PATIENCE := 40.0
 
 var up := false
+var look := {}
 var _url := ""
 var _ticket := ""
 var _ws: WebSocketPeer
@@ -95,7 +96,7 @@ func _process(_delta: float) -> void:
 		WebSocketPeer.STATE_OPEN:
 			if not _asked:
 				_asked = true
-				_ws.send_text(JSON.stringify({"t": "join", "v": VERSION, "ticket": _ticket}))
+				_ws.send_text(JSON.stringify({"t": "join", "v": VERSION, "ticket": _ticket, "look": look}))
 			while _ws != null and _ws.get_available_packet_count() > 0:
 				_quiet = 0.0
 				_read(_ws.get_packet().get_string_from_utf8())

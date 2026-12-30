@@ -64,7 +64,7 @@ func open() (*Room, chan store.Match) {
 
 func (r *Room) enter(id string) *fake {
 	f := &fake{}
-	r.Join(f, Player{id, id})
+	r.Join(f, Player{ID: id, Name: id})
 	return f
 }
 
@@ -73,7 +73,7 @@ func TestDoorCountdownRaceAndComingBack(t *testing.T) {
 	r, _ := open()
 	a := r.enter("asif")
 	b := &fake{}
-	r.Join(b, Player{"b", "asif"})
+	r.Join(b, Player{ID: "b", Name: "asif"})
 	m := b.wait(t, "room", players(2))
 	if n := m["players"].([]any)[1].(map[string]any)["name"]; n != "asif 2" || m["host"] != 0.0 || m["you"] != 1.0 {
 		t.Fatal("two people called", n, m)
@@ -99,7 +99,7 @@ func TestDoorCountdownRaceAndComingBack(t *testing.T) {
 	r.Gone(b)
 	a.wait(t, "s", func(m map[string]any) bool { return m["p"].([]any)[1].([]any)[8] == 1.0 }) // asleep
 	c := &fake{}
-	r.Join(c, Player{"b", "asif"})
+	r.Join(c, Player{ID: "b", Name: "asif"})
 	if you := c.wait(t, "track", nil)["you"]; you != 1.0 {
 		t.Fatalf("came back as %v", you)
 	}
@@ -147,8 +147,8 @@ func TestResultsScoreAndEvening(t *testing.T) {
 	r := &Room{Config: Config{Stats: &Stats{}, Save: func(m store.Match) { saved = append(saved, m) }}, score: map[string]int{}, kicked: map[string]bool{}, mischief: "normal"}
 	r.openLobby(time.Now())
 	a, b := &fake{}, &fake{}
-	r.join(a, Player{"a", "asif"})
-	r.join(b, Player{"b", "sam"})
+	r.join(a, Player{ID: "a", Name: "asif"})
+	r.join(b, Player{ID: "b", Name: "sam"})
 	r.bots(1)
 	for n := 1; n <= 3; n++ {
 		r.world.ToDoor(0)
@@ -203,7 +203,7 @@ func TestDrain(t *testing.T) {
 	case <-time.After(5 * time.Second):
 		t.Fatal("still open")
 	}
-	if r.Join(&fake{}, Player{"b", "b"}) {
+	if r.Join(&fake{}, Player{ID: "b", Name: "b"}) {
 		t.Fatal("closed and still takes people")
 	}
 }
@@ -224,4 +224,22 @@ func TestNonsenseIsIgnored(t *testing.T) {
 		r.Tell(a, in)
 	}
 	a.wait(t, "s", func(m map[string]any) bool { return m["n"].(float64) > 30 })
+}
+
+func TestLooksReachTheOthers(t *testing.T) {
+	t.Parallel()
+	r, _ := open()
+	a, b := r.enter("a"), &fake{}
+	r.Join(b, Player{ID: "b", Name: "b", Look: Look{"hat": "cone", "pet": "<b>", "top": "x\n"}})
+	hat := func(v any) bool { l, ok := v.(map[string]any); return ok && len(l) == 1 && l["hat"] == "cone" }
+	a.wait(t, "room", func(m map[string]any) bool {
+		return players(2)(m) && hat(m["players"].([]any)[1].(map[string]any)["look"])
+	})
+	c := r.enter("c")
+	if l := c.wait(t, "track", nil)["looks"].([]any); !hat(l[1]) || l[3] != nil {
+		t.Fatal("looks", l)
+	}
+	if n := len((Look{"a": "1", "b": "1", "c": "1", "d": "1", "e": "1", "f": "1", "g": "1", "h": "1", "i": "1", "j": "1", "k": "1", "l": "1", "m": "1"}).clean()); n != 0 {
+		t.Fatal("too much luggage", n)
+	}
 }

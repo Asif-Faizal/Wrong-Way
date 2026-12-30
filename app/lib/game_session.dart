@@ -167,8 +167,10 @@ class GameSession extends ChangeNotifier {
     await host.hide();
   }
 
+  Map<String, Object?> _settings() => {...store.settings.toJson(), 'look': store.look};
+
   void applySettings() {
-    if (ready) _send('update_game_settings', store.settings.toJson());
+    if (ready) _send('update_game_settings', _settings());
   }
 
   Map<String, Object?> _help(String levelId) => {
@@ -213,7 +215,7 @@ class GameSession extends ChangeNotifier {
           loaded = 1;
           _late?.cancel();
           if (_pending != null) error = null;
-          _send('initialize_game', {'settings': store.settings.toJson()});
+          _send('initialize_game', {'settings': _settings()});
           unawaited(_pending == null ? host.hide() : _show());
           _load();
         }

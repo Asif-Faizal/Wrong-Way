@@ -281,7 +281,7 @@ func (h *Host) ServeHTTP(w http.ResponseWriter, req *http.Request) {
 	if t.Server == h.ID {
 		in = h.room(ctx, t)
 	}
-	if in == nil || !in.Join(p, room.Player{ID: t.Player, Name: t.Name}) {
+	if in == nil || !in.Join(p, room.Player{ID: t.Player, Name: t.Name, Look: m.Look}) {
 		refuse("that room is gone. if we broke it, nobody loses.")
 		return
 	}

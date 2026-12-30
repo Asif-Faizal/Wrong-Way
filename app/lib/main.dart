@@ -9,12 +9,14 @@ import 'host/game_host.dart';
 import 'online/api.dart';
 import 'screens/friends_screen.dart';
 import 'screens/title_screen.dart';
+import 'skins.dart';
 import 'ui.dart';
 
-/// The three long-lived objects every screen needs.
+/// The long-lived objects every screen needs.
 class App {
-  App(this.catalog, this.store, this.session, {Online? online}) : online = online ?? Online(store);
+  App(this.catalog, this.skins, this.store, this.session, {Online? online}) : online = online ?? Online(store);
   final Catalog catalog;
+  final Skins skins;
   final Store store;
   final GameSession session;
   final Online online;
@@ -28,7 +30,7 @@ Future<void> main() async {
   // Browsers cannot tell us about screen readers, so names are always on there.
   if (kIsWeb) SemanticsBinding.instance.ensureSemantics();
   final store = await Store.open();
-  runApp(WrongWayApp(App(await Catalog.load(), store, GameSession(createGameHost(), store))));
+  runApp(WrongWayApp(App(await Catalog.load(), await Skins.load(), store, GameSession(createGameHost(), store))));
 }
 
 class WrongWayApp extends StatefulWidget {

@@ -11,7 +11,7 @@ A Flutter app hosts a Godot 4.8 game runtime. This is a playtest build: ten worl
 | `game/` | Godot project: board, rules, mischief, character, levels |
 | `server/` | Go server for [playing with friends](docs/multiplayer.md) |
 | `tools/` | Build script, browser end-to-end test, sound generator |
-| `docs/` | Design, message contract, level format, platform status, decisions, [playtest guide](docs/playtest-checkpoint-b.md) |
+| `docs/` | Design, message contract, level format, [skins](docs/skins.md), platform status, decisions, [playtest guide](docs/playtest-checkpoint-b.md) |
 
 ## Build and test
 

@@ -3,7 +3,7 @@ extends Node2D
 ## every gameplay decision is made by Sim.
 
 const SWIPE := 24.0
-const RUNTIME_VERSION := "0.5.0"
+const RUNTIME_VERSION := "0.7.0"
 const BORED_AFTER := 8.0
 const SIT_AFTER := 20.0
 const DEFAULT_NAV := [{"id": "exit", "label": "leave", "primary": false}]
@@ -22,6 +22,7 @@ var race: RaceGame  # with friends, instead of a level
 var session := ""
 var nav: Array = DEFAULT_NAV
 var settings := {"dpad": false, "haptics": true, "effects": 0.8, "reduce_motion": false}
+var look := {}  # what the player wears
 var debug_overlay := false
 ## Parts of the screen the app says are covered by system bars, 0 to 1.
 var covered := {"top": 0.0, "bottom": 0.0}
@@ -59,6 +60,7 @@ func _ready() -> void:
 	twin.visible = false
 	twin.negative = true
 	shadow.modulate = Color(Palette.SILVER, 0.75)
+	shadow.grey = true
 	for s in ["step", "bonk", "thud", "click", "fall", "win", "beat", "spawn", "turn", "gate", "unlock", "reveal", "crack", "scurry", "zap", "slide", "door", "spike"]:
 		var p := AudioStreamPlayer.new()
 		p.stream = load("res://assets/sfx/%s.wav" % s)
@@ -144,6 +146,12 @@ func _apply_settings(s: Variant) -> void:
 	shadow.reduce_motion = settings.reduce_motion
 	twin.reduce_motion = settings.reduce_motion
 	board.reduce_motion = settings.reduce_motion
+	if s.has("look"):
+		look = Skins.clean(s.look)
+		walker.wear(look)
+		# Your clothes, without the company. The twin wears nothing: it has to be
+		# the other one at a glance.
+		shadow.wear({"hat": look.get("hat"), "top": look.get("top"), "bottom": look.get("bottom"), "shoes": look.get("shoes"), "hold": look.get("hold")})
 	hud.dpad = settings.dpad
 	_relayout()
 
@@ -199,6 +207,7 @@ func _open_race(new_session: String, payload: Dictionary) -> void:
 	race.sound = _sound
 	race.buzz = _buzz
 	race.reduce_motion = settings.reduce_motion
+	race.look = look
 	race.set_friends(payload.get("friends", []))
 	race.asked.connect(func(a: Dictionary) -> void:
 		if a.action == "leave":

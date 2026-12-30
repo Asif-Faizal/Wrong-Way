@@ -33,9 +33,10 @@ const server = spawn(path.join('build/server', name, 'wrong-way-server'), [], {
 // Each phone gets its own name, so runs on one database do not mix.
 const tag = Date.now().toString(36).slice(-4);
 
-async function phone(browser, who, link) {
+async function phone(browser, who, link, look) {
 	const context = await browser.newContext({ ...devices['Pixel 7'], deviceScaleFactor: 1 });
 	const page = await context.newPage();
+	if (look) await page.addInitScript((l) => localStorage.setItem('flutter.look', l), JSON.stringify(JSON.stringify({ version: 1, worn: look })));
 	const p = { who, name: `${who} ${tag}`, page, errors: [], room: null, track: null, last: null, moves: 0 };
 	page.on('pageerror', (e) => p.errors.push(String(e)));
 	page.on('console', (m) => { if (/SCRIPT ERROR|USER ERROR|^ERROR/.test(m.text())) p.errors.push(m.text()); });
@@ -162,13 +163,15 @@ const key = async (p, name) => { await p.page.keyboard.press(name); await sleep(
 	await asif.shot('02-lobby');
 	const code = asif.room.code;
 
-	const sam = await phone(browser, 'sam', `${url}/r/${code}`);
+	const sam = await phone(browser, 'sam', `${url}/r/${code}`, { hat: 'cone', top: 'tee', bottom: 'jeans', shoes: 'clown', hold: 'balloon', trail: 'stardust', pet: 'duck' });
 	await sam.shot('03-invite');
 	await sam.page.getByRole('link', { name: 'play in the browser' }).click();
 	await sam.signUp();
 	await sam.press(`join ${code}`);
 	await upTo(40, 'sam in the lobby', () => sam.track && asif.room.players.length === 2);
 	await sleep(1500);
+	assert.equal(asif.room.players[1].look.hat, 'cone', 'asif cannot see what sam wears');
+	await asif.shot('03a-sam-is-here');
 
 	// The host makes it rude and adds a bot. Sam cannot.
 	await bar(asif, 2, 4);

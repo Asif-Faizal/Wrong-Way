@@ -727,3 +727,61 @@ func test_a_card_answers_where_its_buttons_are_drawn() -> void:
 			found[p.hit(Vector2(x, y))] = true
 	eq(found.size(), 5, "every part and the outside: %s" % [found.keys()])
 	p.free()
+
+
+# --- skins ---
+
+func skins() -> Dictionary:
+	return JSON.parse_string(FileAccess.get_file_as_string(Skins.FILE))
+
+
+## Everything is small enough to stay on the tile of whoever wears it, so it
+## never covers a trap next door or the arrows above the head.
+func test_skins_stay_on_their_tile() -> void:
+	var data := skins()
+	eq(data.slots.map(func(s: Dictionary) -> String: return s.id), Skins.SLOTS, "slots")
+	for slot in Skins.SLOTS:
+		var ids := {}
+		for i in data[slot]:
+			ok(not ids.has(i.id), "%s %s is there once" % [slot, i.id])
+			ids[i.id] = true
+			eq(i.name, i.name.to_lower(), "lowercase")
+			ok(i.name.length() <= 26, "short enough: %s" % i.name)
+			var at := Vector2.ZERO
+			match slot:
+				"shoes": at = Vector2(24, 45)
+				"hold": at = Walker.ARMS.down[5]
+				"pet": at = Vector2(20, 45) + Walker.PET_AT - Vector2(0, i.get("fly", 0.0))
+			for text in i.get("parts", []) + i.get("back", []):
+				var s := Skins.shape(text)
+				if s.kind == "fill":
+					ok(not Geometry2D.triangulate_polygon(s.points).is_empty(), "%s can be drawn: %s" % [i.id, text])
+				var points: Array = [s.at - Vector2(s.r, s.r), s.at + Vector2(s.r, s.r)] if s.kind == "circle" else Array(s.points)
+				for q in points:
+					ok(Rect2(-10, -12, 60, 60).has_point(at + q), "%s stays on its tile: %s" % [i.id, text])
+
+
+## Clothes and skin have to stand out from the floor. The dark ones have an edge.
+func test_skins_can_be_seen_on_the_floor() -> void:
+	var light := func(c: Color) -> float: return c.srgb_to_linear().get_luminance() + 0.05
+	var data := skins()
+	for slot in ["skin", "top", "bottom"]:
+		for i in data[slot]:
+			for c in [i.get("edge", i.get("fill")), i.get("body"), i.get("waist"), i.get("sleeves", [null])[0], i.get("legs", [null])[0]]:
+				if c != null:
+					ok(light.call(Color(c)) / light.call(Palette.CHARCOAL) > 1.8, "%s %s" % [i.id, c])
+	for i in data.skin:
+		var ratio: float = light.call(Color(i.fill)) / light.call(Color(i.get("ink", "#000000")))
+		ok(maxf(ratio, 1.0 / ratio) > 4.0, "%s has a face" % i.id)
+
+
+func test_looks_from_elsewhere_are_cleaned() -> void:
+	eq(Skins.clean({"hat": "cone", "pet": "dragon", "wings": "big", "top": 4}), {"hat": "cone"}, "only what exists")
+	eq(Skins.clean(null), {}, "nothing")
+	eq(Skins.clean([1]), {}, "nonsense")
+	var w := Walker.new()
+	w.wear({"hat": "cone"})
+	ok(w.is_tall(), "a hat sticks out")
+	w.wear({})
+	ok(not w.is_tall(), "and comes off")
+	w.free()

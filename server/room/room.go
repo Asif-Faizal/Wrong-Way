@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"log/slog"
 	"math/rand/v2"
+	"regexp"
 	"runtime/debug"
 	"sync/atomic"
 	"time"
@@ -62,15 +63,43 @@ type In struct {
 	Seat     int    `json:"i"`
 	Mischief string `json:"mischief"`
 	At       int64  `json:"at"`
+	Look     Look   `json:"look"`
 }
 
 // Player is who a ticket says is at the door.
-type Player struct{ ID, Name string }
+type Player struct {
+	ID, Name string
+	Look     Look
+}
+
+// Look is what a player wears: slot to id. Only the phones know what the ids
+// mean, and each leaves out what it does not know.
+type Look map[string]string
+
+const maxSlots = 12
+
+var lookWord = regexp.MustCompile(`^[a-z0-9_]{1,24}$`)
+
+// clean keeps the entries that could be real, so nobody can use a look to send
+// something else to the others.
+func (l Look) clean() Look {
+	out := Look{}
+	if len(l) > maxSlots {
+		return out
+	}
+	for slot, id := range l {
+		if lookWord.MatchString(slot) && lookWord.MatchString(id) {
+			out[slot] = id
+		}
+	}
+	return out
+}
 
 type member struct {
 	id, name string // a bot has no id
 	conn     Conn
 	bot      bool
+	look     Look
 	seat     int // -1 while waiting for the next lobby
 	left     time.Time
 	said     time.Time
@@ -342,6 +371,7 @@ func (r *Room) join(c Conn, p Player) {
 		no(m.conn, whyElse)
 	}
 	m.conn = c
+	m.look = p.Look.clean()
 	if r.state != "race" {
 		r.seat(m)
 	}
@@ -773,11 +803,12 @@ func (r *Room) tellAll() {
 		Bot    bool   `json:"bot"`
 		Here   bool   `json:"here"`
 		Points int    `json:"points"`
+		Look   Look   `json:"look,omitempty"`
 	}
 	list := []who{}
 	info := Info{People: []string{}}
 	for _, m := range r.members {
-		list = append(list, who{m.seat, m.id, m.name, m.bot, m.bot || m.conn != nil, r.score[m.key()]})
+		list = append(list, who{m.seat, m.id, m.name, m.bot, m.bot || m.conn != nil, r.score[m.key()], m.look})
 		if !m.bot {
 			info.People = append(info.People, m.id)
 		}
@@ -824,14 +855,17 @@ func (r *Room) show(m *member) {
 	for c, at := range rc.Boxes {
 		boxes = append(boxes, [3]int{c.X, c.Y, at})
 	}
-	names := make([]string, seats)
+	names, looks := make([]string, seats), make([]Look, seats)
 	for i, p := range rc.Players {
 		if p.State != race.Absent {
 			names[i] = p.Name
 		}
+		if x := r.at(i); x != nil && r.playing(x) == i {
+			looks[i] = x.look
+		}
 	}
 	m.conn.Send(pack(map[string]any{"t": "track", "lobby": rc.Lobby != nil, "rows": rows, "beams": rc.Track.Beams, "lines": rc.Track.Lines,
-		"walls": walls, "duds": duds, "boxes": boxes, "gates": rc.Gates, "names": names, "you": r.playing(m),
+		"walls": walls, "duds": duds, "boxes": boxes, "gates": rc.Gates, "names": names, "looks": looks, "you": r.playing(m),
 		"n": rc.Tick, "s": r.view()}))
 }
 

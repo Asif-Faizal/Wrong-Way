@@ -16,6 +16,7 @@ import 'package:wrong_way/main.dart';
 import 'package:wrong_way/online/api.dart';
 import 'package:wrong_way/screens/friends_screen.dart';
 import 'package:wrong_way/screens/menu_screen.dart';
+import 'package:wrong_way/skins.dart';
 import 'package:wrong_way/ui.dart';
 
 /// Stands in for the runtime: records commands, lets a test emit events.
@@ -77,7 +78,7 @@ Future<(FakeHost, Store)> openMenu(WidgetTester tester, List<String> levels) asy
   for (final l in levels) {
     await store.recordRun({'run_id': l, 'level_id': l, 'moves': 9, 'par': 9, 'seconds': 3});
   }
-  await tester.pumpWidget(WrongWayApp(App(readCatalog(), store, GameSession(host, store)), splash: false));
+  await tester.pumpWidget(WrongWayApp(App(readCatalog(), readSkins(), store, GameSession(host, store)), splash: false));
   if (levels.isEmpty) await tester.tap(find.text('tap anywhere'));
   await tester.pumpAndSettle();
   return (host, store);
@@ -91,11 +92,16 @@ Future<Store> newStore([Map<String, Object> values = const {}]) async {
 Catalog readCatalog() => Catalog.fromJson(
     jsonDecode(File('assets/catalog.json').readAsStringSync()) as Map<String, Object?>);
 
+Skins readSkins() => Skins.fromJson(jsonDecode(File('assets/skins.json').readAsStringSync()) as Map<String, Object?>);
+
 void main() {
   group('stays in step with the Godot project', () {
     test('catalog copy matches', () {
       expect(File('assets/catalog.json').readAsStringSync(),
           File('../game/levels/catalog.json').readAsStringSync(), reason: 'run tools/build.sh sync');
+    });
+    test('skins copy matches', () {
+      expect(File('assets/skins.json').readAsStringSync(), File('../game/skins/skins.json').readAsStringSync(), reason: 'run tools/build.sh sync');
     });
     test('command list and version match protocol.gd', () {
       final gd = File('../game/bridge/protocol.gd').readAsStringSync();
@@ -216,7 +222,7 @@ void main() {
     addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
     final host = FakeHost();
     final store = await newStore();
-    await tester.pumpWidget(WrongWayApp(App(readCatalog(), store, GameSession(host, store))));
+    await tester.pumpWidget(WrongWayApp(App(readCatalog(), readSkins(), store, GameSession(host, store))));
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 500)));
     await tester.pump();
     expect(host.played, ['assets/splash.wav']);
@@ -239,7 +245,7 @@ void main() {
     tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(disableAnimations: true);
     addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
     final store = await newStore();
-    await tester.pumpWidget(WrongWayApp(App(readCatalog(), store, GameSession(FakeHost(), store))));
+    await tester.pumpWidget(WrongWayApp(App(readCatalog(), readSkins(), store, GameSession(FakeHost(), store))));
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 500)));
     await tester.pump(const Duration(seconds: 21));
     await tester.pumpAndSettle();
@@ -460,6 +466,74 @@ void main() {
     expect(find.text('loading'), findsNothing);
   });
 
+  group('dressing up', () {
+    test('every shape in the file can be drawn', () {
+      final skins = readSkins();
+      expect(skins.count, greaterThan(100));
+      for (final i in skins.items.values.expand((l) => l)) {
+        for (final text in [...i.shapes('parts'), ...i.shapes('back')]) {
+          expect(Shape(text).path.getBounds().longestSide, greaterThan(0), reason: '${i.id}: $text');
+        }
+      }
+    });
+
+    test('a look is kept, sent to the game, and survives starting over', () async {
+      final host = FakeHost(), store = await newStore();
+      final session = GameSession(host, store);
+      await store.saveLook({'hat': 'cone', 'pet': 'duck'});
+      await session.play('w01_l07');
+      host.ready();
+      expect(((host.sent.first['payload']! as Map)['settings']! as Map)['look'], {'hat': 'cone', 'pet': 'duck'});
+      await store.resetProgress();
+      expect((await Store.open()).look, {'hat': 'cone', 'pet': 'duck'});
+      await store.saveLook(const {});
+      session.applySettings();
+      expect((host.sent.last['payload']! as Map)['look'], isEmpty);
+    });
+
+    testWidgets('from home: try things on, take them off', (tester) async {
+      final (host, store) = await openMenu(tester, ['w01_l01']);
+      host.ready();
+      await tester.tap(find.text('dress up'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('traffic cone'));
+      await tester.pump();
+      expect(store.look, {'hat': 'cone'});
+      expect(host.types.last, 'update_game_settings');
+      await tester.tap(find.text('pet'));
+      await tester.pump();
+      await tester.tap(find.text('duck'));
+      await tester.pump();
+      expect(find.bySemanticsLabel('wearing traffic cone, duck'), findsOneWidget);
+      await tester.tap(find.text('nothing'));
+      await tester.pump();
+      expect(store.look, {'hat': 'cone'});
+      await tester.tap(find.text('take it all off'));
+      await tester.pump();
+      expect(store.look, isEmpty);
+      await tester.tap(find.text('surprise me'));
+      await tester.pump();
+      expect(store.look, isNotEmpty);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('fits small screens and large text', (tester) async {
+      await openMenu(tester, ['w01_l01']);
+      for (final (size, text) in [(const Size(320, 568), 1.0), (const Size(320, 568), 1.5), (const Size(412, 915), 2.0)]) {
+        tester.view.physicalSize = size;
+        tester.platformDispatcher.textScaleFactorTestValue = text;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        await tester.pumpAndSettle();
+        await tester.ensureVisible(find.text('dress up'));
+        await tester.tap(find.text('dress up'));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull, reason: '$size at $text');
+        await tester.tap(find.byTooltip('back'));
+        await tester.pumpAndSettle();
+      }
+    });
+  });
+
   group('favours', () {
     Map<String, Object?> run(String level, int moves, {bool helped = false}) =>
         {'run_id': '$level-$moves-$helped', 'level_id': level, 'moves': moves, 'par': 7, 'seconds': 3, 'helped': helped};
@@ -613,7 +687,7 @@ void main() {
       final host = FakeHost();
       final store = await newStore();
       await store.saveOnline({'server': 'http://server.test'});
-      final app = App(readCatalog(), store, GameSession(host, store), online: Online(store, client: client));
+      final app = App(readCatalog(), readSkins(), store, GameSession(host, store), online: Online(store, client: client));
       await tester.pumpWidget(MaterialApp(theme: theme, home: MenuScreen(app)));
       await tester.pumpAndSettle();
       expect(asked, isEmpty, reason: 'nothing goes out before somebody asks for friends');

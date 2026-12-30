@@ -56,3 +56,7 @@
 | 2026-12-30 | The server runs on Asif's own computer for now, as one program with its database inside. | Asif. It can move to a rented server with the same data |
 | 2026-12-30 | The game holds the socket to a room, the app does everything else. | No per-frame traffic between the two |
 | 2026-12-30 | Friends' invites are only seen while the game is open. | Push messages need a Firebase account |
+| 2026-12-30 | The character can be dressed: hat, top, bottom, shoes, skin, trail, something in the hand and a pet. | Asif |
+| 2026-12-30 | Skins may have colour. The board, the menus and the studio branding stay black and white. | Asif asked for skin colours, glow and glitter. The rest keeps the character easy to find |
+| 2026-12-30 | Every skin is free from the start. | Not decided by Asif yet. Unlocking could come later, for example with favours |
+| 2026-12-30 | The names of the skins are drafts. | Not in the approved list |

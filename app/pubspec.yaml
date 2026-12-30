@@ -1,7 +1,7 @@
 name: wrong_way
 description: "Wrong Way by ragebait labs."
 publish_to: 'none'
-version: 0.6.0+13
+version: 0.7.0+14
 
 environment:
   sdk: ^3.14.4
@@ -23,6 +23,7 @@ flutter:
   uses-material-design: true
   assets:
     - assets/catalog.json
+    - assets/skins.json
     - assets/ragebait-splash.png
     - assets/splash.wav
   fonts:

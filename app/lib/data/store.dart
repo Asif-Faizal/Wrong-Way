@@ -74,7 +74,7 @@ class Store extends ChangeNotifier {
   }
 
   static const version = 1;
-  static const _settingsKey = 'settings', _progressKey = 'progress', _feedbackKey = 'feedback', _playsKey = 'plays', _onlineKey = 'online';
+  static const _settingsKey = 'settings', _progressKey = 'progress', _feedbackKey = 'feedback', _playsKey = 'plays', _onlineKey = 'online', _lookKey = 'look';
   static const _rememberedRuns = 200, _rememberedPlays = 500;
 
   static Future<Store> open() async => Store(await SharedPreferences.getInstance());
@@ -223,6 +223,20 @@ class Store extends ChangeNotifier {
   Future<void> saveOnline(Map<String, Object?> data) {
     online = data;
     return _write(_onlineKey, data);
+  }
+
+  /// What the character wears, slot to id. Kept when progress is forgotten.
+  late Map<String, String> look = switch (_read(_lookKey)['worn']) {
+    final Map<String, Object?> worn => {
+        for (final e in worn.entries)
+          if (e.value case final String id) e.key: id,
+      },
+    _ => const {},
+  };
+
+  Future<void> saveLook(Map<String, String> next) {
+    look = next;
+    return _write(_lookKey, {'worn': next});
   }
 
   Future<void> clearPlaytest() async {

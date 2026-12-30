@@ -11,7 +11,7 @@ JSON text both ways: `{"v": 1, "type": "...", "session": "...", "payload": {}}`.
 | `initialize_game` | `settings` |
 | `load_level` | `level_id`, `params` (lab values: `beat`, `show`, `open`, `delay`, `turn`), `nav` (buttons for the results card: `id`, `label`, `primary`), `insets` (`top`, `bottom`: system bars as parts of the screen height), `help` where help is on offer: the same as `update_help` |
 | `start_level`, `pause_game`, `resume_game`, `restart_level` | none |
-| `update_game_settings` | any of `dpad`, `haptics`, `effects` (0 to 1), `reduce_motion` |
+| `update_game_settings` | any of `dpad`, `haptics`, `effects` (0 to 1), `reduce_motion`, `look` (what the character wears, slot to id, see [skins](skins.md)) |
 | `update_help` | `favours` (the balance), `marks` (`""`, `some` or `all`: how much of the route is paid for), `options` (`id`: `some`, `all` or `skip`, and `cost`), sometimes `granted` (the `id` just paid for) or `earned` (favours from this clear) |
 | `open_race` | `url` and `ticket` of a room, `friends` (`id`, `name`, `online`), `insets`. The game holds the connection to the room itself |
 | `race_friends`, `race_note` | `friends` again when they change; `text`, one line to show |

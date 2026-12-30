@@ -24,6 +24,7 @@ var sound := func(_id: String) -> void: pass
 var buzz := func(_ms: int) -> void: pass
 var covered := {"top": 0.0, "bottom": 0.0}
 var reduce_motion := false
+var look := {}  # what you wear, for the others to see
 
 var course: Course
 var view := CourseView.new()
@@ -64,6 +65,7 @@ var _over := false
 
 
 func open(url: String, ticket: String) -> void:
+	link.look = look
 	link.open(url, ticket)
 
 
@@ -186,6 +188,8 @@ func _begin(m: Dictionary) -> void:
 	for i in names.size():
 		var w := Walker.new()
 		w.outfit = i
+		var worn: Variant = m.get("looks")
+		w.wear(worn[i] if worn is Array and i < worn.size() else {})
 		w.reduce_motion = reduce_motion
 		view.add_child(w)
 		walkers.append(w)
@@ -492,7 +496,7 @@ func _process(delta: float) -> void:
 			_dress(tags[i], _said.has(i), Palette.WHITE if i == you else Palette.SILVER)
 			tags[i].reset_size()
 		tags[i].visible = int(state[i][2]) == 0 or _said.has(i)
-		tags[i].position = w.position + Vector2(-tags[i].size.x / 2.0, 18.0 - tags[i].size.y - view.cell * (1.5 if w.outfit in [1, 5] else 1.32))
+		tags[i].position = w.position + Vector2(-tags[i].size.x / 2.0, 18.0 - tags[i].size.y - view.cell * (1.5 if w.is_tall() else 1.32))
 		tags[i].position.x = clampf(tags[i].position.x, 2.0 - view.position.x, size.x - view.position.x - tags[i].size.x - 2.0)
 	_hud(delta, t)
 
@@ -618,6 +622,9 @@ func _room(m: Dictionary) -> void:
 	for p in m.players:
 		if p.seat >= 0 and hud.lobby and int(p.seat) < names.size():
 			names[int(p.seat)] = p.name
+			var worn := Skins.clean(p.get("look"))
+			if walkers[int(p.seat)].look != worn:
+				walkers[int(p.seat)].wear(worn)
 	hud.bar = [{"id": "say", "label": "say"}]
 	if m.state != "race":
 		hud.bar += [{"id": "players", "label": "players"}]

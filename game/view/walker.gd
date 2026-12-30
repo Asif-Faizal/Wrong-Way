@@ -232,7 +232,7 @@ func _move_pet(delta: float) -> void:
 	if _pet == Vector2.INF:
 		_pet = to
 	var was := _pet
-	_pet = _pet.lerp(to, 1.0 - exp(-delta * 11.0))
+	_pet = _pet.lerp(to, 1.0 - exp(-delta * 18.0))
 	_pet_goes = was.distance_to(_pet) / maxf(delta, 0.001) / cell
 	_pet_side = signf(_pet.x - was.x) if absf(_pet.x - was.x) > cell * 0.01 else 1.0
 

@@ -23,7 +23,7 @@ func flat(n int, set map[Cell]byte) *Race {
 	for i := range n {
 		ps = append(ps, &Player{Name: fmt.Sprint("p", i)})
 	}
-	return New(t, ps)
+	return New(t, ps, Mischief["normal"])
 }
 
 func run(r *Race, ticks int) {
@@ -193,7 +193,7 @@ func TestTradeAndWall(t *testing.T) {
 	run(r, 60)
 	at(t, r, 0, 4, 6)
 	at(t, r, 1, 4, 2)
-	run(r, safeTicks)
+	run(r, Mischief["normal"].SafeTicks)
 	throwAt(r, 1, Block, "u")
 	run(r, 60)
 	if r.CanEnter(Cell{4, 7}) || r.CanEnter(Cell{3, 7}) || r.CanEnter(Cell{5, 7}) {
@@ -296,7 +296,7 @@ func runBots(t *testing.T, races, n int, skill float64) summary {
 				}
 				ps = append(ps, &Player{Bot: NewBot(s, uint64(k*10+i))})
 			}
-			r := New(NewTrack(uint64(k)), ps)
+			r := New(NewTrack(uint64(k)), ps, Mischief["normal"])
 			lead80 := -1
 			for !r.Over {
 				r.Step()

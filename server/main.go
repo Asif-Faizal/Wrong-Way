@@ -1,238 +1,262 @@
-// The rough race server. One program: it serves the game page to phones on
-// the same Wi-Fi and runs the rooms.
+// The Wrong Way multiplayer server. One program with two jobs: "api" answers
+// web requests, "room" runs the races. By default it does both.
+//
+//	wrong-way-server                  a whole service on this computer
+//	wrong-way-server admin ...        look at reports, reset a name
+//	wrong-way-server load ...         see how much a server can take
+//
+// Settings are environment variables. docs/multiplayer.md lists them.
 package main
 
 import (
+	"cmp"
 	"context"
-	"crypto/sha256"
 	"embed"
-	"encoding/hex"
-	"encoding/json"
-	"flag"
+	"errors"
 	"fmt"
-	"io/fs"
 	"log"
-	"mime"
-	"net"
+	"log/slog"
 	"net/http"
 	"os"
-	"path"
+	"os/signal"
+	"strconv"
 	"strings"
-	"sync"
+	"syscall"
 	"time"
 
-	"github.com/coder/websocket"
 	"github.com/skip2/go-qrcode"
 
-	"github.com/Asif-Faizal/wrong-way/server/room"
+	"github.com/Asif-Faizal/wrong-way/server/api"
+	"github.com/Asif-Faizal/wrong-way/server/directory"
+	"github.com/Asif-Faizal/wrong-way/server/pages"
+	"github.com/Asif-Faizal/wrong-way/server/play"
+	"github.com/Asif-Faizal/wrong-way/server/store"
 )
 
+// web is the browser build of the app, made by tools/build.sh.
+//
 //go:embed all:web
 var web embed.FS
 
-type server struct {
-	url  string
-	log  func(any)
-	mu   sync.Mutex
-	open map[string]*room.Room
-}
+func env(name, otherwise string) string { return cmp.Or(os.Getenv(name), otherwise) }
 
-func (s *server) room(code string) *room.Room {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if code != "" {
-		return s.open[strings.ToUpper(code)]
-	}
-	for {
-		code = room.NewCode()
-		if s.open[code] == nil {
-			break
-		}
-	}
-	r := room.New(code, s.url+"/?room="+code, s.log, func() {
-		s.mu.Lock()
-		delete(s.open, code)
-		s.mu.Unlock()
-	})
-	s.open[code] = r
-	return r
-}
-
-// phone is one connected browser.
-type phone struct {
-	out    chan []byte
-	cancel context.CancelFunc
-}
-
-func (p *phone) Send(b []byte) {
-	select {
-	case p.out <- b:
+func main() {
+	log.SetFlags(log.Ltime)
+	var err error
+	switch arg := append(os.Args, "")[1]; arg {
+	case "":
+		err = serve()
+	case "admin":
+		err = admin(os.Args[2:])
+	case "load":
+		err = load(os.Args[2:])
 	default:
-		p.cancel() // too far behind to catch up
+		err = fmt.Errorf("unknown command %q. use admin, load, or nothing", arg)
 	}
-}
-
-func (p *phone) Close() { p.cancel() }
-
-func (s *server) socket(w http.ResponseWriter, req *http.Request) {
-	ws, err := websocket.Accept(w, req, nil)
-	if err != nil {
-		return
-	}
-	ws.SetReadLimit(4 << 10)
-	ctx, cancel := context.WithCancel(context.Background())
-	p := &phone{out: make(chan []byte, 256), cancel: cancel}
-	defer ws.CloseNow()
-	defer cancel()
-	go func() {
-		defer cancel()
-		for {
-			select {
-			case b := <-p.out:
-				wctx, done := context.WithTimeout(ctx, 5*time.Second)
-				err := ws.Write(wctx, websocket.MessageText, b)
-				done()
-				if err != nil {
-					return
-				}
-			case <-ctx.Done():
-				return
-			}
-		}
-	}()
-	var in *room.Room
-	defer func() {
-		if in != nil {
-			in.Gone(p)
-		}
-	}()
-	for {
-		// Phones ping every few seconds, so silence means the phone is gone.
-		rctx, done := context.WithTimeout(ctx, 15*time.Second)
-		_, b, err := ws.Read(rctx)
-		done()
-		if err != nil {
-			return
-		}
-		var m room.In
-		if json.Unmarshal(b, &m) != nil {
-			continue
-		}
-		if m.T == "join" && in == nil {
-			r := s.room(m.Code)
-			if r == nil || !r.Tell(p, m) {
-				p.Send([]byte(`{"t":"no","why":"no such room. check the letters."}`))
-				continue
-			}
-			in = r
-		} else if in != nil {
-			in.Tell(p, m)
-		}
-	}
-}
-
-// files serves the embedded page. Big files are stored compressed.
-func files() http.Handler {
-	type file struct {
-		body   []byte
-		tag    string
-		packed bool
-	}
-	all := map[string]file{}
-	root, _ := fs.Sub(web, "web")
-	err := fs.WalkDir(root, ".", func(name string, d fs.DirEntry, err error) error {
-		if err != nil || d.IsDir() {
-			return err
-		}
-		b, err := fs.ReadFile(root, name)
-		sum := sha256.Sum256(b)
-		plain := strings.TrimSuffix(name, ".gz")
-		all["/"+plain] = file{b, `"` + hex.EncodeToString(sum[:8]) + `"`, plain != name}
-		return err
-	})
 	if err != nil {
 		log.Fatal(err)
 	}
-	return http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
-		name := req.URL.Path
-		if name == "/" {
-			name = "/index.html"
-		}
-		f, ok := all[name]
-		if !ok {
-			http.NotFound(w, req)
-			return
-		}
-		h := w.Header()
-		h.Set("ETag", f.tag)
-		h.Set("Cache-Control", "no-cache")
-		if req.Header.Get("If-None-Match") == f.tag {
-			w.WriteHeader(http.StatusNotModified)
-			return
-		}
-		kind := mime.TypeByExtension(path.Ext(name))
-		if strings.HasSuffix(name, ".wasm") {
-			kind = "application/wasm"
-		} else if kind == "" {
-			kind = "application/octet-stream"
-		}
-		h.Set("Content-Type", kind)
-		if f.packed {
-			h.Set("Content-Encoding", "gzip")
-		}
-		h.Set("Content-Length", fmt.Sprint(len(f.body)))
-		w.Write(f.body)
-	})
 }
 
-// wifiAddress is how other devices on the network reach this computer.
-func wifiAddress() string {
-	addrs, _ := net.InterfaceAddrs()
-	best := "localhost"
-	for _, a := range addrs {
-		ip, ok := a.(*net.IPNet)
-		if !ok || ip.IP.To4() == nil || !ip.IP.IsPrivate() {
-			continue
-		}
-		if best == "localhost" || strings.HasPrefix(ip.IP.String(), "192.168.") {
-			best = ip.IP.String()
-		}
+func serve() error {
+	role := env("ROLE", "all")
+	if role != "all" && role != "api" && role != "room" {
+		return fmt.Errorf("ROLE is all, api or room, not %q", role)
 	}
-	return best
-}
-
-func main() {
-	port := flag.Int("port", 8080, "port to listen on")
-	url := flag.String("url", "", "address phones should use, if the guess is wrong")
-	logTo := flag.String("log", "races.jsonl", "file for one line per race")
-	flag.Parse()
-	if *url == "" {
-		*url = fmt.Sprintf("http://%s:%d", wifiAddress(), *port)
+	port, err := strconv.Atoi(env("PORT", "8080"))
+	if err != nil {
+		return err
 	}
-	var mu sync.Mutex
-	s := &server{url: strings.TrimSuffix(*url, "/"), open: map[string]*room.Room{}, log: func(v any) {
-		mu.Lock()
-		defer mu.Unlock()
-		f, err := os.OpenFile(*logTo, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644)
+	base := strings.TrimSuffix(os.Getenv("PUBLIC_URL"), "/")
+	database, secret, valkey := os.Getenv("DATABASE_URL"), os.Getenv("SECRET"), os.Getenv("VALKEY_URL")
+	local := database == ""
+	stopDatabase := func() error { return nil }
+	if local {
+		dir, err := localFolder()
 		if err != nil {
-			log.Print(err)
-			return
+			return err
 		}
-		defer f.Close()
-		json.NewEncoder(f).Encode(v)
-	}}
+		if secret, err = localSecret(dir); err != nil {
+			return err
+		}
+		if database, stopDatabase, err = localDatabase(dir, secret); err != nil {
+			return fmt.Errorf("the database did not start (see %s/database.log): %w", dir, err)
+		}
+		defer func() {
+			if err := stopDatabase(); err != nil {
+				slog.Error("the database did not stop", "err", err)
+			}
+		}()
+		base = cmp.Or(base, fmt.Sprintf("http://%s:%d", wifiAddress(), port))
+	}
+	if len(secret) < 32 {
+		return errors.New("SECRET must be at least 32 characters. make one with: openssl rand -hex 32")
+	}
+	if role != "all" && valkey == "" {
+		return errors.New("separate api and room servers need VALKEY_URL to find each other")
+	}
+
+	ctx := context.Background()
+	db, err := store.Open(ctx, database)
+	if err != nil {
+		return err
+	}
+	defer db.Close()
+	if err := db.Migrate(ctx); err != nil {
+		return err
+	}
+	if err := db.Tidy(ctx, time.Now()); err != nil {
+		return err
+	}
+	go func() {
+		for range time.Tick(12 * time.Hour) {
+			if err := db.Tidy(ctx, time.Now()); err != nil {
+				slog.Error("tidying up failed", "err", err)
+			}
+		}
+	}()
+	var dir directory.Directory = directory.NewMemory()
+	if valkey != "" {
+		if dir, err = directory.NewValkey(valkey); err != nil {
+			return err
+		}
+	}
+
+	proxy := os.Getenv("TRUST_PROXY") == "1"
+	minApp, _ := strconv.Atoi(env("MIN_APP", "13"))
+	perAddress, _ := strconv.Atoi(env("MAX_PER_ADDRESS", "200"))
+	host := &play.Host{PerAddress: perAddress, ID: env("SERVER_ID", hostname()), URL: os.Getenv("ROOM_URL"), Dir: dir, Key: []byte(secret), Save: db.SaveMatch, TrustProxy: proxy,
+		Link: func(code string) string { return base + "/r/" + code }}
+	if host.URL == "" && base != "" {
+		host.URL = "ws" + strings.TrimPrefix(base, "http") + "/v1/play"
+	}
 	mux := http.NewServeMux()
-	mux.HandleFunc("/ws", s.socket)
-	mux.HandleFunc("/qr", func(w http.ResponseWriter, req *http.Request) {
-		png, err := qrcode.Encode(s.url+"/?room="+req.URL.Query().Get("room"), qrcode.Medium, 360)
+	if role != "room" {
+		(&api.API{Store: db, Dir: dir, Key: []byte(secret), MinApp: minApp, Base: base, TrustProxy: proxy}).Routes(mux)
+		site, err := pages.New(web, pages.Config{Base: base, Contact: os.Getenv("CONTACT"), Certificates: os.Getenv("APP_CERTIFICATES"), Store: os.Getenv("STORE_URL")})
 		if err != nil {
-			http.Error(w, "no", http.StatusBadRequest)
+			return err
+		}
+		mux.Handle("GET /", site)
+	}
+	if role != "api" {
+		if err := host.Start(ctx); err != nil {
+			return err
+		}
+		mux.Handle("GET /v1/play", host)
+	}
+	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
+		ctx, done := context.WithTimeout(r.Context(), 3*time.Second)
+		defer done()
+		if err := errors.Join(db.Ping(ctx), dir.Ping(ctx)); err != nil {
+			slog.Error("not healthy", "err", err)
+			http.Error(w, "not well", http.StatusServiceUnavailable)
 			return
 		}
-		w.Header().Set("Content-Type", "image/png")
-		w.Write(png)
+		fmt.Fprintln(w, "ok")
 	})
-	mux.Handle("/", files())
-	fmt.Printf("\n  wrong way, the rough race\n\n  open this on every phone, on the same Wi-Fi:\n\n      %s\n\n  Ctrl+C stops it.\n\n", s.url)
-	log.Fatal(http.ListenAndServe(fmt.Sprintf(":%d", *port), mux))
+	// On its own port, so that it is never open to the internet by accident.
+	if at := os.Getenv("METRICS_ADDR"); at != "" {
+		m := http.NewServeMux()
+		m.HandleFunc("GET /metrics", func(w http.ResponseWriter, _ *http.Request) { host.Metrics(w) })
+		go func() { log.Print(http.ListenAndServe(at, m)) }()
+	}
+
+	srv := &http.Server{Addr: fmt.Sprint(":", port), Handler: mux, ReadHeaderTimeout: 10 * time.Second, IdleTimeout: 2 * time.Minute}
+	failed := make(chan error, 1)
+	go func() { failed <- srv.ListenAndServe() }()
+	if local {
+		hello(base)
+	} else {
+		slog.Info("ready", "role", role, "port", port, "server", host.ID)
+	}
+
+	stop := make(chan os.Signal, 2)
+	signal.Notify(stop, os.Interrupt, syscall.SIGTERM, syscall.SIGHUP)
+	select {
+	case err := <-failed:
+		return err
+	case <-stop:
+	}
+	drain, done := context.WithTimeout(ctx, 10*time.Minute)
+	defer done()
+	go func() { // a second Ctrl+C means now
+		<-stop
+		done()
+	}()
+	if role != "api" {
+		if n := host.Stats.Rooms.Load(); n > 0 {
+			log.Printf("finishing the races in %d rooms. Ctrl+C again stops now.", n)
+		}
+		host.Drain(drain)
+	}
+	quit, end := context.WithTimeout(ctx, 5*time.Second)
+	defer end()
+	srv.Shutdown(quit)
+	return nil
+}
+
+func hostname() string {
+	name, err := os.Hostname()
+	if err != nil {
+		return "server"
+	}
+	return name
+}
+
+func hello(url string) {
+	fmt.Printf("\n  wrong way, with friends\n\n  on every phone on this Wi-Fi, open\n\n      %s\n\n  or scan this:\n\n", url)
+	if q, err := qrcode.New(url, qrcode.Low); err == nil {
+		fmt.Println(q.ToSmallString(false))
+	}
+	fmt.Print("  Ctrl+C stops it.\n\n")
+}
+
+// --- reports and names -------------------------------------------------------------
+
+func admin(args []string) error {
+	ctx := context.Background()
+	database := os.Getenv("DATABASE_URL")
+	if database == "" {
+		dir, err := localFolder()
+		if err != nil {
+			return err
+		}
+		secret, err := localSecret(dir)
+		if err != nil {
+			return err
+		}
+		stop := func() error { return nil }
+		if database, stop, err = localDatabase(dir, secret); err != nil {
+			return err
+		}
+		defer stop()
+	}
+	db, err := store.Open(ctx, database)
+	if err != nil {
+		return err
+	}
+	defer db.Close()
+	args = append(args, "", "")
+	switch what, id := args[0], args[1]; {
+	case what == "reports":
+		list, err := db.Reports(ctx)
+		for _, r := range list {
+			fmt.Printf("%s  %s  %q (now %q)  %s, %d other reports\n", r.At.Local().Format(time.DateTime), r.Target, r.NameThen, r.NameNow, r.Reason, r.Others)
+		}
+		if err == nil && len(list) == 0 {
+			fmt.Println("no open reports.")
+		}
+		return err
+	case what == "reset-name" && id != "":
+		if err := db.Rename(ctx, id, "nobody"); err != nil {
+			return err
+		}
+		return db.Handled(ctx, id)
+	case what == "done" && id != "":
+		return db.Handled(ctx, id)
+	case what == "delete" && id != "":
+		return db.Delete(ctx, id)
+	}
+	return errors.New("admin reports | reset-name PLAYER | done PLAYER | delete PLAYER")
 }

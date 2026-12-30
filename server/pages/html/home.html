@@ -1,0 +1,8 @@
+{{template "top" .}}
+<body><main>
+<h1>wrong<br>way</h1>
+<p>a race with your friends. everyone runs up. nobody plays fair.</p>
+{{if .Web}}<a class="button main" href="/play/">play in the browser</a>{{end}}
+{{if .Store}}<a class="button" href="{{.Store}}">get the app</a>{{end}}
+{{template "foot"}}
+</main></body></html>

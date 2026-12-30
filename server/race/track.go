@@ -11,6 +11,9 @@ const (
 	startRows  = 4
 	finishRows = 3
 	rowsPerBox = 12
+
+	// TrackVersion goes up with any change that makes a seed give another track.
+	TrackVersion = 1
 )
 
 // Tiles use the letters of the level files.
@@ -23,6 +26,8 @@ const (
 	Sprung  = 'O' // one that has opened. It stays open
 	Gate    = 'G' // part of a shut door
 	Finish  = 'X'
+	Door    = 'D' // of the lobby. One of the two is real
+	Sign    = 'S' // what is left of the other one
 )
 
 type Cell struct{ X, Y int }

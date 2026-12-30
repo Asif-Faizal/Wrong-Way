@@ -20,6 +20,10 @@ func (b *Bot) act(r *Race, i int) {
 		return
 	}
 	b.next = r.Tick + int(TicksPerS/2/b.Skill*(0.6+0.8*b.r.Float64()))
+	if r.Lobby != nil {
+		b.loiter(r, i)
+		return
+	}
 	if len(p.Held) > 0 && b.r.Float64() < 0.35 {
 		if d := b.aim(r, i); d != "" {
 			r.Throw(i, b.r.IntN(len(p.Held)), d)
@@ -114,4 +118,16 @@ func (b *Bot) way(r *Race, i int) string {
 		}
 	}
 	return best.first
+}
+
+// loiter is what bots do in the lobby: a step now and then, away from the doors
+// and the hole.
+func (b *Bot) loiter(r *Race, i int) {
+	b.next = r.Tick + TicksPerS + b.r.IntN(3*TicksPerS)
+	name := []string{"u", "l", "r", "d"}[b.r.IntN(4)]
+	p := r.Players[i]
+	to := Cell{p.Pos.X + Dirs[name].X, p.Pos.Y + Dirs[name].Y}
+	if r.Track.At(to) == Floor && r.CanEnter(to) && !r.anyoneAt(to) {
+		r.Swipe(i, name, 0)
+	}
 }

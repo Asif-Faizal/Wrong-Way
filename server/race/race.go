@@ -10,10 +10,8 @@ const (
 	queueLimit   = 2
 	downTicks    = 2 * TicksPerS // from falling to standing again
 	blinkTicks   = 5 * TicksPerS // no power can touch you after that
-	safeTicks    = 4 * TicksPerS // after a hit
 	gateTicks    = 8 * TicksPerS
 	lastCall     = 20 * TicksPerS // for everyone else, after the first finish
-	boxTicks     = 6 * TicksPerS
 	wallTicks    = 4 * TicksPerS
 	reverseTicks = 3 * TicksPerS
 	lagTicks     = 4 * TicksPerS
@@ -24,7 +22,22 @@ const (
 	maxTicks     = 10 * 60 * TicksPerS
 	holdLimit    = 2
 	MaxPlayers   = 6
+	gone         = 1 << 30 // a tick that never comes
 )
+
+// Rules are what the host can choose. Coming back after a trap is the same in
+// all of them.
+type Rules struct {
+	BoxTicks, SafeTicks int // until a box is back, and how long a hit protects you
+	PerBox, PerBoxLast  int // powers in a box, and for whoever is last
+}
+
+// Mischief is how rude a race is.
+var Mischief = map[string]Rules{
+	"polite": {10 * TicksPerS, 6 * TicksPerS, 1, 1},
+	"normal": {6 * TicksPerS, 4 * TicksPerS, 1, 2},
+	"rude":   {3 * TicksPerS, 5 * TicksPerS / 2, 2, 2},
+}
 
 // Dirs maps the letters phones send. Up is towards the finish.
 var Dirs = map[string]Cell{"u": {0, 1}, "d": {0, -1}, "l": {-1, 0}, "r": {1, 0}}
@@ -42,15 +55,18 @@ const (
 	Running State = iota
 	Down
 	Finished
+	Absent // an empty place, or somebody who left
 )
 
 type Player struct {
-	Name  string
-	Bot   *Bot
-	Pos   Cell
-	State State
-	Ack   int // the last swipe that was dealt with
-	Held  []string
+	Name   string
+	Bot    *Bot
+	Pos    Cell
+	State  State
+	Ack    int  // the last swipe that was dealt with
+	Asleep bool // lost the connection. Still in the way
+	Points int  // from earlier races. Fewer wins a tie
+	Held   []string
 
 	BlinkUntil  int
 	Effect      string
@@ -115,7 +131,9 @@ type Dud struct {
 
 type Race struct {
 	Track   *Track
+	Rules   Rules
 	Players []*Player
+	Lobby   *Lobby // set in the room before a race
 	Tick    int
 	Events  []Event
 	Over    bool
@@ -132,9 +150,9 @@ type Race struct {
 	r      *rand.Rand
 }
 
-func New(t *Track, players []*Player) *Race {
+func New(t *Track, players []*Player, rules Rules) *Race {
 	rc := &Race{
-		Track: t, Players: players, Walls: map[Cell]int{}, Duds: map[Cell]Dud{},
+		Track: t, Rules: rules, Players: players, Walls: map[Cell]int{}, Duds: map[Cell]Dud{},
 		Boxes: map[Cell]int{}, Gates: map[int]int{}, beams: map[int]Beam{},
 		r: rand.New(rand.NewPCG(t.Seed, 2)),
 	}
@@ -144,12 +162,29 @@ func New(t *Track, players []*Player) *Race {
 	for _, b := range t.Boxes {
 		rc.Boxes[b] = 0
 	}
-	for i, p := range players {
-		p.Pos = Cell{(Cols-len(players))/2 + i, 1}
+	for _, p := range players {
 		p.line = 1
 		p.Stats.Hits = map[int]int{}
 	}
+	rc.lineUp()
 	return rc
+}
+
+// lineUp puts everyone next to each other in the middle of the first line.
+func (r *Race) lineUp() {
+	here := r.Order()
+	for k, i := range here {
+		r.Players[i].Pos = Cell{(Cols-len(here))/2 + k, 1}
+	}
+}
+
+// Leave takes somebody out of the race. Being finished stays.
+func (r *Race) Leave(i int) {
+	p := r.Players[i]
+	if p.State != Finished && p.State != Absent {
+		p.State, p.queue, p.Held, p.Effect = Absent, nil, nil, ""
+		r.event(Event{K: "left", I: i, By: -1, X: p.Pos.X, Y: p.Pos.Y})
+	}
 }
 
 // --- what phones can ask for ---------------------------------------------------
@@ -207,6 +242,9 @@ func (r *Race) Step() {
 		r.stepPlayer(i, p)
 	}
 	r.fly()
+	if r.Lobby != nil {
+		return
+	}
 	r.pullUp()
 	if (r.EndAt > 0 && r.Tick >= r.EndAt) || r.Tick >= maxTicks || r.everyoneIn() {
 		r.Over = true
@@ -306,6 +344,8 @@ func (r *Race) arrive(i, by int) {
 	case Gap, Sprung:
 		r.fall(i, "fell", by)
 		return
+	case Door:
+		r.tryDoor(i)
 	case Trap:
 		r.Track.Rows[p.Pos.Y][p.Pos.X] = Sprung
 		r.fall(i, "trapdoor", by)
@@ -377,13 +417,16 @@ func (r *Race) pullUp() {
 // Players at the back get the powers that hurt most, and two at a time.
 func (r *Race) pick(i int) {
 	p := r.Players[i]
-	r.Boxes[p.Pos] = r.Tick + boxTicks
+	r.Boxes[p.Pos] = r.Tick + r.Rules.BoxTicks
+	if r.Lobby != nil {
+		r.Boxes[p.Pos] = gone
+	}
 	order := r.Order()
 	last := len(order) > 1 && order[len(order)-1] == i
 	leads := order[0] == i
-	n := 1
+	n := r.Rules.PerBox
 	if last {
-		n = 2
+		n = r.Rules.PerBoxLast
 	}
 	for ; n > 0 && len(p.Held) < holdLimit; n-- {
 		from := []string{Reverse, Lag, Block, Trade}
@@ -395,6 +438,9 @@ func (r *Race) pick(i int) {
 		p.Held = append(p.Held, from[r.r.IntN(len(from))])
 	}
 	r.event(Event{K: "pick", I: i, By: -1, X: p.Pos.X, Y: p.Pos.Y, N: r.Boxes[p.Pos]})
+	if r.Lobby != nil {
+		r.nextBox()
+	}
 }
 
 func (r *Race) fly() {
@@ -443,7 +489,7 @@ func (r *Race) hit(i, by int, power string) {
 	if by != i {
 		r.Players[by].Stats.Hits[i]++
 	}
-	p.safeUntil = r.Tick + safeTicks
+	p.safeUntil = r.Tick + r.Rules.SafeTicks
 	r.event(Event{K: "hit", I: i, By: by, X: p.Pos.X, Y: p.Pos.Y, What: power})
 	switch power {
 	case Reverse:
@@ -541,7 +587,7 @@ func (r *Race) freeNear(c Cell) Cell {
 
 func (r *Race) everyoneIn() bool {
 	for _, p := range r.Players {
-		if p.State != Finished {
+		if p.State != Finished && p.State != Absent {
 			return false
 		}
 	}
@@ -549,10 +595,13 @@ func (r *Race) everyoneIn() bool {
 }
 
 // Order lists players from first to last: who finished, then who is highest.
+// Whoever left is not in it. Two who finish in the same step: fewer points wins.
 func (r *Race) Order() []int {
-	out := make([]int, len(r.Players))
-	for i := range out {
-		out[i] = i
+	out := make([]int, 0, len(r.Players))
+	for i, p := range r.Players {
+		if p.State != Absent {
+			out = append(out, i)
+		}
 	}
 	sort.SliceStable(out, func(a, b int) bool {
 		p, q := r.Players[out[a]], r.Players[out[b]]
@@ -560,6 +609,9 @@ func (r *Race) Order() []int {
 			return p.State == Finished
 		}
 		if p.State == Finished {
+			if p.FinishTick == q.FinishTick {
+				return p.Points < q.Points
+			}
 			return p.FinishTick < q.FinishTick
 		}
 		return p.Pos.Y > q.Pos.Y

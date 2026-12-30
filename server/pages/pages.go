@@ -12,6 +12,7 @@ import (
 	"io/fs"
 	"mime"
 	"net/http"
+	"net/url"
 	"path"
 	"regexp"
 	"strings"
@@ -92,8 +93,13 @@ func (s *site) page(w http.ResponseWriter, name, code string) {
 	h.Set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
 	h.Set("Referrer-Policy", "no-referrer")
 	_, web := s.files["/play/index.html"]
-	s.pages.ExecuteTemplate(w, name+".html", map[string]any{"Code": code, "Contact": s.Contact, "Store": s.Store, "Web": web,
-		"App": template.URL("intent://r/" + code + "#Intent;scheme=wrongway;package=" + appID + ";end")})
+	// While the server is somebody's own computer the app cannot know where it is.
+	local, where := strings.HasPrefix(s.Base, "http://"), ""
+	if local {
+		where = "?server=" + url.QueryEscape(s.Base)
+	}
+	s.pages.ExecuteTemplate(w, name+".html", map[string]any{"Code": code, "Contact": s.Contact, "Store": s.Store, "Web": web, "Local": local,
+		"App": template.URL("intent://r/" + code + where + "#Intent;scheme=wrongway;package=" + appID + ";end")})
 }
 
 func (s *site) file(w http.ResponseWriter, r *http.Request, name string) {

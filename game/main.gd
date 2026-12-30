@@ -17,6 +17,7 @@ var hud := Hud.new()
 var sim: Sim
 var mischief: Mischief
 var help: Help
+var race: RaceGame  # with friends, instead of a level
 
 var session := ""
 var nav: Array = DEFAULT_NAV
@@ -88,10 +89,21 @@ func _on_message(text: String) -> void:
 		_error(result.error.code, result.error.message)
 		return
 	var c: Dictionary = result.command
-	if c.type in Protocol.NEEDS_SESSION and c.type != "load_level" and c.session != session:
+	if c.type in Protocol.NEEDS_SESSION and not c.type in ["load_level", "open_race"] and c.session != session:
 		_error("stale_command", "'%s' is for a level that is no longer loaded" % c.type)
 		return
 	match c.type:
+		"open_race":
+			_open_race(c.session, c.payload)
+		"race_note":
+			if race != null:
+				race.note(str(c.payload.get("text", "")))
+		"race_friends":
+			if race != null:
+				race.set_friends(c.payload.get("friends", []))
+		"race_back":
+			if race != null:
+				race.back()
 		"initialize_game":
 			_apply_settings(c.payload.get("settings", {}))
 			_send("runtime_ready", {"runtime_version": RUNTIME_VERSION, "godot": Engine.get_version_info().string, "protocol": Protocol.VERSION})
@@ -115,6 +127,7 @@ func _on_message(text: String) -> void:
 		"suspend_runtime":
 			_pause("suspend")
 			_unload()
+			_close_race()
 
 
 func _apply_settings(s: Variant) -> void:
@@ -141,14 +154,12 @@ func _load(new_session: String, payload: Dictionary) -> void:
 	if not data.is_valid():
 		_error("invalid_level", "; ".join(data.errors))
 		return
+	_close_race()
 	session = new_session
 	nav = DEFAULT_NAV
 	if payload.get("nav") is Array and not payload.nav.is_empty():
 		nav = payload.nav.filter(func(n: Variant) -> bool: return n is Dictionary and n.has("id") and n.has("label"))
-	var insets: Variant = payload.get("insets", {})
-	for side in covered:
-		var part: Variant = insets.get(side, 0.0) if insets is Dictionary else 0.0
-		covered[side] = clampf(part, 0.0, 0.2) if part is float or part is int else 0.0
+	_cover(payload)
 	sim = Sim.new(data)
 	mischief = Mischief.new()
 	help = Help.new(data)
@@ -168,6 +179,43 @@ func _load(new_session: String, payload: Dictionary) -> void:
 	walker.visible = true
 	_begin_attempt()
 	_send("level_loaded", {"level_id": data.id, "code": data.code, "name": data.name, "content_version": data.content_version, "par": data.par})
+
+
+func _cover(payload: Dictionary) -> void:
+	var insets: Variant = payload.get("insets", {})
+	for side in covered:
+		var part: Variant = insets.get(side, 0.0) if insets is Dictionary else 0.0
+		covered[side] = clampf(part, 0.0, 0.2) if part is float or part is int else 0.0
+
+
+## A room with friends. The app gives an address and a ticket, and hears back
+## only when a player wants something from it.
+func _open_race(new_session: String, payload: Dictionary) -> void:
+	_unload()
+	_close_race()
+	session = new_session
+	_cover(payload)
+	race = RaceGame.new()
+	race.sound = _sound
+	race.buzz = _buzz
+	race.reduce_motion = settings.reduce_motion
+	race.set_friends(payload.get("friends", []))
+	race.asked.connect(func(a: Dictionary) -> void:
+		if a.action == "leave":
+			_send("navigation_requested", {"target": "exit"})
+		else:
+			_send("race_action", a))
+	add_child(race)
+	_relayout()
+	race.open(str(payload.get("url", "")), str(payload.get("ticket", "")))
+	_send("race_opened")
+
+
+func _close_race() -> void:
+	if race != null:
+		race.link.close()
+		race.queue_free()
+		race = null
 
 
 func _unload() -> void:
@@ -291,6 +339,9 @@ func _exit_label() -> String:
 
 ## Android's Back. Same rule as the Flutter side: pause while playing, else leave.
 func _back() -> void:
+	if race != null:
+		race.back()
+		return
 	if sim != null and sim.state == Sim.State.PLAYING:
 		_pause("button")
 	else:
@@ -764,6 +815,8 @@ func _relayout() -> void:
 	hud.inset_top = maxf(hud.inset_top if OS.has_feature("mobile") else 0.0, covered.top * view.y)
 	hud.inset_bottom = maxf(hud.inset_bottom if OS.has_feature("mobile") else 0.0, covered.bottom * view.y)
 	hud.layout()
+	if race != null and view.y > 0.0:
+		race.covered = {"top": hud.inset_top / view.y, "bottom": hud.inset_bottom / view.y}
 	if sim != null:
 		board.fit(hud.board_area())
 		walker.cell = board.cell

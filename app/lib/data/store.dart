@@ -74,7 +74,7 @@ class Store extends ChangeNotifier {
   }
 
   static const version = 1;
-  static const _settingsKey = 'settings', _progressKey = 'progress', _feedbackKey = 'feedback', _playsKey = 'plays';
+  static const _settingsKey = 'settings', _progressKey = 'progress', _feedbackKey = 'feedback', _playsKey = 'plays', _onlineKey = 'online';
   static const _rememberedRuns = 200, _rememberedPlays = 500;
 
   static Future<Store> open() async => Store(await SharedPreferences.getInstance());
@@ -214,6 +214,15 @@ class Store extends ChangeNotifier {
   Future<void> addFeedback(Map<String, Object?> record) {
     feedback = [...feedback, record];
     return _write(_feedbackKey, {'records': feedback});
+  }
+
+  /// For playing with friends: `tokens` by server, and in lab builds `server`.
+  /// Kept apart from progress, which never leaves the phone.
+  late Map<String, Object?> online = Map.of(_read(_onlineKey));
+
+  Future<void> saveOnline(Map<String, Object?> data) {
+    online = data;
+    return _write(_onlineKey, data);
   }
 
   Future<void> clearPlaytest() async {

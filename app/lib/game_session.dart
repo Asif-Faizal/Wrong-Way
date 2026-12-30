@@ -30,6 +30,7 @@ class GameSession extends ChangeNotifier {
   late final StreamSubscription<String> _sub;
   late final StreamSubscription<double> _loadingSub;
   final _navigation = StreamController<String>.broadcast();
+  final _raceActions = StreamController<Map<String, Object?>>.broadcast();
 
   bool ready = false;
 
@@ -48,6 +49,7 @@ class GameSession extends ChangeNotifier {
   String? _helpIn;
   bool _canSkip = false;
   Map<String, Object?>? _pending;
+  bool _pendingRace = false;
   Timer? _late;
 
   /// Longer than a slow phone needs. A runtime that is only late still gets in.
@@ -71,7 +73,8 @@ class GameSession extends ChangeNotifier {
     error = host.unavailable;
     playing = false;
     lastMetrics = null;
-    _session = '${DateTime.now().millisecondsSinceEpoch.toRadixString(36)}${Random().nextInt(1 << 20).toRadixString(36)}';
+    _session = _newSession();
+    _pendingRace = false;
     _helpIn = help ? levelId : null;
     _canSkip = canSkip;
     _pending = {
@@ -80,6 +83,13 @@ class GameSession extends ChangeNotifier {
     };
     notifyListeners();
     if (error != null) return;
+    await _open();
+  }
+
+  static String _newSession() =>
+      '${DateTime.now().millisecondsSinceEpoch.toRadixString(36)}${Random().nextInt(1 << 20).toRadixString(36)}';
+
+  Future<void> _open() async {
     if (ready) {
       if (await _show()) _load();
       return;
@@ -111,6 +121,26 @@ class GameSession extends ChangeNotifier {
     };
   }
 
+  /// Opens a room with friends. The runtime holds the connection itself.
+  Future<void> openRace(Map<String, Object?> room) async {
+    error = host.unavailable;
+    playing = false;
+    _session = _newSession();
+    _helpIn = null;
+    _pending = {...room, 'insets': _insets()};
+    _pendingRace = true;
+    notifyListeners();
+    if (error != null) return;
+    await _open();
+  }
+
+  /// What the runtime wants for a player: `invite`, `share`, `add_friend`, `block` or `report`.
+  Stream<Map<String, Object?>> get raceActions => _raceActions.stream;
+
+  void raceNote(String text) => _send('race_note', {'text': text});
+  void raceFriends(List<Map<String, Object?>> friends) => _send('race_friends', {'friends': friends});
+  void raceBack() => _send('race_back');
+
   void pause() => _send('pause_game');
   void resume() => _send('resume_game');
   void restart() => _send('restart_level');
@@ -140,7 +170,7 @@ class GameSession extends ChangeNotifier {
     final level = _pending;
     if (level == null) return;
     _pending = null;
-    _send('load_level', level);
+    _send(_pendingRace ? 'open_race' : 'load_level', level);
   }
 
   void _send(String type, [Map<String, Object?> payload = const {}]) =>
@@ -203,6 +233,8 @@ class GameSession extends ChangeNotifier {
           final granted = store.buyHelp(level, id, canSkip: _canSkip);
           _send('update_help', {..._help(level), if (granted) 'granted': id});
         }
+      case 'race_action':
+        _raceActions.add(e.payload);
       case 'navigation_requested':
         _navigation.add('${e.payload['target']}');
     }
@@ -215,6 +247,7 @@ class GameSession extends ChangeNotifier {
     _sub.cancel();
     _loadingSub.cancel();
     _navigation.close();
+    _raceActions.close();
     super.dispose();
   }
 }

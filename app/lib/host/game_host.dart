@@ -22,6 +22,12 @@ abstract interface class GameHost {
   /// Plays one of the app's own sound files. Silent where that is not allowed.
   Future<void> play(String asset, double volume);
 
+  /// Offers a text to other apps. False if it could only be copied.
+  Future<bool> share(String text);
+
+  /// Opens a web page, such as the rules, outside the game.
+  Future<void> open(String url);
+
   Future<void> show();
   Future<void> hide();
   void send(String text);

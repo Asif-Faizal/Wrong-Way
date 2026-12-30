@@ -23,7 +23,8 @@ const (
 	countFrom  = 3 * time.Second
 	getSet     = 2 * time.Second // on the track, before the first step
 	awayLimit  = 30 * time.Second
-	emptyLimit = time.Minute
+	lobbyAway  = 3 * time.Minute // sending an invite takes a while, and holds nobody up
+	emptyLimit = 5 * time.Minute
 	slowLimit  = 30 * time.Second // then the host may start without the slow one
 	sayEvery   = 1500 * time.Millisecond
 	sendEvery  = race.TicksPerS / 20
@@ -401,8 +402,12 @@ func (r *Room) drop(c Conn) {
 }
 
 func (r *Room) dropSleepers(now time.Time) {
+	limit := lobbyAway
+	if r.state == "race" {
+		limit = awayLimit
+	}
 	for i := len(r.members) - 1; i >= 0; i-- {
-		if m := r.members[i]; !m.bot && m.conn == nil && now.Sub(m.left) > awayLimit {
+		if m := r.members[i]; !m.bot && m.conn == nil && now.Sub(m.left) > limit {
 			r.remove(m)
 		}
 	}

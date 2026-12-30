@@ -1,5 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.VIBRATE"/>
+    <!-- Only for playing with friends. Levels never use it. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <application
         android:label="wrong way"
         android:name="${applicationName}"
@@ -7,7 +9,7 @@
         <activity
             android:name=".MainActivity"
             android:exported="true"
-            android:launchMode="singleTop"
+            android:launchMode="singleTask"
             android:stateNotNeeded="true"
             android:screenOrientation="portrait"
             android:taskAffinity=""
@@ -26,6 +28,19 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+            <!-- An invite: https://<our address>/r/KRTVB, or wrongway://r/KRTVB from the invite page. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="https" android:host="${inviteHost}" android:pathPrefix="/r/"/>
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="wrongway" android:host="r"/>
             </intent-filter>
         </activity>
         <!-- Don't delete the meta-data below.

@@ -1,3 +1,3 @@
-# Built by tools/build.sh race, and packed into the server.
+# Built by tools/build.sh server, and packed into the server.
 *
 !.gitignore

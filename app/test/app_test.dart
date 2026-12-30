@@ -18,7 +18,7 @@ class FakeHost implements GameHost {
   final sent = <Map<String, Object?>>[];
   final _out = StreamController<String>.broadcast(sync: true);
   final parts = StreamController<double>.broadcast(sync: true);
-  final played = <String>[];
+  final played = <String>[], shared = <String>[];
   bool preloaded = false;
   bool visible = false;
 
@@ -33,6 +33,14 @@ class FakeHost implements GameHost {
   @override
   Future<void> play(String asset, double volume) async => played.add(asset);
   @override
+  Future<bool> share(String text) async {
+    shared.add(text);
+    return true;
+  }
+
+  @override
+  Future<void> open(String url) async => shared.add(url);
+  @override
   Future<void> show() async => visible = true;
   @override
   Future<void> hide() async => visible = false;
@@ -40,7 +48,7 @@ class FakeHost implements GameHost {
   void send(String text) => sent.add(jsonDecode(text) as Map<String, Object?>);
 
   List<Object?> get types => [for (final m in sent) m['type']];
-  String get session => sent.lastWhere((m) => m['type'] == 'load_level')['session']! as String;
+  String get session => sent.lastWhere((m) => m['type'] == 'load_level' || m['type'] == 'open_race')['session']! as String;
 
   void emit(String type, [Map<String, Object?> payload = const {}, String? s]) =>
       _out.add(jsonEncode({'v': 1, 'type': type, 'session': s ?? (type == 'runtime_ready' ? '' : session), 'payload': payload}));

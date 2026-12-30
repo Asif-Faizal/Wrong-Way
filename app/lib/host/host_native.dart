@@ -38,6 +38,15 @@ class NativeGameHost implements GameHost {
       _commands.invokeMethod<void>('play', {'asset': asset, 'volume': volume});
 
   @override
+  Future<bool> share(String text) async {
+    await _commands.invokeMethod<void>('share', text);
+    return true;
+  }
+
+  @override
+  Future<void> open(String url) => _commands.invokeMethod<void>('open', url);
+
+  @override
   Future<void> show() => _commands.invokeMethod<void>('show');
 
   @override

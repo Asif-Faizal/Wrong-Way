@@ -5,6 +5,8 @@ extends Node2D
 
 const GAP := 3.0
 
+var lobby := false
+
 var course: Course
 var cell := 43.0
 var tick := 0.0
@@ -41,6 +43,8 @@ func _draw() -> void:
 	for y in range(maxi(0, from_row), mini(course.rows.size(), to_row + 1)):
 		if course.beams.has(y):
 			_draw_beam(y)
+	if lobby:
+		_draw_doors()
 	if not aim.is_empty():
 		_draw_aim()
 	for id in flying:
@@ -82,6 +86,11 @@ func _draw_tile(c: Vector2i) -> void:
 				draw_rect(Rect2(x, r.position.y + 3.0, 5.0, r.size.y - 6.0), Palette.TRAIL)
 		"G":
 			_draw_gate(c, r)
+		"D":
+			draw_rect(_square(0.0), Palette.BLACK)
+		"S":
+			draw_rect(r, Palette.BLACK)
+			draw_rect(r, Palette.TRAIL, false, 1.5)
 		"X":
 			draw_rect(r, Palette.CHARCOAL)
 			Palette.draw_exit_mark(self, Vector2.ZERO, cell * 0.56, 3.0)
@@ -93,6 +102,23 @@ func _draw_tile(c: Vector2i) -> void:
 	if course.duds.has(c):
 		draw_arc(Vector2.ZERO, cell * 0.3, 0, TAU, 24, Palette.SILVER, 2.0)
 		draw_line(Vector2(-cell * 0.13, 0), Vector2(cell * 0.13, 0), Palette.SILVER, 2.5)
+
+
+## Two doors that look the same, until somebody tries the wrong one.
+func _draw_doors() -> void:
+	var top := course.rows.size() - 1
+	for x: int in [1, 7]:
+		var door: bool = course.at(Vector2i(x, top)) == "D"
+		draw_set_transform(mid(Vector2(x, top - 0.5)))
+		# People stand in it, so it is dark, and the word hangs above it.
+		var frame := Rect2(-1.5 * cell + 3, -cell + 3, 3 * cell - 6, 2 * cell - 6)
+		var sign := Rect2(-1.5 * cell + 3, -cell - 20, 3 * cell - 6, 23)
+		if door:
+			draw_rect(frame, Palette.WHITE, false, 3.0)
+			draw_circle(Vector2(cell * 1.27, cell * 0.1), 3.5, Palette.WHITE)
+			draw_rect(sign, Palette.WHITE)
+		Palette.draw_centered(self, Palette.heavy, sign.get_center(), "ready" if door else "not a door.", 15 if door else 13, Palette.BLACK if door else Palette.SILVER)
+	draw_set_transform(Vector2.ZERO)
 
 
 func _draw_gate(c: Vector2i, r: Rect2) -> void:

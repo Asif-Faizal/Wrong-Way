@@ -1,0 +1,13 @@
+wrong way: play with friends on your own Wi-Fi
+
+1. Open wrong-way-server. A window opens and shows an address and a square code.
+   Mac: the first time, macOS will not open it. Go to System Settings, Privacy
+   & Security, scroll down, and press "Open Anyway".
+   Windows: "More info", then "Run anyway". Allow it on private networks.
+2. Scan the code with a phone on the same Wi-Fi. Play in the browser, or press
+   "open the app" if the app is on that phone.
+3. Leave the window open while you play. Closing it, or Ctrl+C, stops the game.
+
+Names, friends and scores are in the folder wrong-way-data in your home folder.
+Copy that folder to keep a backup, while the server is stopped.
+Keep the folder "database" next to the program.

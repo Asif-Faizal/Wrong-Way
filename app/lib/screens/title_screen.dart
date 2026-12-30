@@ -6,6 +6,7 @@ import '../game_session.dart';
 import '../main.dart';
 import '../ui.dart';
 import '../walker.dart';
+import 'friends_screen.dart';
 import 'menu_screen.dart';
 import 'world_screen.dart';
 
@@ -14,6 +15,9 @@ import 'world_screen.dart';
 class SplashScreen extends StatefulWidget {
   const SplashScreen(this.app, {super.key});
   final App app;
+
+  /// While it is up, an invite waits for it to end.
+  static bool showing = false;
 
   @override
   State<SplashScreen> createState() => _SplashScreenState();
@@ -39,6 +43,7 @@ class _SplashScreenState extends State<SplashScreen> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (_started) return;
+    SplashScreen.showing = true;
     _started = true;
     _session.addListener(_check);
     precacheImage(_art, context).whenComplete(() {
@@ -61,11 +66,20 @@ class _SplashScreenState extends State<SplashScreen> {
   }
 
   void _go() {
-    if (mounted) Navigator.pushReplacement(context, cut<void>(firstScreen(widget.app)));
+    if (!mounted) return;
+    SplashScreen.showing = false;
+    final nav = Navigator.of(context);
+    if (widget.app.link.value == null) {
+      nav.pushReplacement(cut<void>(firstScreen(widget.app)));
+    } else {
+      nav.pushReplacement(cut<void>(MenuScreen(widget.app)));
+      openInvite(nav, widget.app);
+    }
   }
 
   @override
   void dispose() {
+    SplashScreen.showing = false;
     _session.removeListener(_check);
     _min?.cancel();
     _max?.cancel();

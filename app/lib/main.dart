@@ -6,6 +6,8 @@ import 'data/catalog.dart';
 import 'data/store.dart';
 import 'game_session.dart';
 import 'host/game_host.dart';
+import 'online/api.dart';
+import 'screens/friends_screen.dart';
 import 'screens/title_screen.dart';
 import 'ui.dart';
 
@@ -15,6 +17,10 @@ class App {
   final Catalog catalog;
   final Store store;
   final GameSession session;
+  late final Online online = Online(store);
+
+  /// An invite that has not been looked at yet.
+  final link = ValueNotifier<Uri?>(null);
 }
 
 Future<void> main() async {
@@ -25,16 +31,54 @@ Future<void> main() async {
   runApp(WrongWayApp(App(await Catalog.load(), store, GameSession(createGameHost(), store))));
 }
 
-class WrongWayApp extends StatelessWidget {
+class WrongWayApp extends StatefulWidget {
   const WrongWayApp(this.app, {super.key, this.splash = true});
   final App app;
   final bool splash;
+
+  @override
+  State<WrongWayApp> createState() => _WrongWayAppState();
+}
+
+class _WrongWayAppState extends State<WrongWayApp> with WidgetsBindingObserver {
+  final _nav = GlobalKey<NavigatorState>();
+
+  App get app => widget.app;
+
+  @override
+  void initState() {
+    super.initState();
+    // Before MaterialApp, which would look for a page with that name.
+    WidgetsBinding.instance.addObserver(this);
+    final first = kIsWeb ? Uri.base : Uri.tryParse(WidgetsBinding.instance.platformDispatcher.defaultRouteName);
+    if (first != null && isInvite(first)) app.link.value = first;
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  Future<bool> didPushRouteInformation(RouteInformation route) async {
+    if (!isInvite(route.uri)) return false;
+    app.link.value = route.uri;
+    final nav = _nav.currentState;
+    if (nav == null || SplashScreen.showing) return true; // the splash looks for it
+    await app.session.leave();
+    nav.popUntil((r) => r.isFirst);
+    openInvite(nav, app);
+    return true;
+  }
 
   @override
   Widget build(BuildContext context) => MaterialApp(
         title: 'wrong way',
         debugShowCheckedModeBanner: false,
         theme: theme,
-        home: splash ? SplashScreen(app) : firstScreen(app),
+        navigatorKey: _nav,
+        initialRoute: '/',
+        home: widget.splash ? SplashScreen(app) : firstScreen(app),
       );
 }

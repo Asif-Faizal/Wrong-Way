@@ -59,6 +59,25 @@ class WebGameHost implements GameHost {
   }
 
   @override
+  Future<bool> share(String text) async {
+    try {
+      await web.window.navigator.share(web.ShareData(text: text)).toDart;
+      return true;
+    } on Object {
+      // No share sheet, or no permission for one: copy it instead.
+    }
+    try {
+      await web.window.navigator.clipboard.writeText(text).toDart;
+    } on Object {
+      // Plain http pages may not touch the clipboard either. The code is on screen.
+    }
+    return false;
+  }
+
+  @override
+  Future<void> open(String url) async => web.window.open(url, '_blank', 'noopener');
+
+  @override
   Future<void> show() async {
     final frame = _frame ??= _create();
     frame.style.visibility = 'visible';

@@ -6,6 +6,7 @@ import '../data/catalog.dart';
 import '../main.dart';
 import '../ui.dart';
 import '../walker.dart';
+import 'friends_screen.dart';
 import 'lab_screen.dart';
 import 'settings_screen.dart';
 import 'world_screen.dart';
@@ -133,6 +134,10 @@ class _MenuScreenState extends State<MenuScreen> {
         onPressed: () => _open((nav) =>
             next == null ? nav.push(cut<void>(WorldScreen(_app, world))) : openLevel(nav, _app, world, next)),
       ),
+      if (_app.online.available) ...[
+        const SizedBox(height: 10),
+        BlockButton('with friends', onPressed: () => _open((nav) => nav.push(cut<void>(FriendsScreen(_app))))),
+      ],
       if (labEnabled)
         Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, spacing: 16, children: [
           TextButton(

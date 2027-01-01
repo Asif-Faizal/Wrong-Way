@@ -69,6 +69,10 @@ class PhoneSignIn implements SignIn {
     } on SignInWithAppleAuthorizationException catch (e) {
       if (e.code == AuthorizationErrorCode.canceled) return null;
       debugPrint('apple: $e');
+      // Mostly a phone without an Apple account. iOS has said so itself by then.
+      if (e.code == AuthorizationErrorCode.unknown) {
+        throw const Refused('apple', 'apple did not let you in. is this iphone signed in to apple, in settings?');
+      }
       throw Refused('apple', 'apple did not let you in. (${e.code.name})');
     } on Exception catch (e) {
       debugPrint('$e');

@@ -9,6 +9,8 @@ import WebKit
 final class GameSurface: NSObject, FlutterStreamHandler, WKScriptMessageHandler, WKNavigationDelegate {
   private var box: UIView?
   private var web: WKWebView?
+  private let wait = UILabel()
+  private var drawn = false
   private var sink: FlutterEventSink?
   private var waiting: [String] = []
   private var player: AVAudioPlayer?
@@ -53,6 +55,9 @@ final class GameSurface: NSObject, FlutterStreamHandler, WKScriptMessageHandler,
 
   /// See-through instead of hidden: a hidden web view may not start the game.
   private func visible(_ yes: Bool) {
+    // Only the first level is slow enough for this to be seen.
+    wait.alpha = 0
+    if yes, !drawn { UIView.animate(withDuration: 0.2, delay: 0.3) { self.wait.alpha = 1 } }
     box?.alpha = yes ? 1 : 0
     box?.isUserInteractionEnabled = yes
     box?.accessibilityElementsHidden = !yes
@@ -85,6 +90,13 @@ final class GameSurface: NSObject, FlutterStreamHandler, WKScriptMessageHandler,
     for view in [box, web] as [UIView] { view.autoresizingMask = [.flexibleWidth, .flexibleHeight] }
     web.frame = box.bounds
     box.addSubview(web)
+    wait.text = "loading"
+    wait.textColor = UIColor(white: 0.6, alpha: 1)
+    wait.font = .systemFont(ofSize: 17, weight: .semibold)
+    wait.textAlignment = .center
+    wait.frame = box.bounds
+    wait.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+    box.addSubview(wait)
     view.addSubview(box)
     self.box = box
     self.web = web
@@ -104,6 +116,10 @@ final class GameSurface: NSObject, FlutterStreamHandler, WKScriptMessageHandler,
   func userContentController(_: WKUserContentController, didReceive message: WKScriptMessage) {
     if let text = message.body as? String {
       if let sink { sink(text) } else { waiting.append(text) }
+    } else if let given = message.body as? [String: Any], given["drawn"] != nil {
+      drawn = true
+      wait.layer.removeAllAnimations()
+      wait.alpha = 0
     } else if let given = message.body as? [String: Any], let ms = given["vibrate"] as? Double {
       UIImpactFeedbackGenerator(style: ms < 20 ? .light : ms < 60 ? .medium : .heavy).impactOccurred()
     } else if let part = message.body as? Double {
@@ -114,6 +130,7 @@ final class GameSurface: NSObject, FlutterStreamHandler, WKScriptMessageHandler,
   /// iOS may end the page to get memory back, mostly in the background.
   /// Loading nothing, 0, tells the app to open its level again afterwards.
   func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+    drawn = false
     channel.invokeMethod("loading", arguments: 0.0)
     webView.load(URLRequest(url: GameFiles.start))
   }

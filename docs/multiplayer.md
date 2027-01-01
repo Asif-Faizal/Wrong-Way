@@ -36,7 +36,7 @@ It is off, and a name is enough, until `server/signin/ids.env` has the client id
 
 Apple needs the paid developer membership and the "Sign in with Apple" capability on the app's id, which Xcode adds when it signs the app.
 
-The phone gets a token from Google or Apple and sends it to `POST /v1/sign-in`. The server checks its signature, age, issuer and app, and keeps only the number in it (`identities`), never the email address or name. Somebody who played as a guest before signs in and stays the same player. Once accounts are on, apps older than build 16 are asked to update.
+The phone gets a token from Google or Apple and sends it to `POST /v1/sign-in`. The server checks its signature, age, issuer and app, and keeps only the number in it (`identities`), never the email address or name. Somebody who played as a guest before signs in and stays the same player. Once accounts are on, apps older than build 17 are asked to update.
 
 Before the App Store: Apple wants an app to take back its sign-in when an account is deleted. That needs a key from the developer account on the server. Until then the delete page says how to do it by hand.
 

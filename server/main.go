@@ -139,7 +139,7 @@ func serve() error {
 		accounts = signin.New(ctx)
 	}
 	if accounts.Needed() {
-		minApp = max(minApp, 16) // older apps cannot sign in
+		minApp = max(minApp, 17) // older apps cannot sign in
 	}
 	mux := http.NewServeMux()
 	if role != "room" {

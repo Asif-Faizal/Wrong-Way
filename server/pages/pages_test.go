@@ -40,7 +40,7 @@ func TestGoogleBranding(t *testing.T) {
 }
 
 func TestPages(t *testing.T) {
-	for _, p := range []string{"/", "/privacy", "/terms", "/delete", "/r/ABCDE"} {
+	for _, p := range []string{"/", "/privacy", "/privacy/", "/terms", "/terms/", "/delete", "/delete/", "/r/ABCDE"} {
 		if strings.Contains(get(t, Config{}, p), "google-site") {
 			t.Errorf("%s has an empty Google tag", p)
 		}

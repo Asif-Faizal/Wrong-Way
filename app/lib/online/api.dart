@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 
 import '../build_info.dart';
 import '../data/store.dart';
+import 'sign_in.dart';
 
 /// Something the server, or the way to it, did not like. [say] is for the player.
 class Refused implements Exception {
@@ -44,9 +45,10 @@ int _int(Object? v) => v is num ? v.toInt() : 0;
 /// Everything about playing with friends that is not the race itself. Nothing
 /// here runs until somebody opens "with friends" for the first time.
 class Online extends ChangeNotifier {
-  Online(this.store, {http.Client? client}) : _http = client ?? http.Client();
+  Online(this.store, {http.Client? client, SignIn? signIn}) : _http = client ?? http.Client(), signIn = signIn ?? PhoneSignIn();
 
   final Store store;
+  final SignIn signIn;
   final http.Client _http;
   Timer? _timer;
   int _watchers = 0;
@@ -78,7 +80,15 @@ class Online extends ChangeNotifier {
     return store.saveOnline({...store.online, 'tokens': all});
   }
 
-  bool get known => _token != null;
+  bool get known => _token != null && !_guest;
+
+  /// This phone's player has no account, and the server wants one. The token
+  /// stays, because signing in with it keeps the name and the friends.
+  bool _guest = false;
+
+  /// Whether this server wants a Google or Apple account. One on somebody's own
+  /// computer does not.
+  bool get accounts => signIn.ways.isNotEmpty && server.startsWith('https://');
 
   Future<void> setServer(String address) {
     var text = address.trim();
@@ -86,10 +96,12 @@ class Online extends ChangeNotifier {
       text = text.substring(0, text.length - 1);
     }
     if (text != '' && !text.contains('://')) text = 'http://$text';
+    _answered = null;
     return store.saveOnline({...store.online, 'server': text}).then((_) => _forget());
   }
 
   void _forget() {
+    _guest = false;
     me = null;
     friendCode = '';
     friends = [];
@@ -98,7 +110,64 @@ class Online extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Set while a server that sleeps when nobody plays is starting. Free hosts
+  /// need about a minute for that, and answer with a page of their own, or not
+  /// at all, until then.
+  bool waking = false;
+
+  /// How long to wait for it, and how long between two tries.
+  static Duration patience = const Duration(seconds: 100), pause = const Duration(seconds: 3);
+
   Future<Map<String, Object?>> _ask(String method, String path, [Map<String, Object?>? body]) async {
+    // Only a server that is known to be awake gets a request that changes something.
+    await wake();
+    return _askOnce(method, path, body);
+  }
+
+  Future<void> wake() async {
+    if (!_awake) await (_starting ??= _wake().whenComplete(() => _starting = null));
+  }
+
+  Future<void>? _starting;
+  DateTime? _answered;
+  bool get _awake => _answered != null && DateTime.now().difference(_answered!) < const Duration(minutes: 10);
+
+  Future<void> _wake() async {
+    final base = Uri.tryParse(server);
+    if (base == null || !base.hasAuthority) return;
+    // A server at home never sleeps. If it does not answer, it is not there.
+    if (base.scheme != 'https') return;
+    final until = DateTime.now().add(patience);
+    final slow = Timer(const Duration(seconds: 4), () {
+      waking = true;
+      notifyListeners();
+    });
+    try {
+      while (true) {
+        try {
+          final r = await _http.get(Uri.parse('$server/healthz')).timeout(const Duration(seconds: 30));
+          if (r.statusCode == 200 && r.body.trim() == 'ok') {
+            _answered = DateTime.now();
+            return;
+          }
+        } on http.ClientException {
+          return; // no internet, which waiting does not fix
+        } on TimeoutException {
+          // Not yet.
+        }
+        if (DateTime.now().isAfter(until)) return;
+        await Future<void>.delayed(pause);
+      }
+    } finally {
+      slow.cancel();
+      if (waking) {
+        waking = false;
+        notifyListeners();
+      }
+    }
+  }
+
+  Future<Map<String, Object?>> _askOnce(String method, String path, [Map<String, Object?>? body]) async {
     final base = Uri.tryParse(server);
     if (base == null || !base.hasAuthority) throw const Refused('no_server', 'there is no server yet.');
     final r = http.Request(method, Uri.parse('$server$path'))
@@ -115,10 +184,15 @@ class Online extends ChangeNotifier {
       throw const Refused('offline', 'we could not reach the server. it might be us.');
     }
     final map = data is Map<String, Object?> ? data : const <String, Object?>{};
+    if (map.isNotEmpty || answer.statusCode == 200) _answered = DateTime.now();
     if (answer.statusCode == 200) return map;
     if (map['error'] == 'sign_in') {
       await _keep(null);
       _forget();
+    }
+    if (map['error'] == 'account' && !_guest) {
+      _guest = true;
+      notifyListeners();
     }
     throw Refused('${map['error']}', '${map['say'] ?? 'we broke something. try again.'}');
   }
@@ -129,10 +203,29 @@ class Online extends ChangeNotifier {
     await refresh();
   }
 
+  /// False if this account is new here and needs a [name] first.
+  Future<bool> enter(Way way, String proof, {String? name}) async {
+    final out = await _ask('POST', '/v1/sign-in', {'with': way.name, 'token': proof, 'name': ?name});
+    if (out['new'] == true) return false;
+    await _keep('${out['token']}');
+    _guest = false;
+    await refresh();
+    return true;
+  }
+
+  /// Leaves this phone. The account stays.
+  Future<void> signOut() async {
+    await _ask('DELETE', '/v1/sign-in');
+    await signIn.forget();
+    await _keep(null);
+    _forget();
+  }
+
   Future<void> rename(String name) => _then(_ask('PATCH', '/v1/me', {'name': name}));
 
   Future<void> deleteAccount() async {
     await _ask('DELETE', '/v1/me');
+    await signIn.forget();
     await _keep(null);
     _forget();
   }

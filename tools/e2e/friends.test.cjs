@@ -13,7 +13,9 @@ const full = process.argv.includes('full');
 const port = 8790;
 // Not localhost: phones get a plain http address, where browsers allow less.
 const ip = Object.values(os.networkInterfaces()).flat().find((a) => a.family === 'IPv4' && !a.internal)?.address || '127.0.0.1';
-const url = `http://${ip}:${port}`;
+// LIVE=https://... tests a server that is already running somewhere.
+const live = process.env.LIVE;
+const url = live || `http://${ip}:${port}`;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const upTo = async (seconds, what, ok) => {
 	for (let i = 0; i < seconds * 10; i++) {
@@ -25,7 +27,7 @@ const upTo = async (seconds, what, ok) => {
 
 const name = `wrong-way-server-${{ win32: 'windows' }[process.platform] || process.platform}-${{ x64: 'amd64' }[process.arch] || process.arch}`;
 const db = process.env.TEST_DATABASE_URL;
-const server = spawn(path.join('build/server', name, 'wrong-way-server'), [], {
+const server = live ? { kill() {} } : spawn(path.join('build/server', name, 'wrong-way-server'), [], {
 	stdio: ['ignore', 'ignore', 'inherit'],
 	env: { ...process.env, PORT: port, PUBLIC_URL: url, DATA_DIR: fs.mkdtempSync(path.join(os.tmpdir(), 'wrong-way-')), ...(db ? { DATABASE_URL: db, SECRET: 'x'.repeat(40) } : {}) },
 });
@@ -46,7 +48,7 @@ async function phone(browser, who, link, look) {
 		if (m.t === 'track') { p.track = m; p.last = m.s; }
 		if (m.t === 'count') p.count = m.n;
 		if (m.t === 'note') p.note = m.say;
-		if (m.t !== 's') return;
+		if (m.t !== 's' || !p.track) return; // a late one, after the page was loaded again
 		p.last = m;
 		for (const e of m.e || []) {
 			if (e.k === 'crumble') p.set(e.x, e.y, '_');
@@ -152,7 +154,7 @@ const key = async (p, name) => { await p.page.keyboard.press(name); await sleep(
 (async () => {
 	await upTo(60, 'the server', () => fetch(url + '/healthz').then((r) => r.ok, () => false));
 	// Straight to the server, whatever proxy is set.
-	const browser = await chromium.launch({ proxy: { server: 'http://127.0.0.1:1', bypass: ip }, args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
+	const browser = await chromium.launch({ ...(live ? {} : { proxy: { server: 'http://127.0.0.1:1', bypass: ip } }), args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
 	const asif = await phone(browser, 'asif', `${url}/play/?room=BBBBB`); // an invite to a room that is gone
 	await asif.signUp();
 	await asif.shot('01-name');

@@ -3,6 +3,7 @@
 <h1>delete my account</h1>
 <p>In the game: <b>with friends</b>, then <b>your name and account</b>, then <b>delete my account</b>.</p>
 <p>This removes your name, friend code, friends, blocks and races at once. Levels you cleared alone are on your phone and stay there.</p>
+{{if .Accounts}}<p>Signed in with Apple? Afterwards you can also take the game off the list in your iPhone’s Settings: your name, then <b>Sign in with Apple</b>. For Google it is <a href="https://myaccount.google.com/connections">myaccount.google.com/connections</a>.</p>{{end}}
 {{if .Contact}}<p>No longer have the game? Write to {{.Contact}} with your friend code, from the time you last played and one friend’s name so we know it is you.</p>{{end}}
 {{template "foot"}}
 </main></body></html>

@@ -25,6 +25,7 @@ var html embed.FS
 
 type Config struct {
 	Base         string
+	Accounts     bool   // playing takes a Google or Apple account
 	Contact      string // an email address, shown on the pages that need one
 	Certificates string // SHA-256 of the app's signing keys, for links that open the app
 	Store        string // the store page, once there is one
@@ -98,7 +99,7 @@ func (s *site) page(w http.ResponseWriter, name, code string) {
 	if local {
 		where = "?server=" + url.QueryEscape(s.Base)
 	}
-	s.pages.ExecuteTemplate(w, name+".html", map[string]any{"Code": code, "Contact": s.Contact, "Store": s.Store, "Web": web, "Local": local,
+	s.pages.ExecuteTemplate(w, name+".html", map[string]any{"Code": code, "Contact": s.Contact, "Accounts": s.Accounts, "Store": s.Store, "Web": web, "Local": local,
 		"App": template.URL("intent://r/" + code + where + "#Intent;scheme=wrongway;package=" + appID + ";end")})
 }
 
@@ -115,6 +116,8 @@ func (s *site) file(w http.ResponseWriter, r *http.Request, name string) {
 	h.Set("ETag", f.tag)
 	h.Set("Cache-Control", "no-cache")
 	h.Set("X-Content-Type-Options", "nosniff")
+	// Google's sign-in window has to be able to answer the game's page.
+	h.Set("Cross-Origin-Opener-Policy", "same-origin-allow-popups")
 	if r.Header.Get("If-None-Match") == f.tag {
 		w.WriteHeader(http.StatusNotModified)
 		return

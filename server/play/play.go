@@ -219,7 +219,9 @@ func (h *Host) ServeHTTP(w http.ResponseWriter, req *http.Request) {
 		return
 	}
 	defer h.count(address, -1)
-	ws, err := websocket.Accept(w, req, nil)
+	// From any page: what lets a phone in is its ticket, never a cookie. The page
+	// inside the iPhone app has an address of its own.
+	ws, err := websocket.Accept(w, req, &websocket.AcceptOptions{InsecureSkipVerify: true})
 	if err != nil {
 		return
 	}

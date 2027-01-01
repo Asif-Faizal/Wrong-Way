@@ -30,6 +30,7 @@ import (
 	"github.com/Asif-Faizal/wrong-way/server/directory"
 	"github.com/Asif-Faizal/wrong-way/server/pages"
 	"github.com/Asif-Faizal/wrong-way/server/play"
+	"github.com/Asif-Faizal/wrong-way/server/signin"
 	"github.com/Asif-Faizal/wrong-way/server/store"
 )
 
@@ -67,7 +68,8 @@ func serve() error {
 	if err != nil {
 		return err
 	}
-	base := strings.TrimSuffix(os.Getenv("PUBLIC_URL"), "/")
+	// Render says itself where a service can be found.
+	base := strings.TrimSuffix(env("PUBLIC_URL", os.Getenv("RENDER_EXTERNAL_URL")), "/")
 	database, secret, valkey := os.Getenv("DATABASE_URL"), os.Getenv("SECRET"), os.Getenv("VALKEY_URL")
 	local := database == ""
 	stopDatabase := func() error { return nil }
@@ -130,10 +132,19 @@ func serve() error {
 	if host.URL == "" && base != "" {
 		host.URL = "ws" + strings.TrimPrefix(base, "http") + "/v1/play"
 	}
+	// A server at home is for the people on one Wi-Fi. A name is enough there,
+	// and Google would not sign anyone in to such an address.
+	accounts := &signin.Check{}
+	if !local {
+		accounts = signin.New(ctx)
+	}
+	if accounts.Needed() {
+		minApp = max(minApp, 17) // older apps cannot sign in
+	}
 	mux := http.NewServeMux()
 	if role != "room" {
-		(&api.API{Store: db, Dir: dir, Key: []byte(secret), MinApp: minApp, Base: base, TrustProxy: proxy}).Routes(mux)
-		site, err := pages.New(web, pages.Config{Base: base, Contact: os.Getenv("CONTACT"), Certificates: os.Getenv("APP_CERTIFICATES"), Store: os.Getenv("STORE_URL")})
+		(&api.API{Store: db, Dir: dir, SignIn: accounts, Key: []byte(secret), MinApp: minApp, Base: base, TrustProxy: proxy}).Routes(mux)
+		site, err := pages.New(web, pages.Config{Base: base, Accounts: accounts.Needed(), Contact: os.Getenv("CONTACT"), Certificates: os.Getenv("APP_CERTIFICATES"), Store: os.Getenv("STORE_URL")})
 		if err != nil {
 			return err
 		}

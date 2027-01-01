@@ -17,20 +17,27 @@ $GODOT_HEAD_INCLUDE
 <canvas id="canvas" tabindex="0"></canvas>
 <div id="load"><p id="msg">loading</p><div id="bar"><i></i></div></div>
 <script>
-// Host link used by bridge/bridge.gd. Only the page that embeds us, on our own
-// origin, is listened to. Messages that arrive before the game is up wait.
+// Host link used by bridge/bridge.gd. In the iPhone app the host is the app
+// around this page (GameSurface.swift). Elsewhere only the page that embeds us,
+// on our own origin, is listened to. Messages that arrive before the game is up
+// wait.
 {
 	let receive = null;
 	const waiting = [];
 	const target = location.origin === 'null' ? '*' : location.origin;
-	addEventListener('message', (e) => {
-		if (e.source !== window.parent || e.origin !== location.origin || typeof e.data !== 'string') return;
-		if (receive) receive(e.data); else waiting.push(e.data);
+	const app = window.webkit?.messageHandlers?.wrongWay;
+	const take = (text) => { if (receive) receive(text); else waiting.push(text); };
+	if (app) navigator.vibrate = (ms) => { app.postMessage({ vibrate: ms }); return true; };
+	else addEventListener('message', (e) => {
+		if (e.source === window.parent && e.origin === location.origin && typeof e.data === 'string') take(e.data);
 	});
+	const tell = (what) => (app ? app.postMessage(what) : window.parent.postMessage(what, target));
+	const hosted = Boolean(app) || window.parent !== window;
 	window.wrongWayBridge = {
-		hosted: window.parent !== window,
-		send: (text) => window.parent.postMessage(text, target),
-		loading: (part) => window.parent !== window && window.parent.postMessage(part, target),
+		hosted,
+		receive: app && take,
+		send: tell,
+		loading: (part) => hosted && tell(part),
 		attach: (fn) => { receive = fn; waiting.splice(0).forEach((t) => fn(t)); },
 	};
 }

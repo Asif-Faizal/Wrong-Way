@@ -9,6 +9,7 @@ import '../ui.dart';
 import '../walker.dart';
 import 'friends_screen.dart';
 import 'menu_screen.dart';
+import 'sign_in_part.dart';
 import 'world_screen.dart';
 
 /// The studio's artwork while the game runtime starts behind it. The bar in the
@@ -147,9 +148,16 @@ class TitleScreen extends StatelessWidget {
   const TitleScreen(this.app, {super.key});
   final App app;
 
-  void _enter(BuildContext context) {
+  Future<void> _enter(BuildContext context) async {
     final world = app.catalog.worlds.first;
-    final nav = Navigator.of(context)..pushReplacement(cut<void>(MenuScreen(app)));
+    final nav = Navigator.of(context);
+    final online = app.online;
+    // Once. After that, "with friends" asks.
+    if (online.accounts && !online.known && app.store.online['asked'] != true) {
+      await app.store.saveOnline({...app.store.online, 'asked': true});
+      await nav.push(cut<void>(WelcomeScreen(app)));
+    }
+    unawaited(nav.pushReplacement(cut<void>(MenuScreen(app))));
     // Nobody wants a menu before their first level.
     if (!world.levels.any(app.store.cleared)) openLevel(nav, app, world, world.levels.first);
   }

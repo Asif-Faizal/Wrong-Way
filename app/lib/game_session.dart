@@ -19,6 +19,7 @@ class NavChoice {
 class GameSession extends ChangeNotifier {
   GameSession(this.host, this.store) {
     _loadingSub = host.loading.listen((part) {
+      if (part == 0 && ready) _startedOver();
       loaded = max(loaded, part * 0.95);
       notifyListeners();
     });
@@ -49,6 +50,9 @@ class GameSession extends ChangeNotifier {
   String? _helpIn;
   bool _canSkip = false;
   Map<String, Object?>? _pending;
+
+  /// What the runtime has open, in case it has to open it again.
+  Map<String, Object?>? _loaded;
   bool _pendingRace = false;
   Timer? _late;
 
@@ -57,6 +61,18 @@ class GameSession extends ChangeNotifier {
 
   /// Buttons pressed on the runtime's own cards: a [NavChoice.id] or 'exit'.
   Stream<String> get navigation => _navigation.stream;
+
+  /// iOS may take the game's memory back. It starts again with nothing loaded: a
+  /// level opens once more, and a race goes back to the friends.
+  void _startedOver() {
+    ready = false;
+    loaded = 0;
+    if (!_pendingRace) {
+      _pending = _loaded;
+    } else if (raceOpen) {
+      _navigation.add('exit');
+    }
+  }
 
   /// Starts the runtime behind the splash. A failure shows up when a level is
   /// opened, which tries again.
@@ -158,7 +174,7 @@ class GameSession extends ChangeNotifier {
   Future<void> leave() async {
     raceOpen = false;
     if (host.unavailable != null) return;
-    _pending = null;
+    _pending = _loaded = null;
     _late?.cancel();
     // Before it is ready it is out of sight already, and hiding it would stop
     // it from starting.
@@ -183,6 +199,7 @@ class GameSession extends ChangeNotifier {
     final level = _pending;
     if (level == null) return;
     _pending = null;
+    _loaded = level;
     _send(_pendingRace ? 'open_race' : 'load_level', level);
   }
 

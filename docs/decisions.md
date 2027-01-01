@@ -60,3 +60,4 @@
 | 2026-12-30 | Skins may have colour. The board, the menus and the studio branding stay black and white. | Asif asked for skin colours, glow and glitter. The rest keeps the character easy to find |
 | 2026-12-30 | Every skin is free from the start. | Not decided by Asif yet. Unlocking could come later, for example with favours |
 | 2026-12-30 | The names of the skins are drafts. | Not in the approved list |
+| 2027-01-01 | Tests with friends run on free hosting: Render and Neon, in Singapore. | Asif asked for a free host for one session a day. Koyeb wants a card and is not in Asia, Fly.io has no free plan, Render's own free database ends after 30 days |

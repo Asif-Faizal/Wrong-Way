@@ -76,14 +76,17 @@ func New(web fs.FS, c Config) (http.Handler, error) {
 
 var code = regexp.MustCompile(`^/r/([A-Za-z]{5})/?$`)
 
+// With or without a slash at the end: people type both into forms.
+var text = regexp.MustCompile(`^/(privacy|terms|delete)/?$`)
+
 func (s *site) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	switch p := r.URL.Path; {
 	case p == "/":
 		s.page(w, "home", "")
 	case code.MatchString(p):
 		s.page(w, "invite", strings.ToUpper(code.FindStringSubmatch(p)[1]))
-	case p == "/privacy", p == "/terms", p == "/delete":
-		s.page(w, p[1:], "")
+	case text.MatchString(p):
+		s.page(w, strings.Trim(p, "/"), "")
 	case p == "/play":
 		http.Redirect(w, r, "/play/"+strings.TrimSuffix("?"+r.URL.RawQuery, "?"), http.StatusFound)
 	case p == "/.well-known/assetlinks.json" && s.Certificates != "":

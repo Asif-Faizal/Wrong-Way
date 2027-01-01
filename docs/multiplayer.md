@@ -63,6 +63,7 @@ One program does everything until it is too small. Then run some with `ROLE=api`
 | `MIN_APP` | Older apps are asked to update. `appNumber` in `app/lib/build_info.dart` |
 | `MAX_PER_ADDRESS` | Players from one internet address, 200 |
 | `CONTACT`, `STORE_URL`, `APP_CERTIFICATES` | For the web pages, and for links that open the app |
+| `GOOGLE_SITE` | The tag from Google Search Console, which proves to Google whose site this is |
 | `GOOGLE_WEB`, `GOOGLE_IOS`, `APPLE_APP` | Instead of `server/signin/ids.env` |
 | `PORT`, `METRICS_ADDR`, `DATA_DIR` | 8080, off, `~/wrong-way-data` |
 

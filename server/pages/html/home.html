@@ -1,9 +1,17 @@
 {{template "top" .}}
 <body><main>
-<h1>wrong<br>way</h1>
-<p>a race with your friends. everyone runs up. nobody plays fair.</p>
+<h1>Wrong Way</h1>
+<p>Wrong Way is a free phone game by RageBait Labs. Swipe through small mazes that cheat, or open a room and race up to five friends to the top while you trip each other up.</p>
 {{if .Web}}<a class="button main" href="/play/">play in the browser</a>{{end}}
 {{if .Local}}<a class="button" href="{{.App}}">open the app</a>{{end}}
 {{if .Store}}<a class="button" href="{{.Store}}">get the app</a>{{end}}
+<h2>What you can do</h2>
+<ul>
+<li>Play the levels alone. That needs no account.</li>
+<li>Create a room, send the code to your friends and race them on a new track every time.</li>
+<li>Add friends, and see who beat whom.</li>
+</ul>
+{{if .Accounts}}<h2>Why it asks you to sign in</h2>
+<p>Only playing with friends needs an account. Wrong Way uses Sign in with Google (or with Apple, on iPhone) for one thing: to know it is you again, so that your name, friends and races are still there on your next visit or your next phone. It does not save your email address, and it cannot see anything else in your Google account. The <a href="/privacy">privacy policy</a> has the details.</p>{{end}}
 {{template "foot"}}
 </main></body></html>

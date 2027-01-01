@@ -29,6 +29,7 @@ type Config struct {
 	Contact      string // an email address, shown on the pages that need one
 	Certificates string // SHA-256 of the app's signing keys, for links that open the app
 	Store        string // the store page, once there is one
+	Google       string // from Google Search Console, to show whose site this is
 }
 
 type file struct {
@@ -43,10 +44,16 @@ type site struct {
 	files map[string]file
 }
 
+var tag = regexp.MustCompile(`content="([^"]+)"`)
+
 func New(web fs.FS, c Config) (http.Handler, error) {
 	t, err := template.ParseFS(html, "html/*.html")
 	if err != nil {
 		return nil, err
+	}
+	// People paste the whole tag that Google shows them.
+	if m := tag.FindStringSubmatch(c.Google); m != nil {
+		c.Google = m[1]
 	}
 	s := &site{Config: c, pages: t, files: map[string]file{}}
 	root, err := fs.Sub(web, "web")
@@ -99,7 +106,7 @@ func (s *site) page(w http.ResponseWriter, name, code string) {
 	if local {
 		where = "?server=" + url.QueryEscape(s.Base)
 	}
-	s.pages.ExecuteTemplate(w, name+".html", map[string]any{"Code": code, "Contact": s.Contact, "Accounts": s.Accounts, "Store": s.Store, "Web": web, "Local": local,
+	s.pages.ExecuteTemplate(w, name+".html", map[string]any{"Code": code, "Contact": s.Contact, "Accounts": s.Accounts, "Store": s.Store, "Google": s.Google, "Web": web, "Local": local,
 		"App": template.URL("intent://r/" + code + where + "#Intent;scheme=wrongway;package=" + appID + ";end")})
 }
 

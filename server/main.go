@@ -144,7 +144,7 @@ func serve() error {
 	mux := http.NewServeMux()
 	if role != "room" {
 		(&api.API{Store: db, Dir: dir, SignIn: accounts, Key: []byte(secret), MinApp: minApp, Base: base, TrustProxy: proxy}).Routes(mux)
-		site, err := pages.New(web, pages.Config{Base: base, Accounts: accounts.Needed(), Contact: os.Getenv("CONTACT"), Certificates: os.Getenv("APP_CERTIFICATES"), Store: os.Getenv("STORE_URL")})
+		site, err := pages.New(web, pages.Config{Base: base, Accounts: accounts.Needed(), Contact: os.Getenv("CONTACT"), Certificates: os.Getenv("APP_CERTIFICATES"), Store: os.Getenv("STORE_URL"), Google: os.Getenv("GOOGLE_SITE")})
 		if err != nil {
 			return err
 		}

@@ -18,7 +18,7 @@ Everything is kept in `~/wrong-way-data`. Friends can play only on that Wi-Fi an
 2. Open [this link](https://render.com/deploy?repo=https://github.com/Asif-Faizal/Wrong-Way/tree/hosting), and paste the address for `DATABASE_URL`. `server/deploy/render.yaml` says the rest.
 3. The game is at the address that Render shows. Build the app for it with `SERVER=https://that-address tools/build.sh apk`.
 
-A new version: `tools/build.sh host && git push -f origin hosting`. Render sees the push and restarts.
+A new version: `tools/build.sh host && git push -f origin hosting`. Render builds it by itself only if your GitHub account is connected to it. Otherwise press "Manual Deploy", then "Deploy latest commit", on the service's page.
 
 What free means here: the server sleeps after 15 minutes without players and needs about a minute to wake, which the app waits for. Render may restart it at any time, and a race that is running is then lost. Accounts, friends and scores are safe in Neon. 750 hours and 5 GB out a month are included; the browser version costs about 15 MB for each new phone. Neon includes 1 GB, 100 compute hours and 5 GB out a month, and sleeps by itself.
 

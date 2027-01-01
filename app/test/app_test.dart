@@ -741,6 +741,26 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     });
 
+    test('a sleeping server is waited for, and asked only once it is awake', () async {
+      Online.pause = Duration.zero;
+      final store = await newStore();
+      final asked = <String>[];
+      final online = Online(store, client: MockClient((r) async {
+        asked.add('${r.method} ${r.url.path}');
+        return asked.length < 4 ? http.Response('<html>one moment</html>', asked.length == 1 ? 502 : 200)
+            : http.Response(r.url.path == '/healthz' ? 'ok\n' : '{"token": "one"}', 200);
+      }));
+      await online.setServer('https://free.test');
+      await online.signUp('asif');
+      expect(asked, [...List.filled(4, 'GET /healthz'), 'POST /v1/guest', 'GET /v1/friends']);
+    });
+
+    test('without internet nobody waits for a server to wake up', () async {
+      final online = Online(await newStore(), client: MockClient((r) async => throw http.ClientException('no')));
+      await online.setServer('https://free.test');
+      await expectLater(online.newRoom(), throwsA(isA<Refused>().having((e) => e.code, 'code', 'offline')));
+    });
+
     test('a token goes only to the server it came from', () async {
       final store = await newStore();
       final seen = <String?>[];

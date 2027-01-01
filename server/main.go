@@ -67,7 +67,8 @@ func serve() error {
 	if err != nil {
 		return err
 	}
-	base := strings.TrimSuffix(os.Getenv("PUBLIC_URL"), "/")
+	// Render says itself where a service can be found.
+	base := strings.TrimSuffix(env("PUBLIC_URL", os.Getenv("RENDER_EXTERNAL_URL")), "/")
 	database, secret, valkey := os.Getenv("DATABASE_URL"), os.Getenv("SECRET"), os.Getenv("VALKEY_URL")
 	local := database == ""
 	stopDatabase := func() error { return nil }

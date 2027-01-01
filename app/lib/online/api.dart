@@ -86,6 +86,7 @@ class Online extends ChangeNotifier {
       text = text.substring(0, text.length - 1);
     }
     if (text != '' && !text.contains('://')) text = 'http://$text';
+    _answered = null;
     return store.saveOnline({...store.online, 'server': text}).then((_) => _forget());
   }
 
@@ -98,7 +99,60 @@ class Online extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Set while a server that sleeps when nobody plays is starting. Free hosts
+  /// need about a minute for that, and answer with a page of their own, or not
+  /// at all, until then.
+  bool waking = false;
+
+  /// How long to wait for it, and how long between two tries.
+  static Duration patience = const Duration(seconds: 100), pause = const Duration(seconds: 3);
+
   Future<Map<String, Object?>> _ask(String method, String path, [Map<String, Object?>? body]) async {
+    // Only a server that is known to be awake gets a request that changes something.
+    if (!_awake) await (_starting ??= _wake().whenComplete(() => _starting = null));
+    return _askOnce(method, path, body);
+  }
+
+  Future<void>? _starting;
+  DateTime? _answered;
+  bool get _awake => _answered != null && DateTime.now().difference(_answered!) < const Duration(minutes: 10);
+
+  Future<void> _wake() async {
+    final base = Uri.tryParse(server);
+    if (base == null || !base.hasAuthority) return;
+    // A server at home never sleeps. If it does not answer, it is not there.
+    if (base.scheme != 'https') return;
+    final until = DateTime.now().add(patience);
+    final slow = Timer(const Duration(seconds: 4), () {
+      waking = true;
+      notifyListeners();
+    });
+    try {
+      while (true) {
+        try {
+          final r = await _http.get(Uri.parse('$server/healthz')).timeout(const Duration(seconds: 30));
+          if (r.statusCode == 200 && r.body.trim() == 'ok') {
+            _answered = DateTime.now();
+            return;
+          }
+        } on http.ClientException {
+          return; // no internet, which waiting does not fix
+        } on TimeoutException {
+          // Not yet.
+        }
+        if (DateTime.now().isAfter(until)) return;
+        await Future<void>.delayed(pause);
+      }
+    } finally {
+      slow.cancel();
+      if (waking) {
+        waking = false;
+        notifyListeners();
+      }
+    }
+  }
+
+  Future<Map<String, Object?>> _askOnce(String method, String path, [Map<String, Object?>? body]) async {
     final base = Uri.tryParse(server);
     if (base == null || !base.hasAuthority) throw const Refused('no_server', 'there is no server yet.');
     final r = http.Request(method, Uri.parse('$server$path'))
@@ -115,6 +169,7 @@ class Online extends ChangeNotifier {
       throw const Refused('offline', 'we could not reach the server. it might be us.');
     }
     final map = data is Map<String, Object?> ? data : const <String, Object?>{};
+    if (map.isNotEmpty || answer.statusCode == 200) _answered = DateTime.now();
     if (answer.statusCode == 200) return map;
     if (map['error'] == 'sign_in') {
       await _keep(null);

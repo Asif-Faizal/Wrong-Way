@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Usage: tools/build.sh sync|routes|test|web|apk|server
+# Usage: tools/build.sh sync|routes|test|web|apk|server|host
 #   sync  copy the level catalog and the skins into the Flutter app
 #   routes  solve changed levels again for the hints, into game/levels/routes.json
 #   test  Godot logic tests, proof of every level, a playthrough, Dart analysis and Flutter tests
@@ -7,6 +7,7 @@
 #   apk   Android playtest build in build/wrong-way-playtest.apk
 #   server  the multiplayer server with its database, one zip per computer in build/server
 #         SERVER_FOR=linux/amd64 builds only that one
+#   host  the same, as one commit on the local branch hosting, for a free host
 # Needs Godot 4.8 (GODOT=path to override) with its export templates, and Flutter.
 # The server needs Go as well. SERVER=https://... puts its address into web and apk.
 set -euo pipefail
@@ -22,6 +23,15 @@ POSTGRES=18.3.0
 sync() { cp game/levels/catalog.json app/assets/catalog.json; cp game/skins/skins.json app/assets/skins.json; }
 
 import_game() { "$GODOT" --headless --path game --import >/dev/null 2>&1; }
+
+# The browser version of the app goes into the program, big files compressed.
+pack_web() {
+	SERVER='' "$0" web
+	web=server/web
+	find "$web" -mindepth 1 ! -name .gitignore -delete
+	cp -R build/preview/. "$web"
+	find "$web" -type f -size +20k ! -name '*.png' ! -name '*.gz' -exec gzip -9 {} +
+}
 
 case "${1:-}" in
 sync) sync ;;
@@ -82,12 +92,7 @@ apk)
 	cp app/build/app/outputs/flutter-apk/app-release.apk build/wrong-way-playtest.apk
 	;;
 server)
-	# The browser version of the app goes into the program, big files compressed.
-	SERVER='' "$0" web
-	web=server/web
-	find "$web" -mindepth 1 ! -name .gitignore -delete
-	cp -R build/preview/. "$web"
-	find "$web" -type f -size +20k ! -name '*.png' ! -name '*.gz' -exec gzip -9 {} +
+	pack_web
 	for to in ${SERVER_FOR:-darwin/arm64 darwin/amd64 windows/amd64 linux/amd64}; do
 		os=${to%/*} arch=${to#*/} ext=
 		[ $os = windows ] && ext=.exe
@@ -111,8 +116,24 @@ server)
 		(cd build/server && rm -f "$(basename "$out").zip" && zip -qr "$(basename "$out").zip" "$(basename "$out")")
 	done
 	;;
+host)
+	# One commit with the server and the browser version, for a host that builds
+	# from Git. It never goes into main, where 18 MB a build would pile up.
+	pack_web
+	index=$(mktemp -u)
+	export GIT_INDEX_FILE=$index
+	git --work-tree=server add -A .
+	git --work-tree=server add -f -A web
+	cp server/deploy/render.yaml "$index.yaml"
+	git update-index --add --cacheinfo "100644,$(git hash-object -w "$index.yaml"),render.yaml"
+	tree=$(git write-tree)
+	rm -f "$index" "$index.yaml"
+	unset GIT_INDEX_FILE
+	git branch -f hosting "$(git commit-tree "$tree" -m "Server and browser version $BUILD, made by tools/build.sh host")"
+	echo "now: git push -f origin hosting"
+	;;
 *)
-	sed -n '2,12p' "$0"
+	sed -n '2,13p' "$0"
 	exit 1
 	;;
 esac

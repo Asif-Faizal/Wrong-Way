@@ -109,14 +109,14 @@ class _FriendsScreenState extends State<FriendsScreen> {
   Widget build(BuildContext context) => ListenableBuilder(
         listenable: _online,
         builder: (context, _) => BarePage(title: 'with friends', children: [
-          if (_say != '' || _online.trouble != null)
+          if (_online.waking || _say != '' || _online.trouble != null)
             Semantics(
               liveRegion: true,
               child: Container(
                 margin: const EdgeInsets.only(bottom: 16),
                 padding: const EdgeInsets.all(12),
                 color: charcoal,
-                child: Text(_say != '' ? _say : _online.trouble!, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                child: Text(_online.waking ? 'the server was asleep. it needs about a minute.' : _say != '' ? _say : _online.trouble!, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
               ),
             ),
           if (_online.server == '' || _address) ..._serverPart() else if (!_online.known) ..._namePart() else ..._main(),

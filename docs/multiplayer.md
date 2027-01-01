@@ -10,6 +10,20 @@ The [plan](https://claude.ai/artifact/LqH7ryE4aKywowevZ6vejE) says why. This say
 
 Everything is kept in `~/wrong-way-data`. Friends can play only on that Wi-Fi and while the window is open. An account belongs to the server's address, so if the router gives the computer another one, phones ask for a name again. A fixed address in the router prevents that.
 
+## Run it for free, for testing
+
+[Render](https://render.com/docs/free) runs the program and [Neon](https://neon.com/pricing) keeps the database, both in Singapore, and neither asks for a card.
+
+1. In Neon, make a project with PostgreSQL 18 in AWS Singapore. Press "Connect", turn connection pooling off, and copy the address that starts with `postgresql://`.
+2. Open [this link](https://render.com/deploy?repo=https://github.com/Asif-Faizal/Wrong-Way/tree/hosting), and paste the address for `DATABASE_URL`. `server/deploy/render.yaml` says the rest.
+3. The game is at the address that Render shows. Build the app for it with `SERVER=https://that-address tools/build.sh apk`.
+
+A new version: `tools/build.sh host && git push -f origin hosting`. Render sees the push and restarts.
+
+What free means here: the server sleeps after 15 minutes without players and needs about a minute to wake, which the app waits for. Render may restart it at any time, and a race that is running is then lost. Accounts, friends and scores are safe in Neon. 750 hours and 5 GB out a month are included; the browser version costs about 15 MB for each new phone. Neon includes 1 GB, 100 compute hours and 5 GB out a month, and sleeps by itself.
+
+Do not use Render's own free PostgreSQL: it is deleted after 30 days.
+
 ## Run it on a rented server
 
 With Docker, a domain that points at the server, and a build from `tools/build.sh server`:

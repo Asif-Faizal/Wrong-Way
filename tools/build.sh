@@ -15,7 +15,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 GODOT=${GODOT:-godot}
-BUILD=${BUILD:-0.8.1-$(git rev-parse --short HEAD 2>/dev/null || echo dev)}
+BUILD=${BUILD:-0.8.2-$(git rev-parse --short HEAD 2>/dev/null || echo dev)}
 DEFINES=(--dart-define=LAB=true "--dart-define=BUILD=$BUILD" "--dart-define=SERVER=${SERVER:-}")
 # Who may sign people in. Not secret.
 . server/signin/ids.env

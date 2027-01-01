@@ -31,7 +31,13 @@ $GODOT_HEAD_INCLUDE
 	else addEventListener('message', (e) => {
 		if (e.source === window.parent && e.origin === location.origin && typeof e.data === 'string') take(e.data);
 	});
-	const tell = (what) => (app ? app.postMessage(what) : window.parent.postMessage(what, target));
+	const tell = (what) => {
+		if (!app) return window.parent.postMessage(what, target);
+		app.postMessage(what);
+		// The first picture of a level takes seconds. The app says "loading" until then.
+		if (/"type":"(level_loaded|race_opened|runtime_error)"/.test(what))
+			requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => app.postMessage({ drawn: true }))));
+	};
 	const hosted = Boolean(app) || window.parent !== window;
 	window.wrongWayBridge = {
 		hosted,

@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/Asif-Faizal/wrong-way/server/directory"
+	"github.com/Asif-Faizal/wrong-way/server/signin"
 	"github.com/Asif-Faizal/wrong-way/server/store"
 	"github.com/Asif-Faizal/wrong-way/server/ticket"
 )
@@ -24,6 +25,7 @@ type API struct {
 	Store      *store.Store
 	Dir        directory.Directory
 	Key        []byte
+	SignIn     *signin.Check
 	MinApp     int    // older apps are asked to update
 	Base       string // public address, for invite links. Empty: as asked
 	TrustProxy bool   // believe X-Forwarded-For and -Proto
@@ -41,7 +43,10 @@ func (p problem) Error() string { return p.Code }
 var (
 	badInput = problem{400, "bad_input", "that did not make sense."}
 	badName  = problem{400, "bad_name", "2 to 12 letters. nothing nasty."}
-	signIn   = problem{401, "sign_in", "we do not know you. pick a name again."}
+	signIn   = problem{401, "sign_in", "we do not know you. sign in again."}
+	badSign  = problem{400, "bad_sign_in", "that sign-in did not work. try again."}
+	noCheck  = problem{503, "no_check", "we could not check that sign-in. try again in a minute."}
+	account  = problem{403, "account", "playing with friends needs an account now. sign in, and you keep your friends."}
 	noRoom   = problem{404, "no_room", "no such room. check the letters."}
 	noPlayer = problem{404, "no_player", "nobody has that code."}
 	full     = problem{409, "full", "this room is full."}
@@ -55,6 +60,7 @@ var (
 type call struct {
 	*http.Request
 	me      store.Player
+	token   string
 	address string
 }
 
@@ -62,9 +68,11 @@ type handler func(c *call) (any, error)
 
 func (a *API) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /v1/guest", a.open(a.guest))
+	mux.HandleFunc("POST /v1/sign-in", a.open(a.signIn))
+	mux.HandleFunc("DELETE /v1/sign-in", a.anyone(func(c *call) (any, error) { return nil, a.Store.SignOut(c.Context(), c.token) }))
 	mux.HandleFunc("GET /v1/me", a.player(func(c *call) (any, error) { return c.me, nil }))
 	mux.HandleFunc("PATCH /v1/me", a.player(a.rename))
-	mux.HandleFunc("DELETE /v1/me", a.player(func(c *call) (any, error) { return nil, a.Store.Delete(c.Context(), c.me.ID) }))
+	mux.HandleFunc("DELETE /v1/me", a.anyone(func(c *call) (any, error) { return nil, a.Store.Delete(c.Context(), c.me.ID) }))
 	mux.HandleFunc("POST /v1/rooms", a.player(a.newRoom))
 	mux.HandleFunc("GET /v1/rooms/{code}", a.player(a.findRoom))
 	mux.HandleFunc("GET /v1/friends", a.player(a.friends))
@@ -104,7 +112,7 @@ func (a *API) open(do handler) http.HandlerFunc {
 		ctx, done := context.WithTimeout(r.Context(), 10*time.Second)
 		defer done()
 		r = r.WithContext(ctx)
-		r.Body = http.MaxBytesReader(w, r.Body, 4<<10)
+		r.Body = http.MaxBytesReader(w, r.Body, 8<<10)
 		c := &call{Request: r, address: Address(r, a.TrustProxy)}
 		out, err := func() (any, error) {
 			if v, err := strconv.Atoi(r.Header.Get("X-App")); err == nil && v < a.MinApp {
@@ -141,7 +149,17 @@ func (a *API) open(do handler) http.HandlerFunc {
 	}
 }
 
+// player is for requests that need an account, wherever accounts are needed.
 func (a *API) player(do handler) http.HandlerFunc {
+	return a.anyone(func(c *call) (any, error) {
+		if c.me.Guest && a.SignIn.Needed() {
+			return nil, account
+		}
+		return do(c)
+	})
+}
+
+func (a *API) anyone(do handler) http.HandlerFunc {
 	return a.open(func(c *call) (any, error) {
 		token, ok := strings.CutPrefix(c.Header.Get("Authorization"), "Bearer ")
 		if !ok {
@@ -153,7 +171,7 @@ func (a *API) player(do handler) http.HandlerFunc {
 		} else if err != nil {
 			return nil, err
 		}
-		c.me = me
+		c.me, c.token = me, token
 		if err := a.limit(c, "player:"+me.ID, 120, time.Minute); err != nil {
 			return nil, err
 		}
@@ -185,7 +203,46 @@ type named struct {
 	Name string `json:"name"`
 }
 
+// signIn answers with a player, or with new: true if this account has none yet
+// and the request had no name for one.
+func (a *API) signIn(c *call) (any, error) {
+	in, err := body[struct {
+		With  string `json:"with"`
+		Token string `json:"token"`
+		named
+	}](c)
+	if err != nil {
+		return nil, err
+	}
+	name := ""
+	if in.Name != "" {
+		if name = CleanName(in.Name); name == "" {
+			return nil, badName
+		}
+	}
+	if err := a.limit(c, "sign-in:"+c.address, 120, time.Hour); err != nil {
+		return nil, err
+	}
+	who, err := a.SignIn.Who(c.Context(), in.With, in.Token)
+	if errors.Is(err, signin.ErrDown) {
+		slog.Error("no keys", "with", in.With, "err", err)
+		return nil, noCheck
+	} else if err != nil {
+		slog.Warn("sign-in refused", "with", in.With, "err", err)
+		return nil, badSign
+	}
+	guest, _ := strings.CutPrefix(c.Header.Get("Authorization"), "Bearer ")
+	p, token, err := a.Store.SignIn(c.Context(), in.With, who, guest, name)
+	if errors.Is(err, store.ErrNotFound) {
+		return map[string]any{"new": true}, nil
+	}
+	return map[string]any{"player": p, "token": token}, err
+}
+
 func (a *API) guest(c *call) (any, error) {
+	if a.SignIn.Needed() {
+		return nil, account
+	}
 	in, err := body[named](c)
 	if err != nil {
 		return nil, err

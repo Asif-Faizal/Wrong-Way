@@ -7,7 +7,8 @@ import 'game_host.dart';
 
 GameHost createGameHost() => NativeGameHost();
 
-/// Talks to GameSurface.kt, which owns the GodotFragment.
+/// Talks to GameSurface.kt, which owns the GodotFragment, or to
+/// GameSurface.swift, which owns a web view with the same game.
 class NativeGameHost implements GameHost {
   NativeGameHost() {
     _commands.setMethodCallHandler((call) async {
@@ -25,7 +26,7 @@ class NativeGameHost implements GameHost {
 
   @override
   String? get unavailable =>
-      Platform.isAndroid ? null : 'The game runtime is not hosted on this platform yet.';
+      Platform.isAndroid || Platform.isIOS ? null : 'The game runtime is not hosted on this platform yet.';
 
   @override
   Stream<double> get loading => _loading.stream;

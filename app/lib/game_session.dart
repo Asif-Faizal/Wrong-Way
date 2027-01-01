@@ -49,6 +49,9 @@ class GameSession extends ChangeNotifier {
   String? _helpIn;
   bool _canSkip = false;
   Map<String, Object?>? _pending;
+
+  /// What the runtime has open, in case it has to open it again.
+  Map<String, Object?>? _loaded;
   bool _pendingRace = false;
   Timer? _late;
 
@@ -158,7 +161,7 @@ class GameSession extends ChangeNotifier {
   Future<void> leave() async {
     raceOpen = false;
     if (host.unavailable != null) return;
-    _pending = null;
+    _pending = _loaded = null;
     _late?.cancel();
     // Before it is ready it is out of sight already, and hiding it would stop
     // it from starting.
@@ -183,6 +186,7 @@ class GameSession extends ChangeNotifier {
     final level = _pending;
     if (level == null) return;
     _pending = null;
+    _loaded = level;
     _send(_pendingRace ? 'open_race' : 'load_level', level);
   }
 
@@ -218,6 +222,15 @@ class GameSession extends ChangeNotifier {
           _send('initialize_game', {'settings': _settings()});
           unawaited(_pending == null ? host.hide() : _show());
           _load();
+        } else {
+          // iOS took the game's memory and it started again, without the level.
+          _send('initialize_game', {'settings': _settings()});
+          if (_pendingRace) {
+            if (raceOpen) _navigation.add('exit');
+          } else {
+            _pending = _loaded;
+            _load();
+          }
         }
       case 'level_loaded':
         _send('start_level');

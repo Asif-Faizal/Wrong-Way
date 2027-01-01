@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
-# Usage: tools/build.sh sync|routes|test|web|apk|server|host
+# Usage: tools/build.sh sync|routes|test|web|apk|ios|server|host
 #   sync  copy the level catalog and the skins into the Flutter app
 #   routes  solve changed levels again for the hints, into game/levels/routes.json
 #   test  Godot logic tests, proof of every level, a playthrough, Dart analysis and Flutter tests
 #   web   playable browser build in build/preview
 #   apk   Android playtest build in build/wrong-way-playtest.apk
+#   ios   iPhone app, on a Mac. "ios" for the simulator, "ios phone" for a signed one
+#         GAME=folder uses a game exported elsewhere, so the Mac needs no Godot
 #   server  the multiplayer server with its database, one zip per computer in build/server
 #         SERVER_FOR=linux/amd64 builds only that one
 #   host  the same, as one commit on the local branch hosting, for a free host
@@ -13,8 +15,11 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 GODOT=${GODOT:-godot}
-BUILD=${BUILD:-0.7.1-$(git rev-parse --short HEAD 2>/dev/null || echo dev)}
+BUILD=${BUILD:-0.8.0-$(git rev-parse --short HEAD 2>/dev/null || echo dev)}
 DEFINES=(--dart-define=LAB=true "--dart-define=BUILD=$BUILD" "--dart-define=SERVER=${SERVER:-}")
+# Who may sign people in. Not secret.
+. server/signin/ids.env
+DEFINES+=("--dart-define=GOOGLE_WEB=$GOOGLE_WEB" "--dart-define=GOOGLE_IOS=$GOOGLE_IOS")
 # Links to this address open the app.
 host=${SERVER:-} host=${host#*://}
 [ -z "${SERVER:-}" ] || export INVITE_HOST=${host%%[:/]*}
@@ -91,6 +96,23 @@ apk)
 	(cd app && flutter build apk --release --target-platform "$target" "${DEFINES[@]}")
 	cp app/build/app/outputs/flutter-apk/app-release.apk build/wrong-way-playtest.apk
 	;;
+ios)
+	sync
+	game=app/ios/Runner/game
+	rm -rf "$game" && mkdir -p "$game" build
+	if [ -n "${GAME:-}" ]; then
+		cp -R "$GAME/." "$game"
+	else
+		import_game
+		"$GODOT" --headless --path game --export-release Web "../$game/index.html"
+	fi
+	rm -f "$game"/index.png "$game"/index.apple-touch-icon.png
+	# Google's answer comes back to the client id, written backwards.
+	scheme=${GOOGLE_IOS%.apps.googleusercontent.com}
+	echo "${GOOGLE_IOS:+GOOGLE_IOS_SCHEME = com.googleusercontent.apps.$scheme}" >app/ios/Flutter/SignIn.xcconfig
+	[ "${2:-}" = phone ] && how=(--release) || how=(--simulator --debug)
+	(cd app && flutter build ios "${how[@]}" "${DEFINES[@]}")
+	;;
 server)
 	pack_web
 	for to in ${SERVER_FOR:-darwin/arm64 darwin/amd64 windows/amd64 linux/amd64}; do
@@ -133,7 +155,7 @@ host)
 	echo "now: git push -f origin hosting"
 	;;
 *)
-	sed -n '2,13p' "$0"
+	sed -n '2,15p' "$0"
 	exit 1
 	;;
 esac

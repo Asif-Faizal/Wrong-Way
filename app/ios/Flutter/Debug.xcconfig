@@ -1,1 +1,4 @@
 #include "Generated.xcconfig"
+// Google answers to this address. tools/build.sh writes the real one.
+GOOGLE_IOS_SCHEME = wrongway-google
+#include? "SignIn.xcconfig"

@@ -41,6 +41,7 @@ type Player struct {
 	Name       string `json:"name"`
 	FriendCode string `json:"friend_code"`
 	Look       int    `json:"look"`
+	Guest      bool   `json:"guest"` // never signed in with Google or Apple
 }
 
 func Open(ctx context.Context, url string) (*Store, error) {
@@ -160,27 +161,86 @@ func hash(token string) []byte {
 	return sum[:]
 }
 
-// NewGuest makes a player who is known only by this phone's token.
-func (s *Store) NewGuest(ctx context.Context, name string) (p Player, token string, err error) {
+func newToken() string {
 	raw := make([]byte, 32)
-	if _, err = rand.Read(raw); err != nil {
-		return
+	if _, err := rand.Read(raw); err != nil {
+		panic(err)
 	}
-	token = base64.RawURLEncoding.EncodeToString(raw)
-	for try := 0; try < 5; try++ {
-		err = s.tx(ctx, func(tx pgx.Tx) error {
-			p = Player{Name: name, FriendCode: newCode(8)}
-			if err := tx.QueryRow(ctx, `insert into players (name, friend_code) values ($1, $2) returning id`, p.Name, p.FriendCode).Scan(&p.ID); err != nil {
-				return err
-			}
-			_, err := tx.Exec(ctx, `insert into sessions (token_hash, player_id, expires_at) values ($1, $2, $3)`, hash(token), p.ID, time.Now().Add(sessionLife))
-			return err
-		})
-		if !isCode(err, "23505") { // someone has that friend code
+	return base64.RawURLEncoding.EncodeToString(raw)
+}
+
+func addSession(ctx context.Context, tx pgx.Tx, id string) (token string, err error) {
+	token = newToken()
+	_, err = tx.Exec(ctx, `insert into sessions (token_hash, player_id, expires_at) values ($1, $2, $3)`, hash(token), id, time.Now().Add(sessionLife))
+	return
+}
+
+func addPlayer(ctx context.Context, tx pgx.Tx, name string) (p Player, err error) {
+	for range 5 {
+		p = Player{Name: name, FriendCode: newCode(8), Guest: true}
+		err = tx.QueryRow(ctx, `insert into players (name, friend_code) values ($1, $2) on conflict (friend_code) do nothing returning id`, p.Name, p.FriendCode).Scan(&p.ID)
+		if !errors.Is(err, pgx.ErrNoRows) { // no row: someone has that friend code
 			break
 		}
 	}
 	return
+}
+
+// NewGuest makes a player who is known only by this phone's token.
+func (s *Store) NewGuest(ctx context.Context, name string) (p Player, token string, err error) {
+	err = s.tx(ctx, func(tx pgx.Tx) (err error) {
+		if p, err = addPlayer(ctx, tx, name); err == nil {
+			token, err = addSession(ctx, tx, p.ID)
+		}
+		return
+	})
+	return
+}
+
+// SignIn finds the player behind a Google or Apple account. For a new one it
+// takes over the guest this phone was, if any, or else makes a player. Without
+// a name for that one it answers ErrNotFound.
+func (s *Store) SignIn(ctx context.Context, provider, subject, guest, name string) (p Player, token string, err error) {
+	err = s.tx(ctx, func(tx pgx.Tx) error {
+		// Two phones may be first at the same moment.
+		if _, err := tx.Exec(ctx, `select pg_advisory_xact_lock(hashtextextended($1 || ' ' || $2, 2))`, provider, subject); err != nil {
+			return err
+		}
+		const fields = `select p.id, p.name, p.friend_code, p.look from players p `
+		find := func(sql string, args ...any) error {
+			return tx.QueryRow(ctx, fields+sql, args...).Scan(&p.ID, &p.Name, &p.FriendCode, &p.Look)
+		}
+		err := find(`join identities i on i.player_id = p.id where i.provider = $1 and i.subject = $2`, provider, subject)
+		if errors.Is(err, pgx.ErrNoRows) {
+			if guest != "" {
+				// The lock keeps two accounts from taking over the same guest.
+				err = find(`join sessions s on s.player_id = p.id where s.token_hash = $1 and s.expires_at > now()
+					and not exists (select from identities where player_id = p.id) for update of p`, hash(guest))
+			}
+			if errors.Is(err, pgx.ErrNoRows) {
+				if name == "" {
+					return ErrNotFound
+				}
+				p, err = addPlayer(ctx, tx, name)
+			}
+			if err == nil {
+				_, err = tx.Exec(ctx, `insert into identities (provider, subject, player_id) values ($1, $2, $3)`, provider, subject, p.ID)
+			}
+		}
+		if err != nil {
+			return err
+		}
+		p.Guest = false
+		token, err = addSession(ctx, tx, p.ID)
+		return err
+	})
+	return
+}
+
+// SignOut forgets one phone.
+func (s *Store) SignOut(ctx context.Context, token string) error {
+	_, err := s.db.Exec(ctx, `delete from sessions where token_hash = $1`, hash(token))
+	return err
 }
 
 func isCode(err error, code string) bool {
@@ -198,10 +258,10 @@ func BadInput(err error) bool {
 func (s *Store) Auth(ctx context.Context, token string) (p Player, err error) {
 	var expires, seen time.Time
 	err = s.db.QueryRow(ctx, `
-		select p.id, p.name, p.friend_code, p.look, s.expires_at, p.last_seen_at
+		select p.id, p.name, p.friend_code, p.look, not exists (select from identities where player_id = p.id), s.expires_at, p.last_seen_at
 		from sessions s join players p on p.id = s.player_id
 		where s.token_hash = $1 and s.expires_at > now()`, hash(token)).
-		Scan(&p.ID, &p.Name, &p.FriendCode, &p.Look, &expires, &seen)
+		Scan(&p.ID, &p.Name, &p.FriendCode, &p.Look, &p.Guest, &expires, &seen)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return p, ErrNotFound
 	}

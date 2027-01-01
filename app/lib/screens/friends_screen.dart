@@ -8,6 +8,7 @@ import '../main.dart';
 import '../online/api.dart';
 import '../ui.dart';
 import 'room_screen.dart';
+import 'sign_in_part.dart';
 
 /// Shows the invite in [App.link] and takes it away from there.
 void openInvite(NavigatorState nav, App app) {
@@ -18,7 +19,7 @@ void openInvite(NavigatorState nav, App app) {
   nav.push(cut<void>(FriendsScreen(app, join: codeIn(link), server: server)));
 }
 
-/// "with friends": a name first, then rooms, invites and friends on one page.
+/// "with friends": an account or a name first, then rooms, invites and friends on one page.
 class FriendsScreen extends StatefulWidget {
   const FriendsScreen(this.app, {super.key, this.join, this.server});
   final App app;
@@ -119,7 +120,7 @@ class _FriendsScreenState extends State<FriendsScreen> {
                 child: Text(_online.waking ? 'the server was asleep. it needs about a minute.' : _say != '' ? _say : _online.trouble!, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
               ),
             ),
-          if (_online.server == '' || _address) ..._serverPart() else if (!_online.known) ..._namePart() else ..._main(),
+          if (_online.server == '' || _address) ..._serverPart() else if (!_online.known) ...(_online.accounts ? _accountPart() : _namePart()) else ..._main(),
           if (labEnabled && _online.server != '' && !_address)
             BlockButton('server: ${Uri.parse(_online.server).host}', look: Look.quiet, onPressed: () => setState(() => _address = true)),
         ]),
@@ -145,12 +146,13 @@ class _FriendsScreenState extends State<FriendsScreen> {
         const SizedBox(height: 10),
         Field(_name, 'your name', length: 12, onDone: _signUp),
         BlockButton(_join == null ? 'that is me' : 'join $_join', look: Look.primary, onPressed: _busy ? null : _signUp),
-        const Dim('you need to be 13 or older. by going on you agree to the rules.'),
-        Row(children: [
-          Small('the rules', () => _app.session.host.open('${_online.server}/terms')),
-          const SizedBox(width: 20),
-          Small('privacy', () => _app.session.host.open('${_online.server}/privacy')),
-        ]),
+        Legal(_app),
+      ];
+
+  List<Widget> _accountPart() => [
+        const Text('racing friends needs an account.', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+        const SizedBox(height: 16),
+        SignInPart(_app, go: _join == null ? 'that is me' : 'join $_join', onDone: _goIn),
       ];
 
   List<Widget> _main() => [
@@ -328,6 +330,12 @@ class _AccountScreenState extends State<AccountScreen> {
               ]),
           ],
           const SizedBox(height: 24),
+          if (_online.accounts)
+            BlockButton('sign out', onPressed: () => _try(() async {
+                  await _online.signOut();
+                  if (context.mounted) Navigator.pop(context);
+                  return '';
+                })),
           Row(children: [
             Small('the rules', () => widget.app.session.host.open('${_online.server}/terms')),
             const SizedBox(width: 20),
@@ -343,6 +351,22 @@ class _AccountScreenState extends State<AccountScreen> {
               })),
         ]),
       );
+}
+
+/// What somebody agrees to by going on.
+class Legal extends StatelessWidget {
+  const Legal(this.app, {super.key});
+  final App app;
+
+  @override
+  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Dim('you need to be 13 or older. by going on you agree to the rules.'),
+        Row(children: [
+          Small('the rules', () => app.session.host.open('${app.online.server}/terms')),
+          const SizedBox(width: 20),
+          Small('privacy', () => app.session.host.open('${app.online.server}/privacy')),
+        ]),
+      ]);
 }
 
 class Field extends StatelessWidget {

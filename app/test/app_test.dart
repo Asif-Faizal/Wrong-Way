@@ -14,6 +14,7 @@ import 'package:wrong_way/host/game_host.dart';
 import 'package:wrong_way/host/protocol.dart';
 import 'package:wrong_way/main.dart';
 import 'package:wrong_way/online/api.dart';
+import 'package:wrong_way/online/sign_in.dart';
 import 'package:wrong_way/screens/friends_screen.dart';
 import 'package:wrong_way/screens/menu_screen.dart';
 import 'package:wrong_way/skins.dart';
@@ -60,6 +61,27 @@ class FakeHost implements GameHost {
       _out.add(jsonEncode({'v': 1, 'type': type, 'session': s ?? (type == 'runtime_ready' ? '' : session), 'payload': payload}));
   void ready() => emit('runtime_ready', {'runtime_version': '0.2.0', 'godot': '4.8-stable', 'protocol': 1});
   void raw(String text) => _out.add(text);
+}
+
+/// Stands in for Google's and Apple's own windows.
+class FakeSignIn implements SignIn {
+  FakeSignIn(this.ways);
+  @override
+  final List<Way> ways;
+  final asked = <Way>[];
+  String? answer = 'proof';
+  int forgotten = 0;
+
+  @override
+  Future<String?> ask(Way way) async {
+    asked.add(way);
+    return answer;
+  }
+
+  @override
+  Stream<String> get fromButton => const Stream.empty();
+  @override
+  Future<void> forget() async => forgotten++;
 }
 
 Map<String, Object?> cleared(String run, int moves) =>
@@ -134,8 +156,6 @@ void main() {
       host.ready();
       expect(host.visible, isTrue);
       expect(host.types, ['initialize_game', 'load_level']);
-      host.ready();
-      expect(host.types, hasLength(2), reason: 'a second ready changes nothing');
       host.emit('level_loaded');
       expect(host.types.last, 'start_level');
       expect(host.sent.last['session'], host.session);
@@ -778,5 +798,119 @@ void main() {
       await online.setServer('one.test:8080');
       expect(online.known, true);
     });
+  });
+
+  group('accounts', () {
+    /// A server that wants an account. "proof" is from somebody it does not know,
+    /// until they have said their name.
+    Future<(FakeHost, Store, FakeSignIn, List<Map<String, Object?>>)> open(WidgetTester tester, {bool title = true, String? token}) async {
+      tester.view.physicalSize = const Size(400, 1500);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+      final proofs = <Map<String, Object?>>[];
+      final client = MockClient((r) async {
+        http.Response out(Object o, [int code = 200]) => http.Response(jsonEncode(o), code);
+        final auth = r.headers['Authorization'];
+        switch ('${r.method} ${r.url.path}') {
+          case 'GET /healthz':
+            return http.Response('ok', 200);
+          case 'POST /v1/sign-in':
+            final body = jsonDecode(r.body) as Map<String, Object?>;
+            proofs.add({...body, 'auth': auth});
+            if (body['name'] == 'x') return out({'error': 'bad_name', 'say': 'two letters at least.'}, 400);
+            if (body['name'] == null && auth != 'Bearer guest') return out({'new': true});
+            return out({'player': {'id': 'me', 'name': 'asif'}, 'token': 'secret'});
+          case _ when auth == 'Bearer guest':
+            return out({'error': 'account', 'say': 'sign in first.'}, 403);
+          case 'GET /v1/friends':
+            return out({'me': {'id': 'me', 'name': 'asif', 'friend_code': 'BCDFGHJK'}, 'friends': <Object>[], 'requests': <Object>[], 'sent': <Object>[], 'blocked': <Object>[], 'invites': <Object>[]});
+          case 'GET /v1/matches':
+            return out({'matches': <Object>[]});
+        }
+        return out({});
+      });
+      final host = FakeHost(), store = await newStore(), phone = FakeSignIn([Way.apple, Way.google]);
+      await store.saveOnline({'server': 'https://server.test', if (token != null) 'tokens': {'https://server.test': token}});
+      if (!title) await store.recordRun({'run_id': 'a', 'level_id': 'w01_l01', 'moves': 9, 'par': 9, 'seconds': 3});
+      final app = App(readCatalog(), readSkins(), store, GameSession(host, store), online: Online(store, client: client, signIn: phone));
+      await tester.pumpWidget(WrongWayApp(app, splash: false));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(title ? 'tap anywhere' : 'with friends'));
+      await tester.pumpAndSettle();
+      return (host, store, phone, proofs);
+    }
+
+    Future<void> tap(WidgetTester tester, String text) async {
+      await tester.tap(find.text(text));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('the first start offers an account, and skip goes to the first level', (tester) async {
+      final (host, store, phone, proofs) = await open(tester);
+      expect(find.text('Continue with Google'), findsOneWidget);
+      expect(find.text('Continue with Apple'), findsOneWidget);
+      await tap(tester, 'skip');
+      host.ready();
+      expect(host.types.last, 'load_level');
+      expect([...phone.asked, ...proofs], isEmpty);
+      expect(store.online['asked'], true);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('signing in at the first start asks for a name, then starts the first level', (tester) async {
+      final (host, store, phone, proofs) = await open(tester);
+      phone.answer = null; // closes Google's window
+      await tap(tester, 'Continue with Google');
+      expect(proofs, isEmpty);
+      phone.answer = 'proof';
+      await tap(tester, 'Continue with Apple');
+      await tester.enterText(find.byType(TextField), 'x');
+      await tap(tester, 'that is me');
+      expect(find.text('two letters at least.'), findsOneWidget);
+      await tester.enterText(find.byType(TextField), 'asif');
+      await tap(tester, 'that is me');
+      expect(proofs.last, {'with': 'apple', 'token': 'proof', 'name': 'asif', 'auth': null});
+      expect(store.online['tokens'], {'https://server.test': 'secret'});
+      host.ready();
+      expect(host.types.last, 'load_level');
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('friends need an account, and signing out takes it off the phone', (tester) async {
+      final (_, store, phone, _) = await open(tester, title: false);
+      expect(find.text('create a room'), findsNothing);
+      await tap(tester, 'Continue with Google');
+      await tester.enterText(find.byType(TextField), 'asif');
+      await tap(tester, 'that is me');
+      expect(find.text('create a room'), findsOneWidget);
+      await tap(tester, 'you: asif');
+      await tap(tester, 'sign out');
+      expect(find.text('Continue with Google'), findsOneWidget);
+      expect(store.online['tokens'], isEmpty);
+      expect(phone.forgotten, 1);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('a guest from before signs in and stays who they are', (tester) async {
+      final (_, store, _, proofs) = await open(tester, title: false, token: 'guest');
+      expect(find.text('create a room'), findsNothing);
+      await tap(tester, 'Continue with Google');
+      expect(proofs.single['auth'], 'Bearer guest');
+      expect(find.text('create a room'), findsOneWidget);
+      expect(store.online['tokens'], {'https://server.test': 'secret'});
+      await tester.pumpWidget(const SizedBox());
+    });
+  });
+
+  testWidgets('a runtime that had to start again opens the same level', (tester) async {
+    final (host, _) = await openMenu(tester, []);
+    host.ready();
+    final level = host.sent.last;
+    host.ready();
+    expect(host.sent.last, level);
+    expect(host.types.sublist(host.types.length - 2), ['initialize_game', 'load_level']);
+    await tester.pumpWidget(const SizedBox());
   });
 }

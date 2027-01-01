@@ -112,7 +112,9 @@ final class GameSurface: NSObject, FlutterStreamHandler, WKScriptMessageHandler,
   }
 
   /// iOS may end the page to get memory back, mostly in the background.
+  /// Loading nothing, 0, tells the app to open its level again afterwards.
   func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+    channel.invokeMethod("loading", arguments: 0.0)
     webView.load(URLRequest(url: GameFiles.start))
   }
 

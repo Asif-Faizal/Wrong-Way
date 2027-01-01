@@ -156,6 +156,8 @@ void main() {
       host.ready();
       expect(host.visible, isTrue);
       expect(host.types, ['initialize_game', 'load_level']);
+      host.ready();
+      expect(host.types, hasLength(2), reason: 'a second ready is only the answer to initialize_game');
       host.emit('level_loaded');
       expect(host.types.last, 'start_level');
       expect(host.sent.last['session'], host.session);
@@ -908,6 +910,7 @@ void main() {
     final (host, _) = await openMenu(tester, []);
     host.ready();
     final level = host.sent.last;
+    host.parts.add(0);
     host.ready();
     expect(host.sent.last, level);
     expect(host.types.sublist(host.types.length - 2), ['initialize_game', 'load_level']);

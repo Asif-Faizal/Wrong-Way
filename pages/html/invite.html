@@ -1,0 +1,11 @@
+{{template "top" .}}
+<body><main>
+<h1>you are invited.</h1>
+<p>somebody wants to race you. it will not be fair.</p>
+<p class="code">{{.Code}}</p>
+<a class="button main" href="{{.App}}">open the game</a>
+{{if .Web}}<a class="button" href="/play/?room={{.Code}}">play in the browser</a>{{end}}
+{{if .Store}}<a class="button" href="{{.Store}}">get the app</a>{{end}}
+<p>or open wrong way, tap <b>with friends</b>, and type the five letters.</p>
+{{template "foot"}}
+</main></body></html>

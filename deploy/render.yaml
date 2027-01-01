@@ -1,0 +1,17 @@
+# The free test server: https://render.com/deploy?repo=https://github.com/Asif-Faizal/Wrong-Way/tree/hosting
+# See "Run it for free" in docs/multiplayer.md.
+services:
+  - type: web
+    name: wrong-way
+    plan: free
+    region: singapore
+    runtime: docker
+    branch: hosting
+    autoDeployTrigger: commit
+    envVars:
+      - key: DATABASE_URL # from Neon
+        sync: false
+      - key: SECRET
+        generateValue: true
+      - key: TRUST_PROXY
+        value: "1"

@@ -1,0 +1,54 @@
+# The service on one rented server, with https. See docs/multiplayer.md.
+#   cp example.env .env, fill it in, then: docker compose up -d --build
+name: wrong-way
+services:
+  server:
+    build: ..
+    restart: unless-stopped
+    stop_grace_period: 10m # races in progress may end first
+    environment:
+      DATABASE_URL: postgres://wrongway:${DATABASE_PASSWORD:?}@postgres:5432/wrongway?sslmode=disable
+      SECRET: ${SECRET:?}
+      PUBLIC_URL: https://${DOMAIN:?}
+      TRUST_PROXY: "1"
+      CONTACT: ${CONTACT:?}
+      APP_CERTIFICATES: ${APP_CERTIFICATES:-}
+      STORE_URL: ${STORE_URL:-}
+      MIN_APP: ${MIN_APP:-13}
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  postgres:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment: { POSTGRES_USER: wrongway, POSTGRES_DB: wrongway, POSTGRES_PASSWORD: "${DATABASE_PASSWORD:?}" }
+    volumes: [database:/var/lib/postgresql]
+    healthcheck: { test: pg_isready -U wrongway, interval: 5s, retries: 12 }
+
+  # One backup a night, two weeks of them. Copy ./backups somewhere else as well.
+  backup:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment: { PGPASSWORD: "${DATABASE_PASSWORD:?}" }
+    volumes: [./backups:/backups]
+    entrypoint: [sh, -c]
+    command:
+      - |
+        while true; do
+          f=/backups/wrong-way-$$(date +%F).dump
+          pg_dump -h postgres -U wrongway -Fc wrongway >$$f.part && mv $$f.part $$f
+          find /backups -name '*.dump' -mtime +14 -delete
+          sleep 86400
+        done
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    command: caddy reverse-proxy --from ${DOMAIN:?} --to server:8080
+    volumes: [certificates:/data]
+    depends_on: [server]
+
+volumes: { database: {}, certificates: {} }

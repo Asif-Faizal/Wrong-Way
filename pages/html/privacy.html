@@ -1,0 +1,21 @@
+{{template "top" .}}
+<body><main class="text">
+<h1>privacy</h1>
+<p>Playing alone needs no account, and nothing leaves your phone. This page is about playing with friends.</p>
+<h2>What we keep</h2>
+<ul>
+{{if .Accounts}}<li>A number from Google or Apple that tells us it is you again. They also send your email address and sometimes your name. We do not save those.</li>
+{{end}}<li>The name you type, a friend code we make up, and when you were last here.</li>
+<li>Your friends, requests, and anyone you block or report.</li>
+<li>Your races: place, time, points, throws and hits.</li>
+</ul>
+<p>We do not keep your real name, email, phone number, contacts or location. There are no ads or trackers in multiplayer. Your internet address is used to limit abuse, for at most an hour, and is not saved with your account.</p>
+<h2>Who sees it</h2>
+<p>People in the same room see your name. Friends also see when you are online and your record against them. We do not sell or share any of it.</p>
+<h2>How long</h2>
+<p>Race details go after 90 to 120 days. The rest stays until you delete your account, which removes it at once. Backups are gone after 14 days.</p>
+<h2>Age</h2>
+<p>Playing with friends is for people aged 13 or over.</p>
+{{if .Contact}}<h2>Questions</h2><p>{{.Contact}}</p>{{end}}
+{{template "foot"}}
+</main></body></html>

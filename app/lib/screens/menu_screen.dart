@@ -4,10 +4,13 @@ import 'package:material_ui/material_ui.dart';
 import '../build_info.dart';
 import '../data/catalog.dart';
 import '../main.dart';
+import '../skins.dart';
 import '../ui.dart';
 import '../walker.dart';
+import 'friends_screen.dart';
 import 'lab_screen.dart';
 import 'settings_screen.dart';
+import 'wardrobe_screen.dart';
 import 'world_screen.dart';
 
 /// Home. Every world is one tap away, and the way back into the game is one big
@@ -130,9 +133,16 @@ class _MenuScreenState extends State<MenuScreen> {
         sub: next == null ? 'all $done cleared. for now.' : catalog.levelName(next),
         remark: _remark,
         still: still,
+        skins: _app.skins,
+        look: store.look,
+        onDressUp: () => _open((nav) => nav.push(cut<void>(WardrobeScreen(_app)))),
         onPressed: () => _open((nav) =>
             next == null ? nav.push(cut<void>(WorldScreen(_app, world))) : openLevel(nav, _app, world, next)),
       ),
+      if (_app.online.available) ...[
+        const SizedBox(height: 10),
+        BlockButton('with friends', onPressed: () => _open((nav) => nav.push(cut<void>(FriendsScreen(_app))))),
+      ],
       if (labEnabled)
         Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, spacing: 16, children: [
           TextButton(
@@ -209,10 +219,12 @@ class _WorldTile extends StatelessWidget {
 
 /// The one big button. He stands on it, so he goes down with it.
 class PlayButton extends StatefulWidget {
-  const PlayButton(this.label, {super.key, required this.sub, required this.onPressed, this.remark = '', this.still = false});
+  const PlayButton(this.label, {super.key, required this.sub, required this.onPressed, required this.onDressUp, required this.skins, required this.look, this.remark = '', this.still = false});
   final String label, sub, remark;
   final bool still;
-  final VoidCallback onPressed;
+  final VoidCallback onPressed, onDressUp;
+  final Skins skins;
+  final Outfit look;
 
   @override
   State<PlayButton> createState() => _PlayButtonState();
@@ -226,21 +238,35 @@ class _PlayButtonState extends State<PlayButton> {
         Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
           Expanded(
             child: Padding(
-              padding: const EdgeInsets.only(bottom: 14),
-              child: Semantics(
-                liveRegion: true,
-                child: Text(widget.remark, style: const TextStyle(fontSize: 15, height: 1.35, fontWeight: FontWeight.w700)),
-              ),
+              padding: const EdgeInsets.only(bottom: 2),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                Semantics(
+                  liveRegion: true,
+                  child: Text(widget.remark, style: const TextStyle(fontSize: 15, height: 1.35, fontWeight: FontWeight.w700)),
+                ),
+                TextButton.icon(
+                  style: TextButton.styleFrom(foregroundColor: white, padding: EdgeInsets.zero, minimumSize: const Size(48, 48)),
+                  onPressed: widget.onDressUp,
+                  icon: const Icon(Icons.checkroom, size: 22),
+                  label: const Text('dress up', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                ),
+              ]),
             ),
           ),
           const SizedBox(width: 12),
           _Sunk(
             _down,
             still: widget.still,
-            child: Clock(
-              still: widget.still,
-              builder: (_, seconds) =>
-                  CustomPaint(size: const Size(64, 80), painter: WalkerPainter(seconds, WalkerMood.bored)),
+            // Tapping him does the same. The button beside him says so.
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              excludeFromSemantics: true,
+              onTap: widget.onDressUp,
+              child: Clock(
+                still: widget.still,
+                builder: (_, seconds) => CustomPaint(
+                    size: const Size(64, 80), painter: WalkerPainter(seconds, WalkerMood.bored, skins: widget.skins, look: widget.look)),
+              ),
             ),
           ),
           const SizedBox(width: 12),

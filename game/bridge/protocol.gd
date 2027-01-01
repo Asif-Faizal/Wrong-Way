@@ -6,9 +6,10 @@ extends RefCounted
 const VERSION := 1
 const COMMANDS := [
 	"initialize_game", "load_level", "start_level", "pause_game", "resume_game",
-	"restart_level", "update_game_settings", "set_debug_options", "suspend_runtime",
+	"restart_level", "update_game_settings", "set_debug_options", "suspend_runtime", "update_help",
+	"open_race", "race_note", "race_friends", "race_back",
 ]
-const NEEDS_SESSION := ["load_level", "start_level", "pause_game", "resume_game", "restart_level"]
+const NEEDS_SESSION := ["load_level", "start_level", "pause_game", "resume_game", "restart_level", "update_help", "open_race", "race_note", "race_friends", "race_back"]
 
 
 ## Returns {command} or {error: {code, message}}.

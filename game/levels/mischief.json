@@ -130,6 +130,20 @@
    "pose": "smug"
   },
   {
+   "id": "clear_with_help",
+   "trigger": "clear",
+   "when": {
+    "helped": true
+   },
+   "priority": 70,
+   "per_level": 1,
+   "lines": [
+    "well done us."
+   ],
+   "pose": "smug",
+   "draft": true
+  },
+  {
    "id": "clear_after_reveal",
    "trigger": "clear",
    "when": {

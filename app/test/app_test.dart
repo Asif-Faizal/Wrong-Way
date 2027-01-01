@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wrong_way/data/catalog.dart';
@@ -11,14 +13,18 @@ import 'package:wrong_way/game_session.dart';
 import 'package:wrong_way/host/game_host.dart';
 import 'package:wrong_way/host/protocol.dart';
 import 'package:wrong_way/main.dart';
+import 'package:wrong_way/online/api.dart';
+import 'package:wrong_way/screens/friends_screen.dart';
 import 'package:wrong_way/screens/menu_screen.dart';
+import 'package:wrong_way/skins.dart';
+import 'package:wrong_way/ui.dart';
 
 /// Stands in for the runtime: records commands, lets a test emit events.
 class FakeHost implements GameHost {
   final sent = <Map<String, Object?>>[];
   final _out = StreamController<String>.broadcast(sync: true);
   final parts = StreamController<double>.broadcast(sync: true);
-  final played = <String>[];
+  final played = <String>[], shared = <String>[];
   bool preloaded = false;
   bool visible = false;
 
@@ -33,6 +39,14 @@ class FakeHost implements GameHost {
   @override
   Future<void> play(String asset, double volume) async => played.add(asset);
   @override
+  Future<bool> share(String text) async {
+    shared.add(text);
+    return true;
+  }
+
+  @override
+  Future<void> open(String url) async => shared.add(url);
+  @override
   Future<void> show() async => visible = true;
   @override
   Future<void> hide() async => visible = false;
@@ -40,7 +54,7 @@ class FakeHost implements GameHost {
   void send(String text) => sent.add(jsonDecode(text) as Map<String, Object?>);
 
   List<Object?> get types => [for (final m in sent) m['type']];
-  String get session => sent.lastWhere((m) => m['type'] == 'load_level')['session']! as String;
+  String get session => sent.lastWhere((m) => m['type'] == 'load_level' || m['type'] == 'open_race')['session']! as String;
 
   void emit(String type, [Map<String, Object?> payload = const {}, String? s]) =>
       _out.add(jsonEncode({'v': 1, 'type': type, 'session': s ?? (type == 'runtime_ready' ? '' : session), 'payload': payload}));
@@ -64,7 +78,7 @@ Future<(FakeHost, Store)> openMenu(WidgetTester tester, List<String> levels) asy
   for (final l in levels) {
     await store.recordRun({'run_id': l, 'level_id': l, 'moves': 9, 'par': 9, 'seconds': 3});
   }
-  await tester.pumpWidget(WrongWayApp(App(readCatalog(), store, GameSession(host, store)), splash: false));
+  await tester.pumpWidget(WrongWayApp(App(readCatalog(), readSkins(), store, GameSession(host, store)), splash: false));
   if (levels.isEmpty) await tester.tap(find.text('tap anywhere'));
   await tester.pumpAndSettle();
   return (host, store);
@@ -78,11 +92,16 @@ Future<Store> newStore([Map<String, Object> values = const {}]) async {
 Catalog readCatalog() => Catalog.fromJson(
     jsonDecode(File('assets/catalog.json').readAsStringSync()) as Map<String, Object?>);
 
+Skins readSkins() => Skins.fromJson(jsonDecode(File('assets/skins.json').readAsStringSync()) as Map<String, Object?>);
+
 void main() {
   group('stays in step with the Godot project', () {
     test('catalog copy matches', () {
       expect(File('assets/catalog.json').readAsStringSync(),
           File('../game/levels/catalog.json').readAsStringSync(), reason: 'run tools/build.sh sync');
+    });
+    test('skins copy matches', () {
+      expect(File('assets/skins.json').readAsStringSync(), File('../game/skins/skins.json').readAsStringSync(), reason: 'run tools/build.sh sync');
     });
     test('command list and version match protocol.gd', () {
       final gd = File('../game/bridge/protocol.gd').readAsStringSync();
@@ -203,7 +222,7 @@ void main() {
     addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
     final host = FakeHost();
     final store = await newStore();
-    await tester.pumpWidget(WrongWayApp(App(readCatalog(), store, GameSession(host, store))));
+    await tester.pumpWidget(WrongWayApp(App(readCatalog(), readSkins(), store, GameSession(host, store))));
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 500)));
     await tester.pump();
     expect(host.played, ['assets/splash.wav']);
@@ -226,7 +245,7 @@ void main() {
     tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(disableAnimations: true);
     addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
     final store = await newStore();
-    await tester.pumpWidget(WrongWayApp(App(readCatalog(), store, GameSession(FakeHost(), store))));
+    await tester.pumpWidget(WrongWayApp(App(readCatalog(), readSkins(), store, GameSession(FakeHost(), store))));
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 500)));
     await tester.pump(const Duration(seconds: 21));
     await tester.pumpAndSettle();
@@ -445,5 +464,299 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('world 01'), findsOneWidget);
     expect(find.text('loading'), findsNothing);
+  });
+
+  group('dressing up', () {
+    test('every shape in the file can be drawn', () {
+      final skins = readSkins();
+      expect(skins.count, greaterThan(100));
+      for (final i in skins.items.values.expand((l) => l)) {
+        for (final text in [...i.shapes('parts'), ...i.shapes('back')]) {
+          expect(Shape(text).path.getBounds().longestSide, greaterThan(0), reason: '${i.id}: $text');
+        }
+      }
+    });
+
+    test('a look is kept, sent to the game, and survives starting over', () async {
+      final host = FakeHost(), store = await newStore();
+      final session = GameSession(host, store);
+      await store.saveLook({'hat': 'cone', 'pet': 'duck'});
+      await session.play('w01_l07');
+      host.ready();
+      expect(((host.sent.first['payload']! as Map)['settings']! as Map)['look'], {'hat': 'cone', 'pet': 'duck'});
+      await store.resetProgress();
+      expect((await Store.open()).look, {'hat': 'cone', 'pet': 'duck'});
+      await store.saveLook(const {});
+      session.applySettings();
+      expect((host.sent.last['payload']! as Map)['look'], isEmpty);
+    });
+
+    testWidgets('from home: try things on, take them off', (tester) async {
+      final (host, store) = await openMenu(tester, ['w01_l01']);
+      host.ready();
+      await tester.tap(find.text('dress up'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('traffic cone'));
+      await tester.pump();
+      expect(store.look, {'hat': 'cone'});
+      expect(host.types.last, 'update_game_settings');
+      await tester.tap(find.text('pet'));
+      await tester.pump();
+      await tester.tap(find.text('duck'));
+      await tester.pump();
+      expect(find.bySemanticsLabel('wearing traffic cone, duck'), findsOneWidget);
+      await tester.tap(find.text('nothing'));
+      await tester.pump();
+      expect(store.look, {'hat': 'cone'});
+      await tester.tap(find.text('take it all off'));
+      await tester.pump();
+      expect(store.look, isEmpty);
+      await tester.tap(find.text('surprise me'));
+      await tester.pump();
+      expect(store.look, isNotEmpty);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('fits small screens and large text', (tester) async {
+      await openMenu(tester, ['w01_l01']);
+      for (final (size, text) in [(const Size(320, 568), 1.0), (const Size(320, 568), 1.5), (const Size(412, 915), 2.0)]) {
+        tester.view.physicalSize = size;
+        tester.platformDispatcher.textScaleFactorTestValue = text;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        await tester.pumpAndSettle();
+        await tester.ensureVisible(find.text('dress up'));
+        await tester.tap(find.text('dress up'));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull, reason: '$size at $text');
+        await tester.tap(find.byTooltip('back'));
+        await tester.pumpAndSettle();
+      }
+    });
+  });
+
+  group('favours', () {
+    Map<String, Object?> run(String level, int moves, {bool helped = false}) =>
+        {'run_id': '$level-$moves-$helped', 'level_id': level, 'moves': moves, 'par': 7, 'seconds': 3, 'helped': helped};
+
+    test('one for every four levels cleared the first time, nine at most', () async {
+      final store = await newStore();
+      expect(store.favours, 3);
+      final order = readCatalog().order;
+      for (final l in order.take(3)) {
+        await store.recordRun(run(l, 9));
+      }
+      await store.recordRun(run(order.first, 8));
+      expect(store.favours, 3, reason: 'a level counts once');
+      await store.recordRun(run(order[3], 9));
+      expect(store.favours, 4);
+      for (final l in order.skip(4)) {
+        await store.recordRun(run(l, 9));
+      }
+      expect(store.favours, 9);
+    });
+
+    test('progress from before favours counts, and the balance is saved', () async {
+      final old = jsonEncode({'version': 1, 'best': {for (final l in readCatalog().order.take(9)) l: {'moves': 9, 'par': 9}}, 'runs': <String>[]});
+      final store = await newStore({'progress': old});
+      expect(store.favours, 5);
+      expect(store.buyHelp('w01_l10', 'some'), isTrue);
+      final again = await Store.open();
+      expect((again.favours, again.marksIn('w01_l10')), (4, 'some'));
+    });
+
+    test('costs are taken once, and never more than there is', () async {
+      final store = await newStore();
+      expect(store.helpFor('w02_l01'), {'some': 1, 'all': 2, 'skip': 3});
+      expect(store.buyHelp('w02_l01', 'some'), isTrue);
+      expect(store.buyHelp('w02_l01', 'some'), isFalse, reason: 'already there');
+      expect(store.helpFor('w02_l01'), {'all': 1, 'skip': 3}, reason: 'only the difference');
+      expect(store.buyHelp('w02_l01', 'skip'), isFalse, reason: 'two left');
+      expect(store.buyHelp('w02_l01', 'all'), isTrue);
+      expect((store.favours, store.marksIn('w02_l01')), (1, 'all'));
+      expect(store.buyHelp('w02_l01', 'nonsense'), isFalse);
+      expect(store.favours, 1);
+    });
+
+    test('a helped clear counts, but par has to be earned without the route', () async {
+      final store = await newStore();
+      store.buyHelp('w01_l07', 'all');
+      await store.recordRun(run('w01_l07', 7, helped: true));
+      expect(store.cleared('w01_l07'), isTrue);
+      expect(store.best('w01_l07')!['helped'], isTrue);
+      expect(store.marksIn('w01_l07'), '', reason: 'the next go is their own');
+      await store.recordRun(run('w01_l07', 7));
+      expect(store.best('w01_l07')!['helped'], isNull);
+      await store.recordRun(run('w01_l07', 7, helped: true)..['run_id'] = 'later');
+      expect(store.best('w01_l07')!['helped'], isNull);
+    });
+
+    test('a skipped level opens the next, stays uncleared, and comes back last', () async {
+      final store = await newStore();
+      final levels = readCatalog().worlds.first.levels;
+      expect(store.buyHelp(levels[0], 'skip'), isTrue);
+      expect(store.isOpen(levels, levels[1]), isTrue);
+      expect(store.cleared(levels[0]), isFalse);
+      expect(store.nextIn(levels), levels[1]);
+      for (final l in levels.skip(1)) {
+        await store.recordRun(run(l, 9));
+      }
+      expect(store.nextIn(levels), levels[0]);
+      await store.recordRun(run(levels[0], 9));
+      expect((store.skipped(levels[0]), store.nextIn(levels)), (false, null));
+      await store.resetProgress();
+      expect((store.favours, store.cleared(levels[0])), (3, false));
+    });
+
+    testWidgets('the app answers every request, and a skip goes on to the next level', (tester) async {
+      final (host, store) = await openMenu(tester, ['w01_l01']);
+      await tester.tap(find.text('continue'));
+      await tester.pumpAndSettle();
+      host.ready();
+      Map<Object?, Object?> payload() => host.sent.last['payload']! as Map;
+      expect((payload()['help'] as Map)['favours'], 3);
+      host.emit('help_requested', {'id': 'some'});
+      expect(host.types.last, 'update_help');
+      expect((payload()['granted'], payload()['favours'], payload()['marks']), ('some', 2, 'some'));
+      host.emit('help_requested', {'id': 'skip'});
+      expect((payload().containsKey('granted'), payload()['favours']), (false, 2));
+      store.favours = 3;
+      host.emit('help_requested', {'id': 'skip'});
+      expect(payload()['granted'], 'skip');
+      host.emit('navigation_requested', {'target': 'next'});
+      await tester.pump();
+      expect(payload()['level_id'], 'w01_l03');
+      host.emit('navigation_requested', {'target': 'exit'});
+      await tester.pumpAndSettle();
+      expect(find.text('0 favours left. ask when you are stuck.'), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('^1-02.*skipped')), findsOneWidget);
+    });
+
+    testWidgets('a fourth clear says so on the results card', (tester) async {
+      final (host, _) = await openMenu(tester, ['w01_l01', 'w01_l02', 'w01_l03']);
+      await tester.tap(find.text('continue'));
+      await tester.pumpAndSettle();
+      host.ready();
+      host.emit('level_completed', run('w01_l04', 8));
+      expect(host.types.last, 'update_help');
+      expect((host.sent.last['payload']! as Map)['earned'], 1);
+    });
+  });
+
+  group('with friends', () {
+    test('an invite is a code in a link, and nothing else is', () {
+      for (final good in ['https://x.test/r/KRTVB', 'http://1.2.3.4:8080/r/krtvb', 'wrongway://r/KRTVB', 'https://x.test/play/?room=KRTVB']) {
+        expect(codeIn(Uri.parse(good)), 'KRTVB', reason: good);
+      }
+      for (final bad in ['/', 'https://x.test/r/', 'https://x.test/r/KRTV', 'https://x.test/r/AEIOU', 'https://x.test/privacy']) {
+        expect(codeIn(Uri.parse(bad)), null, reason: bad);
+      }
+    });
+
+    /// A server with one friend request, as the real one answers.
+    Future<(FakeHost, Store, List<String>)> open(WidgetTester tester, {String? join}) async {
+      tester.view.physicalSize = const Size(400, 1500);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+      final asked = <String>[];
+      var friends = false;
+      final client = MockClient((r) async {
+        asked.add('${r.method} ${r.url.path}');
+        http.Response out(Object o, [int code = 200]) => http.Response(jsonEncode(o), code);
+        final signedIn = r.headers['Authorization'] == 'Bearer secret';
+        switch ('${r.method} ${r.url.path}') {
+          case 'POST /v1/guest':
+            final name = (jsonDecode(r.body) as Map)['name'];
+            return name == 'x' ? out({'error': 'name', 'say': 'two letters at least.'}, 400) : out({'player': {'id': 'me', 'name': name}, 'token': 'secret'});
+          case 'GET /v1/friends' when signedIn:
+            return out({
+              'me': {'id': 'me', 'name': 'asif', 'friend_code': 'BCDFGHJK'},
+              'friends': [if (friends) {'id': 's', 'name': 'sam', 'played': 11, 'beat_them': 7, 'beat_you': 4, 'online': true, 'room': ''}],
+              'requests': [if (!friends) {'id': 's', 'name': 'sam'}],
+              'sent': <Object>[], 'blocked': <Object>[], 'invites': <Object>[],
+            });
+          case 'POST /v1/friend-requests/s/accept' when signedIn:
+            friends = true;
+            return out({});
+          case 'POST /v1/rooms' || 'GET /v1/rooms/KRTVB' when signedIn:
+            return out({'code': 'KRTVB', 'url': 'ws://x', 'ticket': 't', 'link': 'l'});
+        }
+        return out({'error': 'sign_in', 'say': 'who are you again?'}, 401);
+      });
+      final host = FakeHost();
+      final store = await newStore();
+      await store.saveOnline({'server': 'http://server.test'});
+      final app = App(readCatalog(), readSkins(), store, GameSession(host, store), online: Online(store, client: client));
+      await tester.pumpWidget(MaterialApp(theme: theme, home: MenuScreen(app)));
+      await tester.pumpAndSettle();
+      expect(asked, isEmpty, reason: 'nothing goes out before somebody asks for friends');
+      if (join == null) {
+        await tester.tap(find.text('with friends'));
+      } else {
+        app.link.value = Uri.parse(join);
+        openInvite(tester.state<NavigatorState>(find.byType(Navigator)), app);
+      }
+      await tester.pumpAndSettle();
+      return (host, store, asked);
+    }
+
+    Future<void> signUp(WidgetTester tester, String name, String button) async {
+      await tester.enterText(find.byType(TextField), name);
+      await tester.tap(find.text(button));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('a name is enough, and a bad one is explained', (tester) async {
+      final (_, store, _) = await open(tester);
+      await signUp(tester, 'x', 'that is me');
+      expect(find.text('two letters at least.'), findsOneWidget);
+      await signUp(tester, 'asif', 'that is me');
+      expect(find.text('create a room'), findsOneWidget);
+      expect(store.online['tokens'], {'http://server.test': 'secret'});
+
+      await tester.tap(find.text('yes'));
+      await tester.pumpAndSettle();
+      expect(find.text('online · you 7, sam 4'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('an invite asks for a name and goes straight in', (tester) async {
+      final (host, _, _) = await open(tester, join: 'https://server.test/r/KRTVB');
+      host.ready();
+      await signUp(tester, 'asif', 'join KRTVB');
+      expect(host.types.last, 'open_race');
+      expect((host.sent.last['payload']! as Map)['ticket'], 't');
+
+      host.emit('race_opened');
+      await tester.binding.handlePopRoute();
+      expect(host.types.last, 'race_back');
+      host.emit('race_action', {'action': 'share', 'text': 'i won'});
+      await tester.pump();
+      expect(host.shared, ['i won']);
+      host.emit('navigation_requested', {'target': 'exit'});
+      await tester.pumpAndSettle();
+      expect(host.types.last, 'suspend_runtime');
+      expect(find.text('create a room'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    test('a token goes only to the server it came from', () async {
+      final store = await newStore();
+      final seen = <String?>[];
+      final online = Online(store, client: MockClient((r) async {
+        seen.add(r.headers['Authorization']);
+        return http.Response('{"token": "one"}', 200);
+      }));
+      await online.setServer('one.test:8080/');
+      expect(online.server, 'http://one.test:8080');
+      await online.signUp('asif');
+      await online.setServer('two.test');
+      expect(online.known, false);
+      await online.newRoom();
+      expect(seen.last, null);
+      await online.setServer('one.test:8080');
+      expect(online.known, true);
+    });
   });
 }

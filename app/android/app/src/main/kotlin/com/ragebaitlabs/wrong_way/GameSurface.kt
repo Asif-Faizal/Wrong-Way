@@ -1,6 +1,9 @@
 package com.ragebaitlabs.wrong_way
 
+import android.content.ActivityNotFoundException
+import android.content.Intent
 import android.graphics.Color
+import android.net.Uri
 import android.media.AudioAttributes
 import android.media.MediaPlayer
 import android.util.Log
@@ -38,6 +41,17 @@ class GameSurface(private val activity: MainActivity) : EventChannel.StreamHandl
                 "play" -> {
                     play(call.argument<String>("asset")!!, call.argument<Double>("volume")!!.toFloat())
                     result.success(null)
+                }
+                "share" -> {
+                    val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, call.arguments as String)
+                    activity.startActivity(Intent.createChooser(send, null))
+                    result.success(null)
+                }
+                "open" -> try {
+                    activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(call.arguments as String)))
+                    result.success(null)
+                } catch (e: ActivityNotFoundException) {
+                    result.error("no_browser", "there is no browser on this phone.", null)
                 }
                 "show" -> {
                     show()

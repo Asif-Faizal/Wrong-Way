@@ -39,6 +39,24 @@
 | 2026-12-23 | Losing the twin is a fail, but it does not have to reach the exit. | One objective in every level |
 | 2026-12-23 | The new lines in worlds 06 to 10 are drafts, and the World 05 ending now hints that there is more. | Not in the approved list |
 | 2026-12-28 | 2-10 turns every 2 s, not 5, so the first turn comes 2 s in. | Asif: the turn must come very early |
+| 2026-12-28 | Every laser in 6-06 fires every 5 s, not 3, and the two side lasers fire together. It must work at two swipes a second, staying 0.3 s clear of each shot. | Asif could not dodge them. Our check assumed perfect timing |
 | 2026-12-28 | The home screen shows all ten worlds with their progress, and one big continue button at the bottom. Settings is an icon. | Asif: the home menu should feel better to use |
 | 2026-12-28 | Only someone who has not cleared a level sees the title. Everyone else goes from the splash to the home screen. | One tap less on every launch |
 | 2026-12-28 | The top left of the home screen is empty on purpose. | Room for something like lives, if they come |
+| 2026-12-28 | Lasers in 7-07, 8-10 and 10-03 fire every 3.5 s, not 2, by the same rule as 6-06. The level check now fails a level whose lasers leave no time to react. | The same fault as 6-06, not asked for by Asif |
+| 2026-12-28 | Hints and skips are paid with favours, which are earned by playing. No lives in normal play: failing is how you learn here. Lives come later, in an optional replay of a finished world. | Asif approved the plan |
+| 2026-12-28 | A hint always starts a new attempt. | In 26 levels at least 30% of the positions you can reach are already lost |
+| 2026-12-28 | A paid route is kept when you leave the level, and is gone once it is cleared. | Nobody should pay twice for the same thing |
+| 2026-12-28 | The nudges and "well done us." are drafts. | Not in the approved list |
+| 2026-12-29 | Multiplayer is a race up a scrolling track, with thrown powers. No voting. | Asif |
+| 2026-12-29 | One swipe is one tile in multiplayer too. | Asif: one control for both |
+| 2026-12-29 | Race tracks are always random. A fall costs 2 s, then 5 s of blinking when no power can touch you. | Asif |
+| 2026-12-29 | The rough race runs in the phone's browser, from a program on a computer on the same Wi-Fi. | Nothing to install or host before we know it is fun |
+| 2026-12-30 | The full service: accounts without a password, friends, rooms, lobby, results. | Asif, after the rough race |
+| 2026-12-30 | The server runs on Asif's own computer for now, as one program with its database inside. | Asif. It can move to a rented server with the same data |
+| 2026-12-30 | The game holds the socket to a room, the app does everything else. | No per-frame traffic between the two |
+| 2026-12-30 | Friends' invites are only seen while the game is open. | Push messages need a Firebase account |
+| 2026-12-30 | The character can be dressed: hat, top, bottom, shoes, skin, trail, something in the hand and a pet. | Asif |
+| 2026-12-30 | Skins may have colour. The board, the menus and the studio branding stay black and white. | Asif asked for skin colours, glow and glitter. The rest keeps the character easy to find |
+| 2026-12-30 | Every skin is free from the start. | Not decided by Asif yet. Unlocking could come later, for example with favours |
+| 2026-12-30 | The names of the skins are drafts. | Not in the approved list |

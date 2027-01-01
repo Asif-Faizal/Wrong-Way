@@ -1,22 +1,41 @@
 #!/usr/bin/env bash
-# Usage: tools/build.sh sync|test|web|apk
-#   sync  copy the level catalog into the Flutter app
+# Usage: tools/build.sh sync|routes|test|web|apk|server
+#   sync  copy the level catalog and the skins into the Flutter app
+#   routes  solve changed levels again for the hints, into game/levels/routes.json
 #   test  Godot logic tests, proof of every level, a playthrough, Dart analysis and Flutter tests
 #   web   playable browser build in build/preview
 #   apk   Android playtest build in build/wrong-way-playtest.apk
+#   server  the multiplayer server with its database, one zip per computer in build/server
+#         SERVER_FOR=linux/amd64 builds only that one
 # Needs Godot 4.8 (GODOT=path to override) with its export templates, and Flutter.
+# The server needs Go as well. SERVER=https://... puts its address into web and apk.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 GODOT=${GODOT:-godot}
-BUILD=${BUILD:-0.4.4-$(git rev-parse --short HEAD 2>/dev/null || echo dev)}
-DEFINES=(--dart-define=LAB=true "--dart-define=BUILD=$BUILD")
+BUILD=${BUILD:-0.7.0-$(git rev-parse --short HEAD 2>/dev/null || echo dev)}
+DEFINES=(--dart-define=LAB=true "--dart-define=BUILD=$BUILD" "--dart-define=SERVER=${SERVER:-}")
+# Links to this address open the app.
+host=${SERVER:-} host=${host#*://}
+[ -z "${SERVER:-}" ] || export INVITE_HOST=${host%%[:/]*}
+POSTGRES=18.3.0
 
-sync() { cp game/levels/catalog.json app/assets/catalog.json; }
+sync() { cp game/levels/catalog.json app/assets/catalog.json; cp game/skins/skins.json app/assets/skins.json; }
 
 import_game() { "$GODOT" --headless --path game --import >/dev/null 2>&1; }
 
 case "${1:-}" in
 sync) sync ;;
+routes)
+	import_game
+	# One world per core at most: a few levels take a minute.
+	out=$(mktemp -d)
+	for w in 1 2 3 4 5 6 7 8 9 10; do echo $w; done | xargs -P "$(nproc 2>/dev/null || sysctl -n hw.ncpu)" -I{} \
+		sh -c '"$0" --headless --path game -s tests/make_routes.gd -- {} >"$1/{}" 2>&1' "$GODOT" "$out" || bad=1
+	cat "$out"/* | grep -E "^(FAIL|SCRIPT ERROR)" || true
+	[ -z "${bad:-}" ]
+	{ echo '{'; cat "$out"/* | sed -nE 's/^ROUTE ([^ ]+) (.*)$/ "\1": \2,/p' | sort | sed '$s/,$//'; echo '}'; } >game/levels/routes.json
+	rm -rf "$out"
+	;;
 test)
 	import_game
 	# Independent parts, side by side. Every line and any failure is shown.
@@ -32,6 +51,8 @@ test)
 	rm -rf "$out"
 	[ $bad = 0 ]
 	(cd app && flutter analyze && flutter test)
+	# With TEST_DATABASE_URL (an empty PostgreSQL) the accounts are tested as well.
+	(cd server && go vet ./... && go test ./...)
 	;;
 web)
 	sync
@@ -60,8 +81,38 @@ apk)
 	(cd app && flutter build apk --release --target-platform "$target" "${DEFINES[@]}")
 	cp app/build/app/outputs/flutter-apk/app-release.apk build/wrong-way-playtest.apk
 	;;
+server)
+	# The browser version of the app goes into the program, big files compressed.
+	SERVER='' "$0" web
+	web=server/web
+	find "$web" -mindepth 1 ! -name .gitignore -delete
+	cp -R build/preview/. "$web"
+	find "$web" -type f -size +20k ! -name '*.png' ! -name '*.gz' -exec gzip -9 {} +
+	for to in ${SERVER_FOR:-darwin/arm64 darwin/amd64 windows/amd64 linux/amd64}; do
+		os=${to%/*} arch=${to#*/} ext=
+		[ $os = windows ] && ext=.exe
+		out=build/server/wrong-way-server-$os-$arch
+		rm -rf "$out" && mkdir -p "$out/database"
+		(cd server && CGO_ENABLED=0 GOOS=$os GOARCH=$arch go build -trimpath -ldflags="-s -w" -o "../$out/wrong-way-server$ext" .)
+		# PostgreSQL for the same computer, so that the first start needs no internet.
+		db=embedded-postgres-binaries-$os-$arch
+		[ $to = darwin/arm64 ] && db+=v8
+		jar=build/cache/$db-$POSTGRES.jar
+		if [ ! -f "$jar" ]; then
+			mkdir -p build/cache
+			from=https://repo1.maven.org/maven2/io/zonky/test/postgres/$db/$POSTGRES/$db-$POSTGRES.jar
+			curl -fsSL --retry 5 --retry-delay 5 -o "$jar.part" "$from"
+			[ "$(curl -fsSL --retry 5 --retry-delay 5 "$from.sha256")" = "$( (sha256sum "$jar.part" 2>/dev/null || shasum -a 256 "$jar.part") | cut -d' ' -f1)" ] ||
+				{ echo "$jar is not what its checksum says"; exit 1; }
+			mv "$jar.part" "$jar"
+		fi
+		unzip -p "$jar" '*.txz' >"$out/database/$db-$POSTGRES.txz"
+		cp server/READ-ME.txt "$out/"
+		(cd build/server && rm -f "$(basename "$out").zip" && zip -qr "$(basename "$out").zip" "$(basename "$out")")
+	done
+	;;
 *)
-	sed -n '2,8p' "$0"
+	sed -n '2,12p' "$0"
 	exit 1
 	;;
 esac

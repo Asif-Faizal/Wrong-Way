@@ -600,3 +600,188 @@ func test_protocol_round_trip_uses_whole_numbers() -> void:
 
 func test_back_key_does_not_quit_the_runtime() -> void:
 	eq(ProjectSettings.get_setting("application/config/quit_on_go_back"), false, "quit_on_go_back")
+
+
+func test_slowed_beams_leave_time_to_react() -> void:
+	# Asif could not dodge the first 6-06, and three more levels had the same
+	# fault. Two swipes a second, and 0.3 s clear of every beam, must be enough.
+	for id in ["w06_l06", "w07_l07", "w08_l10", "w10_l03"]:
+		ok(Solver.seconds_with_care(LevelData.load_id(id), 30, 18) > 0, "%s can be finished without perfect timing" % id)
+
+
+# --- help -------------------------------------------------------------------
+
+func helping(rows: Array, route: Array[Vector2i], mechanics := [], extra := {}) -> Help:
+	var h := Help.new(level(rows, mechanics, extra))
+	h._route = route
+	h.update({"favours": 3.0, "options": [{"id": "some", "cost": 1.0}, {"id": "bogus", "cost": 0.0}]})
+	return h
+
+
+func test_every_level_has_a_route_and_no_route_is_left_over() -> void:
+	var saved: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://levels/routes.json"))
+	for l in catalog().levels:
+		var cells := Help.saved_route(l.id)
+		ok(cells.size() >= LevelData.load_id(l.id).par, "%s has a route" % l.id)
+	eq(saved.size(), catalog().levels.size(), "routes")
+
+
+func test_help_waits_until_someone_is_stuck() -> void:
+	var h := helping(["X..P"], [])
+	eq(h.options.size(), 1, "unknown help is dropped")
+	ok(not h.offered(2, 89.0, 2), "not yet")
+	ok(h.offered(3, 0.0, 0), "after three fails")
+	ok(h.offered(0, 90.0, 0), "after a while")
+	ok(h.offered(0, 0.0, 3), "after wandering for three times par")
+	ok(not Help.new(level(["X..P"])).offered(9, 900.0, 900), "never where the app offers none")
+
+
+func test_marks_show_the_next_cells_until_you_leave_the_route() -> void:
+	var way: Array[Vector2i] = [Vector2i(5, 0), Vector2i(4, 0), Vector2i(3, 0), Vector2i(2, 0), Vector2i(1, 0), Vector2i(0, 0)]
+	var h := helping(["X.....P"], way)
+	eq(h.ahead(), [] as Array[Vector2i], "nothing before it is asked for")
+	h.marks = "some"
+	eq(h.ahead(), way.slice(0, 2), "a third of the way")
+	h.moved(way[0])
+	h.moved(way[1])
+	eq(h.ahead(), [] as Array[Vector2i], "and no further")
+	h.moved(way[2])
+	eq(h.ahead(), [] as Array[Vector2i], "nor after that")
+	h.begin_attempt()
+	h.marks = "all"
+	eq(h.ahead(), way.slice(0, 3), "three at a time")
+	h.moved(way[0])
+	eq(h.ahead(), way.slice(1, 4), "they move along")
+	h.moved(way[0])
+	eq(h.ahead(), [] as Array[Vector2i], "gone off the route")
+	h.moved(way[1])
+	eq(h.ahead(), [] as Array[Vector2i], "and stay gone")
+	h.begin_attempt()
+	eq(h.ahead().size(), 3, "until the next attempt")
+
+
+func test_nudge_is_about_what_keeps_going_wrong() -> void:
+	var h := helping(["X.TP"], [], ["trapdoors"])
+	var sim := Sim.new(h._level)
+	h.failed({"reason": "trapdoor"}, sim, false, false)
+	h.failed({"reason": "trapdoor"}, sim, false, false)
+	h.failed({"reason": "fell"}, sim, false, false)
+	var line := h.ask_nudge()
+	ok("thin line" in line, "about trapdoors: %s" % line)
+	h.failed({"reason": "fell"}, sim, false, false)
+	h.failed({"reason": "fell"}, sim, false, false)
+	eq(h.ask_nudge(), line, "one per level")
+	ok("holes" in _nudge_for({"reason": "fell"}, false), "a plain gap")
+	ok("cracked" in _nudge_for({"reason": "fell"}, true), "a hole they made themselves")
+	ok("icon" in helping(["XE.P"], [], ["fake_exit"]).ask_nudge(), "no fail yet: the level's own trick")
+	ok(helping(["X..P"], []).ask_nudge() != "", "there is always something to say")
+
+
+func _nudge_for(event: Dictionary, broke: bool) -> String:
+	var h := helping(["X._P"], [])
+	h.failed(event, Sim.new(h._level), false, broke)
+	return h.ask_nudge()
+
+
+func test_nudges_fit_the_voice_and_cover_every_mechanic_and_fail() -> void:
+	var lines: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://levels/nudges.json"))
+	for l in lines.values():
+		eq(l, l.to_lower(), "lowercase")
+		ok(l.length() <= 46, "short enough: %s" % l)
+	for id in LevelData.MECHANICS + ["fell", "trapdoor", "caught", "flattened", "shut", "spiked", "zapped", "met", "lost", "any"]:
+		ok(lines.has(id), "a nudge for %s" % id)
+
+
+func test_a_route_that_does_not_win_is_noticed() -> void:
+	var d := level(["#X#", "._.", "...", "#P#"])
+	var good: Array[Vector2i] = [Vector2i(1, 2), Vector2i(1, 1)]
+	ok(not Solver.follows(d, good), "through a gap")
+	var open := level(["#X#", "...", "#P#"])
+	ok(Solver.follows(open, [Vector2i(1, 1), Vector2i(1, 0)] as Array[Vector2i]), "straight up")
+	ok(not Solver.follows(open, [Vector2i(1, 1)] as Array[Vector2i]), "stops short")
+	eq(Solver.route(open), [Vector2i(1, 1), Vector2i(1, 0)] as Array[Vector2i], "found")
+
+
+func test_receipts_put_your_own_first() -> void:
+	var r := RaceGame.new()
+	r.room = {"you": 0, "players": [{"id": "a"}]}
+	var line := func(seat: int, id: String, hits: Dictionary) -> Dictionary:
+		return {"seat": seat, "id": id, "name": id, "bot": false, "hits": hits, "missed": 1, "own_goal": 0, "falls": 0}
+	var told: Array = r._tell_all({"lines": [line.call(1, "b", {"0": 2, "2": 5}), line.call(0, "a", {}), line.call(2, "c", {"9": 1})]})
+	eq(told, ["b hit you twice.", "you missed once.", "you never fell. suspicious.", "b hit c 5 times."], "receipts")
+	for n: Node in [r.view, r.hud, r.panel, r.link, r]:
+		n.free()
+
+
+func test_a_folded_door_is_a_sign_on_its_own_side_only() -> void:
+	eq(RaceGame._folded("DDD###DDD", true), "SSS###DDD", "left")
+	eq(RaceGame._folded("DDD###DDD", false), "DDD###SSS", "right")
+
+
+func test_a_card_answers_where_its_buttons_are_drawn() -> void:
+	var p := RacePanel.new()
+	p.show_card({"title": "t", "rows": [{"id": "r", "left": "x"}], "buttons": [{"id": "a", "label": "a", "half": true}, {"id": "b", "label": "b", "half": true}, {"id": "c", "label": "c"}]})
+	var found := {}
+	for y in range(0, 844, 10):
+		for x in range(0, 390, 10):
+			found[p.hit(Vector2(x, y))] = true
+	eq(found.size(), 5, "every part and the outside: %s" % [found.keys()])
+	p.free()
+
+
+# --- skins ---
+
+func skins() -> Dictionary:
+	return JSON.parse_string(FileAccess.get_file_as_string(Skins.FILE))
+
+
+## Everything is small enough to stay on the tile of whoever wears it, so it
+## never covers a trap next door or the arrows above the head.
+func test_skins_stay_on_their_tile() -> void:
+	var data := skins()
+	eq(data.slots.map(func(s: Dictionary) -> String: return s.id), Skins.SLOTS, "slots")
+	for slot in Skins.SLOTS:
+		var ids := {}
+		for i in data[slot]:
+			ok(not ids.has(i.id), "%s %s is there once" % [slot, i.id])
+			ids[i.id] = true
+			eq(i.name, i.name.to_lower(), "lowercase")
+			ok(i.name.length() <= 26, "short enough: %s" % i.name)
+			var at := Vector2.ZERO
+			match slot:
+				"shoes": at = Vector2(24, 45)
+				"hold": at = Walker.ARMS.down[5]
+				"pet": at = Vector2(20, 45) + Walker.PET_AT - Vector2(0, i.get("fly", 0.0))
+			for text in i.get("parts", []) + i.get("back", []):
+				var s := Skins.shape(text)
+				if s.kind == "fill":
+					ok(not Geometry2D.triangulate_polygon(s.points).is_empty(), "%s can be drawn: %s" % [i.id, text])
+				var points: Array = [s.at - Vector2(s.r, s.r), s.at + Vector2(s.r, s.r)] if s.kind == "circle" else Array(s.points)
+				for q in points:
+					ok(Rect2(-10, -12, 60, 60).has_point(at + q), "%s stays on its tile: %s" % [i.id, text])
+
+
+## Clothes and skin have to stand out from the floor. The dark ones have an edge.
+func test_skins_can_be_seen_on_the_floor() -> void:
+	var light := func(c: Color) -> float: return c.srgb_to_linear().get_luminance() + 0.05
+	var data := skins()
+	for slot in ["skin", "top", "bottom"]:
+		for i in data[slot]:
+			for c in [i.get("edge", i.get("fill")), i.get("body"), i.get("waist"), i.get("sleeves", [null])[0], i.get("legs", [null])[0]]:
+				if c != null:
+					ok(light.call(Color(c)) / light.call(Palette.CHARCOAL) > 1.8, "%s %s" % [i.id, c])
+	for i in data.skin:
+		var ratio: float = light.call(Color(i.fill)) / light.call(Color(i.get("ink", "#000000")))
+		ok(maxf(ratio, 1.0 / ratio) > 4.0, "%s has a face" % i.id)
+
+
+func test_looks_from_elsewhere_are_cleaned() -> void:
+	eq(Skins.clean({"hat": "cone", "pet": "dragon", "wings": "big", "top": 4}), {"hat": "cone"}, "only what exists")
+	eq(Skins.clean(null), {}, "nothing")
+	eq(Skins.clean([1]), {}, "nonsense")
+	var w := Walker.new()
+	w.wear({"hat": "cone"})
+	ok(w.is_tall(), "a hat sticks out")
+	w.wear({})
+	ok(not w.is_tall(), "and comes off")
+	w.free()

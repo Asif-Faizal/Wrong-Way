@@ -21,6 +21,8 @@ var sim: Sim
 var cell := 60.0
 var revealed := {}   # fake exits already folded into signs: cell -> seconds since
 var trail := {}
+## Cells a hint says to go to, nearest first. Numbered on the board.
+var marks: Array[Vector2i] = []
 var reduce_motion := false
 
 var _wall_shown: PackedVector2Array = []
@@ -177,10 +179,23 @@ func _draw() -> void:
 	for i in sim.level.walls.size():
 		_at(_wall_shown[i])
 		_draw_wall(i)
+	for i in marks.size():
+		_at(Vector2(marks[i]))
+		_draw_mark(i)
 	if _exit_run < 1.0:
 		_at(_exit_from.lerp(Vector2(sim.exit), smoothstep(0.0, 1.0, _exit_run)))
 		_draw_exit_running()
 	draw_set_transform_matrix(Transform2D.IDENTITY)
+
+
+## 1, 2 and 3 along the top of the cell, each with its own place, so a cell
+## that comes up twice shows both.
+func _draw_mark(i: int) -> void:
+	var r := cell * 0.16
+	var c := Vector2((i - 1) * cell * 0.31, -cell * 0.31)
+	draw_circle(c, r + 2.0, Palette.BLACK)
+	draw_circle(c, r, Palette.WHITE if i == 0 else Palette.SILVER)
+	Palette.draw_centered(self, Palette.bold, c, str(i + 1), int(r * 1.5), Palette.BLACK)
 
 
 func _draw_ground(p: Vector2i) -> void:

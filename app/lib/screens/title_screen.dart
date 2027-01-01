@@ -4,8 +4,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../game_session.dart';
 import '../main.dart';
+import '../skins.dart';
 import '../ui.dart';
 import '../walker.dart';
+import 'friends_screen.dart';
 import 'menu_screen.dart';
 import 'world_screen.dart';
 
@@ -14,6 +16,9 @@ import 'world_screen.dart';
 class SplashScreen extends StatefulWidget {
   const SplashScreen(this.app, {super.key});
   final App app;
+
+  /// While it is up, an invite waits for it to end.
+  static bool showing = false;
 
   @override
   State<SplashScreen> createState() => _SplashScreenState();
@@ -39,6 +44,7 @@ class _SplashScreenState extends State<SplashScreen> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (_started) return;
+    SplashScreen.showing = true;
     _started = true;
     _session.addListener(_check);
     precacheImage(_art, context).whenComplete(() {
@@ -61,11 +67,20 @@ class _SplashScreenState extends State<SplashScreen> {
   }
 
   void _go() {
-    if (mounted) Navigator.pushReplacement(context, cut<void>(firstScreen(widget.app)));
+    if (!mounted) return;
+    SplashScreen.showing = false;
+    final nav = Navigator.of(context);
+    if (widget.app.link.value == null) {
+      nav.pushReplacement(cut<void>(firstScreen(widget.app)));
+    } else {
+      nav.pushReplacement(cut<void>(MenuScreen(widget.app)));
+      openInvite(nav, widget.app);
+    }
   }
 
   @override
   void dispose() {
+    SplashScreen.showing = false;
     _session.removeListener(_check);
     _min?.cancel();
     _max?.cancel();
@@ -162,7 +177,7 @@ class TitleScreen extends StatelessWidget {
                         width: double.infinity,
                         child: Clock(
                           still: app.store.settings.reduceMotion,
-                          builder: (_, seconds) => CustomPaint(painter: _AgainstTheArrow(seconds)),
+                          builder: (_, seconds) => CustomPaint(painter: _AgainstTheArrow(seconds, app.skins, app.store.look)),
                         ),
                       ),
                       const Spacer(flex: 3),
@@ -179,8 +194,10 @@ class TitleScreen extends StatelessWidget {
 }
 
 class _AgainstTheArrow extends CustomPainter {
-  const _AgainstTheArrow(this.seconds);
+  const _AgainstTheArrow(this.seconds, this.skins, this.look);
   final double seconds;
+  final Skins skins;
+  final Outfit look;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -193,11 +210,12 @@ class _AgainstTheArrow extends CustomPainter {
     canvas.drawPath(
         Path()..addPolygon([Offset(size.width - 14, y - 12), Offset(size.width - 2, y), Offset(size.width - 14, y + 12)], false), line);
     // Walks left forever, off one edge and back in from the other.
-    const w = 74.0;
+    // Wide enough for a pet and a trail behind him.
+    const w = 180.0;
     final x = size.width * 0.55 - (seconds * 42) % (size.width + w);
     canvas.clipRect(Rect.fromLTWH(0, 0, size.width, y));
     canvas.translate(x < -w ? x + size.width + w : x, y - 88);
-    WalkerPainter(seconds, WalkerMood.walking).paint(canvas, const Size(w, 94));
+    WalkerPainter(seconds, WalkerMood.walking, skins: skins, look: look).paint(canvas, const Size(w, 94));
   }
 
   @override

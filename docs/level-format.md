@@ -6,7 +6,7 @@ One JSON file per level in `game/levels/`, named by its id. List it in `catalog.
 |---|---|
 | `schema_version` | 1 |
 | `level_id`, `world_id`, `code`, `name` | Stable id, and what players see |
-| `content_version` | Raise it when the layout changes |
+| `content_version` | Raise it when the layout changes, and run `tools/build.sh routes` |
 | `mechanics` | Any of `reverse_controls`, `fake_exit`, `moving_walls`, `invisible_path`, `temporary_passage`, `delayed_movement`, `rotating_maze`, `conditional_exit`, `crumbling_floor`, `trapdoors`, `rewrites`, `shadow`, `spikes`, `beams`, `ice`, `doors`, `twin` |
 | `objective` | `{"type": "reach_exit"}` |
 | `par` | Fewest moves. Tests check it |
@@ -50,14 +50,14 @@ A rewrite cannot change the cell it is set off from, a switch, a swap tile, an e
 
 ## Adding a world
 
-No code is needed. Write the level files, add them to `levels` and a new entry in `worlds` in `catalog.json`, then run `tools/build.sh sync`. Check them with:
+No code is needed. Write the level files, add them to `levels` and a new entry in `worlds` in `catalog.json`, then run `tools/build.sh sync` and `tools/build.sh routes`. Check them with:
 
 ```
 godot --headless --path game -s tests/check_levels.gd -- 11       # a whole world
 godot --headless --path game -s tests/check_levels.gd -- w11_l03  # one level
 ```
 
-It prints the true par and reports a level that cannot be finished, needs more than three swipes a second, or can leave the player stuck with no way to finish or fail. Also add the world's size to `test_worlds_are_complete_and_in_order` and its number to the loops in `tools/build.sh`.
+It prints the true par and reports a level that cannot be finished, needs more than three swipes a second, or can leave the player stuck with no way to finish or fail. It also reports a level whose beams leave no time to react, or whose saved route no longer wins. Also add the world's size to `test_worlds_are_complete_and_in_order` and its number to the loops in `tools/build.sh`.
 
 `catalog.json` also holds `worlds`, each with its levels in playing order.
 

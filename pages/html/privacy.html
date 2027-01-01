@@ -1,0 +1,31 @@
+{{template "top" .}}
+<body><main class="text">
+<h1>Wrong Way: privacy policy</h1>
+<p>Wrong Way is a game by RageBait Labs. This page says what the game and this website collect, why, and how to have it deleted. Last changed on 1 January 2027.</p>
+<p>Playing alone needs no account, and nothing leaves your phone. The rest of this page is about playing with friends.</p>
+{{if .Accounts}}<h2>What we get from Google or Apple</h2>
+<p>When you sign in with Google, Google sends us your basic profile: an account number, your email address, your name and the address of your profile picture. When you sign in with Apple, Apple sends us an account number, and may send an email address.</p>
+<p>We save only the account number. We use it for one thing: to recognise you when you sign in again. We check the rest together with the number, and do not save it. We ask for no access to your mail, files, contacts or anything else in your account.</p>
+{{end}}<h2>What else we keep</h2>
+<ul>
+<li>The name you type, a friend code we make up, your character’s look, and when you were last here.</li>
+<li>Your friends, requests, and anyone you block or report.</li>
+<li>Your races: place, time, points, throws and hits.</li>
+<li>A key that keeps your phone signed in. We store it scrambled, so it cannot be read back.</li>
+</ul>
+<p>We use these to run the game: to show your name in a room, keep your friends list and results, and deal with reports. We do not keep your phone number, contacts or location. There are no ads or trackers in multiplayer. Your internet address is used to limit abuse, for at most an hour, and is not saved with your account.</p>
+<h2>Who sees it</h2>
+<p>People in the same room see your name and your character. Friends also see when you are online and your record against them.</p>
+<p>We do not sell your information, use it for ads, or use it to train AI.{{if .Accounts}} We pass it to nobody except the two companies that run our computers for us: Render (the server) and Neon (the database), both in Singapore. They handle it only to run the service, and may log internet addresses to keep it working and safe.{{else}} We do not share it.{{end}}</p>
+<h2>How it is protected</h2>
+<p>{{if .Accounts}}Everything between your phone and the server is encrypted, and so is the connection to the database. {{end}}Only the people who run the game can open the database.</p>
+<h2>How long we keep it</h2>
+<p>Race details go after 90 to 120 days. The rest stays until you delete your account.</p>
+<h2>How to delete it</h2>
+<p>In the game: <b>with friends</b>, then <b>your name and account</b>, then <b>delete my account</b>. That removes your account{{if .Accounts}}, the Google or Apple account number{{end}}, name, friends and races at once. Backups are gone after 14 days at most. <a href="/delete">More about deleting</a>.</p>
+<h2>Age</h2>
+<p>Playing with friends is for people aged 13 or over.</p>
+<h2>Changes{{if .Contact}} and questions{{end}}</h2>
+<p>If we change what we collect or what we use it for, we change this page first and say so in the game.{{if .Contact}} Questions: <a href="mailto:{{.Contact}}">{{.Contact}}</a>{{end}}</p>
+{{template "foot"}}
+</main></body></html>

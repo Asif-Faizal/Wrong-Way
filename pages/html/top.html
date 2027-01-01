@@ -1,0 +1,26 @@
+{{define "top"}}<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wrong Way</title>
+<meta name="description" content="Wrong Way, a free phone game by RageBait Labs: mazes that cheat, and races with your friends.">{{if .Google}}
+<meta name="google-site-verification" content="{{.Google}}">{{end}}
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#000;color:#fff;font:17px/1.5 system-ui,sans-serif}
+main{max-width:460px;margin:0 auto;padding:40px 20px}
+main.text{max-width:640px}
+h1{font-size:44px;line-height:1.05;margin:0 0 14px}
+.text h1{font-size:32px}
+h2{font-size:19px;margin:28px 0 6px}
+p,li{color:#c8c8d0}
+.code{font-size:52px;font-weight:800;letter-spacing:.08em;margin:0 0 24px;color:#fff}
+a{color:#fff}
+a.button{display:block;border:2px solid #fff;padding:14px 16px;margin:0 0 12px;font-weight:700;text-decoration:none}
+a.main{background:#fff;color:#000}
+footer{margin-top:40px;font-size:15px}
+footer a{color:#9a9aa4;margin-right:16px}
+</style>
+</head>{{end}}
+{{define "foot"}}<footer><a href="/privacy">privacy</a><a href="/terms">rules</a><a href="/delete">delete my account</a></footer>{{end}}

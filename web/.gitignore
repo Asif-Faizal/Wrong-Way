@@ -1,0 +1,3 @@
+# Built by tools/build.sh server, and packed into the server.
+*
+!.gitignore

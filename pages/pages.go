@@ -29,6 +29,7 @@ type Config struct {
 	Contact      string // an email address, shown on the pages that need one
 	Certificates string // SHA-256 of the app's signing keys, for links that open the app
 	Store        string // the store page, once there is one
+	Verify       string // shows Google Search Console that this address is ours
 }
 
 type file struct {
@@ -99,7 +100,7 @@ func (s *site) page(w http.ResponseWriter, name, code string) {
 	if local {
 		where = "?server=" + url.QueryEscape(s.Base)
 	}
-	s.pages.ExecuteTemplate(w, name+".html", map[string]any{"Code": code, "Contact": s.Contact, "Accounts": s.Accounts, "Store": s.Store, "Web": web, "Local": local,
+	s.pages.ExecuteTemplate(w, name+".html", map[string]any{"Code": code, "Contact": s.Contact, "Accounts": s.Accounts, "Verify": s.Verify, "Store": s.Store, "Web": web, "Local": local,
 		"App": template.URL("intent://r/" + code + where + "#Intent;scheme=wrongway;package=" + appID + ";end")})
 }
 

@@ -1,9 +1,13 @@
 {{template "top" .}}
 <body><main>
-<h1>wrong<br>way</h1>
-<p>a race with your friends. everyone runs up. nobody plays fair.</p>
+<h1>Wrong Way</h1>
+<p>Wrong Way is a game for your phone and browser, made by Ragebait Labs. You swipe to walk through small mazes that lie to you. Play the levels alone, or race your friends: everyone runs up, nobody plays fair.</p>
 {{if .Web}}<a class="button main" href="/play/">play in the browser</a>{{end}}
 {{if .Local}}<a class="button" href="{{.App}}">open the app</a>{{end}}
 {{if .Store}}<a class="button" href="{{.Store}}">get the app</a>{{end}}
+{{if .Accounts}}<h2>Why it asks you to sign in</h2>
+<p>The levels need no account. Racing friends does, so that your name, friends and results are still yours next time, and so that people can be blocked. You sign in with Google, or with Apple on an iPhone. We use that only to know it is you again. We do not save your email address, and we cannot see your mail, files or contacts.</p>
+<p>The <a href="/privacy">privacy policy</a> says what we keep, and <a href="/delete">your account can be deleted</a> at any time.</p>{{end}}
+{{if .Contact}}<p>Questions: {{.Contact}}</p>{{end}}
 {{template "foot"}}
 </main></body></html>

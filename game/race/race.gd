@@ -210,6 +210,7 @@ func _begin(m: Dictionary) -> void:
 	_camera = view.mid(Vector2(cells[_watched()])).y
 	_clock_from(m.n)
 	_flags(m.s)
+	_process(0.0)  # this frame's turn has passed, and it is drawn next
 
 
 func _cell_of(i: int) -> Vector2i:
@@ -418,7 +419,7 @@ func _layout() -> void:
 	hud.size = size
 	hud.top = covered.top * size.y
 	hud.bottom = covered.bottom * size.y
-	if panel.size != size:
+	if panel.size != size or panel.bottom != hud.bottom:
 		panel.size = size
 		panel.bottom = hud.bottom
 		panel.layout()

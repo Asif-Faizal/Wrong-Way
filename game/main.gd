@@ -214,8 +214,8 @@ func _open_race(new_session: String, payload: Dictionary) -> void:
 			_send("navigation_requested", {"target": "exit"})
 		else:
 			_send("race_action", a))
+	_relayout()  # before the room's first frame, which a slow phone shows for a second
 	add_child(race)
-	_relayout()
 	race.open(str(payload.get("url", "")), str(payload.get("ticket", "")))
 	_send("race_opened")
 

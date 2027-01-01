@@ -101,7 +101,8 @@ class _RoomScreenState extends State<RoomScreen> {
               child: Padding(
                 padding: const EdgeInsets.all(24),
                 child: _session.error == null
-                    ? const Dim('loading')
+                    // Not once it runs: this would flash by when the game leaves.
+                    ? Dim(_session.ready ? '' : 'loading')
                     : Column(mainAxisSize: MainAxisSize.min, children: [
                         Text(_session.error!, textAlign: TextAlign.center),
                         const SizedBox(height: 20),

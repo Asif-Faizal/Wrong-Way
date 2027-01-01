@@ -15,7 +15,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 GODOT=${GODOT:-godot}
-BUILD=${BUILD:-0.8.2-$(git rev-parse --short HEAD 2>/dev/null || echo dev)}
+BUILD=${BUILD:-0.8.3-$(git rev-parse --short HEAD 2>/dev/null || echo dev)}
 DEFINES=(--dart-define=LAB=true "--dart-define=BUILD=$BUILD" "--dart-define=SERVER=${SERVER:-}")
 # Who may sign people in. Not secret.
 . server/signin/ids.env
@@ -58,11 +58,12 @@ test)
 	pids=()
 	part() { local name=$1; shift; "$@" >"$out/$name" 2>&1 & pids+=($!); }
 	part logic "$GODOT" --headless --path game -s tests/run_tests.gd
+	part first-frame "$GODOT" --headless --path game -s tests/first_frame.gd
 	for w in 1 2 3 4 5 6 7 8 9 10; do part "levels-$w" "$GODOT" --headless --path game -s tests/check_levels.gd -- $w; done
 	for w in 1 2 3 4 5 6 7 8 9 10; do part "play-$w" "$GODOT" --headless --path game --fixed-fps 60 -s tests/playthrough.gd -- $w; done
 	bad=0
 	for p in "${pids[@]}"; do wait "$p" || bad=1; done
-	cat "$out"/* | grep -E "^(playthrough|levels|FAIL|SCRIPT ERROR|[0-9]+ checks)" || true
+	cat "$out"/* | grep -E "^(playthrough|levels|first frame|FAIL|SCRIPT ERROR|[0-9]+ checks)" || true
 	rm -rf "$out"
 	[ $bad = 0 ]
 	(cd app && flutter analyze && flutter test)

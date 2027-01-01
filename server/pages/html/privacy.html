@@ -1,19 +1,32 @@
 {{template "top" .}}
 <body><main class="text">
-<h1>privacy</h1>
-<p>Playing alone needs no account, and nothing leaves your phone. This page is about playing with friends.</p>
-<h2>What we keep</h2>
+<h1>Wrong Way privacy policy</h1>
+<p>Wrong Way is a game by Ragebait Labs. This policy covers the app, the browser version and this website. Last changed on 1 January 2027.</p>
+<p>Playing alone needs no account, and nothing leaves your phone. The rest of this page is about playing with friends.</p>
+{{if .Accounts}}<h2>What we get from Google or Apple</h2>
 <ul>
-{{if .Accounts}}<li>A number from Google or Apple that tells us it is you again. They also send your email address and sometimes your name. We do not save those.</li>
+<li><b>What we receive:</b> when you sign in with Google, Google sends us a number that stands for your account, your email address, your name and a link to your profile picture. Apple sends a number, and sometimes an email address.</li>
+<li><b>What we use:</b> only the number, to know it is you again. We do not save the email address, name or picture, and we do not read them for anything.</li>
+<li><b>What we cannot see:</b> your password, mail, contacts, files or anything else in your account. We never ask for them.</li>
+<li><b>Who gets it:</b> nobody but the companies that store our data for us, named below. We do not sell it, show it to other players, or use it for ads, for profiles or to train AI.</li>
+<li><b>How long:</b> the number stays until you delete your account.</li>
+</ul>
+{{end}}<h2>What we keep</h2>
+<ul>
+{{if .Accounts}}<li>The number from Google or Apple.</li>
 {{end}}<li>The name you type, a friend code we make up, and when you were last here.</li>
 <li>Your friends, requests, and anyone you block or report.</li>
 <li>Your races: place, time, points, throws and hits.</li>
 </ul>
 <p>We do not keep your real name, email, phone number, contacts or location. There are no ads or trackers in multiplayer. Your internet address is used to limit abuse, for at most an hour, and is not saved with your account.</p>
 <h2>Who sees it</h2>
-<p>People in the same room see your name. Friends also see when you are online and your record against them. We do not sell or share any of it.</p>
+<p>People in the same room see your name. Friends also see when you are online and your record against them. We do not sell any of it.{{if .Accounts}} The companies that run our server and database, Render and Neon today, store it for us. Nobody else gets it.{{end}}</p>
+{{if .Accounts}}<h2>How it is protected</h2>
+<p>Everything between your phone and our server is encrypted. What keeps you signed in is stored on our side only in a scrambled form (a hash) that cannot be used to sign in.</p>{{end}}
 <h2>How long</h2>
-<p>Race details go after 90 to 120 days. The rest stays until you delete your account, which removes it at once. Backups are gone after 14 days.</p>
+<p>Race details go after 90 to 120 days. The rest stays until you <a href="/delete">delete your account</a>, which removes it at once. Backups are gone after 14 days.</p>
+<h2>Changes</h2>
+<p>If we start to use your data in another way, we change this page and its date first.</p>
 <h2>Age</h2>
 <p>Playing with friends is for people aged 13 or over.</p>
 {{if .Contact}}<h2>Questions</h2><p>{{.Contact}}</p>{{end}}
